@@ -492,3 +492,14 @@ p { margin: 0; }
   body.has-fab footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .fab { transition: opacity .2s; transform: none; } .fab-call svg { animation: none; } }
+
+/* Pictos de la carte : spécialité, pimenté, cacahuètes */
+.pic { display: inline-flex; align-items: center; gap: .25em; vertical-align: middle; margin-left: .4rem; padding: .05rem .5rem; border-radius: 999px; font-family: var(--f-body); font-size: .68rem; font-weight: 600; line-height: 1.5; transform: translateY(-.1em); border: 1.5px solid currentColor; }
+.pic svg { width: 1em; height: 1em; flex: none; }
+.pic-star { color: #a8741a; }
+.pic-hot { color: #c42a2f; }
+.pic-nut { color: #8a5a2b; }
+.carte[data-mode="emporter"] .pic-star { color: var(--gold); }
+.carte[data-mode="emporter"] .pic-hot { color: #ffb3a6; }
+.carte[data-mode="emporter"] .pic-nut { color: #f3d3a8; }
+.sides-list .pic { margin-left: .2rem; }
