@@ -10,8 +10,24 @@
     2: [[720, 840]], 3: [[720, 840]], 4: [[720, 840]],
     5: [[720, 840], [1110, 1290]], 6: [[720, 840], [1110, 1290]]
   };
-  const DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-  const fmt = m => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+  /* Textes affichés par le script, dans la langue de la page (fr, en, es) */
+  const LANG = (document.documentElement.lang || 'fr').slice(0, 2);
+  const I18N = {
+    fr: { days: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], open: 'Ouvert maintenant, jusqu\'à {t}', soon: 'Fermé pour le moment, ouverture à {t}', next: 'Fermé, réouverture {d} à {t}', tomorrow: 'demain', menu: 'Menu', close: 'Fermer' },
+    en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], open: 'Open now, until {t}', soon: 'Closed right now, opens at {t}', next: 'Closed, reopens {d} at {t}', tomorrow: 'tomorrow', menu: 'Menu', close: 'Close', on: 'on ' },
+    es: { days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], open: 'Abierto ahora, hasta las {t}', soon: 'Cerrado en este momento, abre a las {t}', next: 'Cerrado, reabre {d} a las {t}', tomorrow: 'mañana', menu: 'Menú', close: 'Cerrar', on: 'el ' }
+  };
+  const L = I18N[LANG] || I18N.fr;
+  const DAYS = L.days;
+  const fmt = LANG === 'fr'
+    ? m => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`
+    : m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const say = (k, o) => L[k].replace('{t}', o.t || '').replace('{d}', o.d || '');
+
+  /* Langue : on retient le choix du visiteur (la page française le relit dans <head>) */
+  document.querySelectorAll('[data-lang]').forEach(a => a.addEventListener('click', () => {
+    try { localStorage.setItem('lang', a.dataset.lang); } catch (_) {}
+  }));
 
   function parisNow() {
     const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
@@ -27,15 +43,15 @@
     const open = today.find(([a, b]) => min >= a && min < b);
     if (open) {
       el.classList.add('is-open');
-      txt.textContent = `Ouvert maintenant, jusqu'à ${fmt(open[1])}`;
+      txt.textContent = say('open', { t: fmt(open[1]) });
     } else {
       el.classList.remove('is-open');
       const later = today.find(([a]) => a > min);
-      if (later) txt.textContent = `Fermé pour le moment, ouverture à ${fmt(later[0])}`;
+      if (later) txt.textContent = say('soon', { t: fmt(later[0]) });
       else {
         let d = (day + 1) % 7, n = 1;
         while (!HOURS[d].length && n < 7) { d = (d + 1) % 7; n++; }
-        txt.textContent = `Fermé, réouverture ${n === 1 ? 'demain' : DAYS[d]} à ${fmt(HOURS[d][0][0])}`;
+        txt.textContent = say('next', { d: n === 1 ? L.tomorrow : (L.on || '') + DAYS[d], t: fmt(HOURS[d][0][0]) });
       }
     }
     $$('[data-hours] tr').forEach(tr => tr.classList.toggle('is-today', +tr.dataset.day === day));
@@ -49,7 +65,7 @@
   toggle.addEventListener('click', () => {
     const open = nav.classList.toggle('is-open');
     toggle.setAttribute('aria-expanded', open);
-    toggle.textContent = open ? 'Fermer' : 'Menu';
+    toggle.textContent = open ? L.close : L.menu;
     document.body.style.overflow = open ? 'hidden' : '';
   });
   $$('#nav-links a').forEach(a => a.addEventListener('click', () => {

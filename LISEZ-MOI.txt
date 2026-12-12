@@ -7,7 +7,9 @@ de l'hébergement OVH (via FTP, FileZilla par exemple).
 
 Contenu
 -------
-index.html        la page du site (tout le texte, la carte, les horaires)
+index.html        la page du site en français (tout le texte, la carte, les horaires)
+en/index.html     la même page en anglais   (https://viet-nam-pau.fr/en/)
+es/index.html     la même page en espagnol  (https://viet-nam-pau.fr/es/)
 css/style.css     les couleurs, polices et animations
 js/main.js        les effets (plateau qui tourne, onglets de la carte,
                   statut « ouvert / fermé » en direct, menu mobile…)
@@ -37,6 +39,15 @@ docs/             les cartes PDF à télécharger
    dans le bloc id="a-emporter" (formules du midi et du soir comprises).
    Si vous changez les horaires, modifiez aussi le bloc HOURS en haut de
    js/main.js (il calcule le badge « Ouvert maintenant »).
+   Pensez à faire la même modification dans en/index.html et es/index.html.
+
+6. LES LANGUES (FR / EN / ES)
+   Les boutons FR, EN, ES en haut de la page (dans le menu sur téléphone)
+   passent d'une version à l'autre. Le choix du visiteur est retenu : s'il a
+   choisi l'anglais, il retombe sur la version anglaise à sa prochaine visite.
+   Les pages en/ et es/ sont fabriquées à partir de la page française par le
+   générateur (gen.py + translations.py) : pour un gros changement de texte,
+   le plus simple est de le demander à Claude, qui régénère les trois langues.
 
 5. RÉFÉRENCEMENT GOOGLE
    Fichiers à déposer avec le site (ils sont dans ce dossier) :
