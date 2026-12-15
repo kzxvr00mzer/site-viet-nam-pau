@@ -56,7 +56,7 @@ function reglage(string $cle, ?string $defaut = null): ?string {
     return $v === false ? $defaut : $v;
 }
 function set_reglage(string $cle, string $valeur): void {
-    db()->prepare('INSERT INTO reglages (cle, valeur) VALUES (?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur')
+    db()->prepare('INSERT OR REPLACE INTO reglages (cle, valeur) VALUES (?, ?)')
         ->execute([$cle, $valeur]);
 }
 
@@ -97,10 +97,10 @@ function connecter(string $mdp): bool {
 }
 
 function poser_cookie(string $valeur, int $expire): void {
-    setcookie(COOKIE_NAME, $valeur, [
-        'expires' => $expire, 'path' => chemin_appli(), 'secure' => https(),
-        'httponly' => true, 'samesite' => 'Strict',
-    ]);
+    // Écrit à la main : PHP 7.2 (hébergement OVH) ne connaît pas l'option SameSite de setcookie().
+    header('Set-Cookie: ' . COOKIE_NAME . '=' . rawurlencode($valeur)
+        . '; Expires=' . gmdate('D, d M Y H:i:s', $expire) . ' GMT; Max-Age=' . max(0, $expire - time())
+        . '; Path=' . chemin_appli() . (https() ? '; Secure' : '') . '; HttpOnly; SameSite=Strict', false);
 }
 
 function chemin_appli(): string {
@@ -176,7 +176,7 @@ function lignes_valides(array $brutes): array {
             'rang' => $rang, 'cat' => $cat,
         ];
     }
-    usort($lignes, fn($a, $b) => $a['rang'] <=> $b['rang']);
+    usort($lignes, function ($a, $b) { return $a['rang'] <=> $b['rang']; });
     return $lignes;
 }
 
@@ -253,7 +253,7 @@ function ticket_blocs(array $c, string $type): array {
     $ajoute = function (string $t, int $taille = 1, bool $gras = false, bool $centre = false, bool $inverse = false, int $retrait = 0) use (&$b) {
         $b[] = compact('t', 'taille', 'gras', 'centre', 'inverse', 'retrait');
     };
-    $trait = fn() => $ajoute('---');
+    $trait = function () use ($ajoute) { $ajoute('---'); };
     if ($type === 'test') {
         $ajoute('TEST OK', 3, true, true);
         $ajoute('Le Vietnam Pau - appli commandes', 1, false, true);
