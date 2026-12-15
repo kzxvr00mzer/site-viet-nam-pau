@@ -273,7 +273,7 @@
    },
    {
     "id": "mer",
-    "nom": "Produits de la mer",
+    "nom": "Mer",
     "plats": [
      {
       "id": "mer-lottes-aux-legumes",
@@ -572,7 +572,7 @@
    },
    {
     "id": "terre",
-    "nom": "Produits de la terre",
+    "nom": "Terre",
     "plats": [
      {
       "id": "ter-canard-laque",
@@ -1525,7 +1525,7 @@
    },
    {
     "id": "terre",
-    "nom": "Plats de la terre",
+    "nom": "Terre",
     "plats": [
      {
       "id": "ter-canard-laque",
@@ -1594,7 +1594,7 @@
    },
    {
     "id": "mer",
-    "nom": "Plats de la mer",
+    "nom": "Mer",
     "plats": [
      {
       "id": "mer-lotte-aux-legumes",
