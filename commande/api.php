@@ -1,0 +1,71 @@
+<?php
+// API JSON de l'appli (réservée aux téléphones/tablettes connectés avec le mot de passe).
+declare(strict_types=1);
+require __DIR__ . '/lib.php';
+en_tetes_prives();
+
+if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'vnp') json_sortie(['erreur' => 'Requête refusée.'], 400);
+if (!est_connecte()) json_sortie(['erreur' => 'Session expirée, reconnectez-vous.', 'deconnecte' => true], 401);
+
+$action = (string)($_GET['a'] ?? '');
+$d = json_decode((string)file_get_contents('php://input'), true) ?: [];
+
+function cmd_id(array $d): int {
+    $id = (int)($d['id'] ?? 0);
+    if (!commande($id)) json_sortie(['erreur' => 'Commande introuvable.'], 404);
+    return $id;
+}
+
+try {
+    switch ($action) {
+        case 'carte':
+            json_sortie(carte() + ['tables' => NB_TABLES]);
+        case 'commander':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
+            json_sortie(['commande' => creer_commande($d)]);
+        case 'etat':
+            $cmds = commandes_du_jour();
+            $imp = etat_imprimante();
+            $imp['active'] = reglage('imprimante_active') === '1';
+            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'maintenant' => time()]);
+        case 'statut':  // en_cours | prete | servie | annulee
+            $etat = (string)($d['etat'] ?? '');
+            if (!in_array($etat, ['en_cours', 'prete', 'servie', 'annulee'], true)) json_sortie(['erreur' => 'État inconnu.'], 400);
+            db()->prepare('UPDATE commandes SET etat = ? WHERE id = ?')->execute([$etat, cmd_id($d)]);
+            json_sortie(['ok' => true]);
+        case 'reimprimer':
+            db()->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "reimpression", ?)')->execute([cmd_id($d), time()]);
+            json_sortie(['ok' => true]);
+        case 'reglages':
+            $base = (https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'viet-nam-pau.fr') . chemin_appli();
+            json_sortie([
+                'imprimante_url' => $base . 'imprimante.php',
+                'imprimante_id' => reglage('imprimante_id'),
+                'imprimante_active' => reglage('imprimante_active') === '1',
+                'sans_accents' => reglage('ticket_sans_accents') === '1',
+                'imprimante' => etat_imprimante(),
+                'donnees' => basename(data_dir()) === 'data' ? 'dans le site (commande/data)' : 'hors du site (' . basename(data_dir()) . ')',
+            ]);
+        case 'option':
+            $cle = (string)($d['cle'] ?? '');
+            if (!in_array($cle, ['imprimante_active', 'ticket_sans_accents'], true)) json_sortie(['erreur' => 'Option inconnue.'], 400);
+            set_reglage($cle, !empty($d['valeur']) ? '1' : '0');
+            json_sortie(['ok' => true]);
+        case 'test':
+            db()->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (0, "test", ?)')->execute([time()]);
+            json_sortie(['ok' => true]);
+        case 'mot_de_passe':
+            $ancien = (string)($d['ancien'] ?? ''); $nouveau = (string)($d['nouveau'] ?? '');
+            if (!password_verify($ancien, (string)reglage('mot_de_passe'))) json_sortie(['erreur' => 'Mot de passe actuel incorrect.'], 400);
+            if (mb_strlen($nouveau) < 8) json_sortie(['erreur' => 'Le nouveau mot de passe doit faire au moins 8 caractères.'], 400);
+            set_reglage('mot_de_passe', password_hash($nouveau, PASSWORD_DEFAULT));
+            deconnecter(true);
+            json_sortie(['ok' => true, 'deconnecte' => true]);
+        case 'deconnexion':
+            deconnecter(!empty($d['partout']));
+            json_sortie(['ok' => true, 'deconnecte' => true]);
+    }
+    json_sortie(['erreur' => 'Action inconnue.'], 404);
+} catch (InvalidArgumentException $e) {
+    json_sortie(['erreur' => $e->getMessage()], 400);
+}

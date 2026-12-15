@@ -1,0 +1,145 @@
+/* Appli de commandes — Le Vietnam Pau. Pensée pour le téléphone (serveurs) et la tablette (cuisine). */
+:root{--rouge:#9e1b1b;--rouge-f:#7a1212;--or:#c9a227;--fond:#fbf7f0;--carte:#fff;--txt:#231a14;--gris:#6d625a;--trait:#e7dfd3;--vert:#1f7a3d;--r:14px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:var(--fond);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:.2em 0 .5em}
+.btn{border:1px solid var(--trait);background:var(--carte);border-radius:10px;padding:.7em 1em;font-weight:600;min-height:44px}
+.btn.principal{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.btn.principal:active{background:var(--rouge-f)}
+.btn.principal[disabled]{opacity:.6}
+.btn.large{display:block;width:100%;margin:.5em 0;font-size:1.05rem}
+.btn.petit{min-height:36px;padding:.4em .8em;font-size:.9rem}
+.btn.danger{color:var(--rouge);border-color:#e8b9b9}
+.btn.lien{border:0;background:none;color:var(--gris);text-decoration:underline;display:block;margin:.8em auto}
+.aide{color:var(--gris);font-size:.88rem}
+.vide{text-align:center;color:var(--gris);padding:3em 1em}
+
+/* Porte d'entrée */
+.porte{max-width:360px;margin:12vh auto;padding:1.5em;text-align:center}
+.porte form{display:grid;gap:1em;text-align:left;margin-top:1.2em}
+.porte label{display:grid;gap:.35em;font-weight:600}
+.porte input{font-size:1.1rem;padding:.75em;border:1px solid var(--trait);border-radius:10px}
+.erreur{color:var(--rouge);font-weight:600;margin:0}
+
+/* Barre du haut */
+.barre{position:sticky;top:0;z-index:10;background:var(--rouge);padding:env(safe-area-inset-top) .5em 0}
+.onglets{display:flex;gap:.25em;max-width:1400px;margin:0 auto}
+.onglets button{flex:1;border:0;background:none;color:#f6dede;padding:.9em .4em;font-weight:700;border-bottom:3px solid transparent;white-space:nowrap}
+.onglets button.icone{flex:0 0 3.2em;font-size:1.2rem}
+.onglets button.actif{color:#fff;border-bottom-color:var(--or)}
+.pastille{display:inline-block;background:var(--or);color:var(--txt);border-radius:99px;padding:0 .5em;font-size:.85em;margin-left:.2em}
+.alerte{margin:0;background:#fde3a7;color:#5a3d00;padding:.7em 1em;font-weight:600;text-align:center;border-bottom:1px solid #e8c56a}
+main{max-width:760px;margin:0 auto;padding:1em 1em 7em}
+main.vue-cuisine{max-width:1400px}
+
+/* Tables */
+.tables .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:.6em}
+.tables .grille button,.tables .autres button{min-height:64px;border:1px solid var(--trait);background:var(--carte);border-radius:var(--r);font-size:1.4rem;font-weight:700}
+.tables .grille button.occupee{border-color:var(--rouge);color:var(--rouge);background:#fbeaea}
+.tables .autres{display:flex;gap:.6em;margin-top:.8em}
+.tables .autres button{flex:1;font-size:1rem}
+
+/* Prise de commande */
+.entete-cmd{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-bottom:.6em}
+.table-choisie{border:0;background:none;font-size:1.5rem;font-weight:800;font-family:Georgia,serif;padding:0;text-align:left}
+.table-choisie small{font:500 .8rem system-ui,sans-serif;color:var(--gris);text-decoration:underline;margin-left:.4em}
+.couverts{display:flex;align-items:center;gap:.4em;font-size:.9rem;color:var(--gris)}
+.couverts button{width:40px;height:40px;border-radius:50%;border:1px solid var(--trait);background:var(--carte);font-size:1.2rem}
+.couverts b{min-width:1.6em;text-align:center;color:var(--txt);font-size:1.1rem}
+.cats{position:sticky;top:3.1em;z-index:5;display:flex;gap:.4em;overflow-x:auto;padding:.5em 0;margin:0 -1em;padding-left:1em;padding-right:1em;background:var(--fond);scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1px solid var(--trait);background:var(--carte);border-radius:99px;padding:.55em 1em;font-weight:600}
+.cats button.actif{background:var(--txt);color:#fff;border-color:var(--txt)}
+.plats{list-style:none;margin:.4em 0 0;padding:0;display:grid;gap:.5em}
+.plats li{display:flex;align-items:stretch;background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);overflow:hidden}
+.plats li.choisi{border-color:var(--rouge);box-shadow:inset 4px 0 0 var(--rouge)}
+.plat{flex:1;border:0;background:none;text-align:left;padding:.8em 1em;display:grid;gap:.15em;min-height:56px}
+.plat .nom{font-weight:700;font-size:1.02rem}
+.plat .desc{color:var(--gris);font-size:.85rem}
+.plat .prix{font-size:.85rem;color:var(--rouge);font-weight:600}
+.plat .prix em{color:var(--gris);font-weight:500}
+.qte{display:flex;align-items:center;gap:.5em;padding-right:.8em}
+.qte b{background:var(--rouge);color:#fff;min-width:2em;height:2em;border-radius:99px;display:grid;place-items:center}
+.qte button{width:40px;height:40px;border-radius:50%;border:1px solid var(--trait);background:var(--fond);font-size:1.3rem}
+.panier{position:fixed;left:0;right:0;bottom:0;padding:.7em 1em calc(.7em + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--fond) 30%);z-index:8}
+.panier .btn{max-width:728px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+
+/* Fenêtre du bas */
+.voile{position:fixed;inset:0;background:rgba(20,10,5,.45);z-index:20}
+.feuille{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--carte);border-radius:18px 18px 0 0;max-height:88vh;overflow-y:auto;padding:1.2em 1.2em calc(1.2em + env(safe-area-inset-bottom));max-width:760px;margin:0 auto;animation:monte .18s ease-out}
+@keyframes monte{from{transform:translateY(30px);opacity:.4}}
+.feuille .fermer{position:absolute;right:.6em;top:.5em;border:0;background:none;font-size:1.8rem;width:44px;height:44px}
+.feuille h3{padding-right:2em}
+fieldset{border:0;padding:0;margin:0 0 1em}
+legend{font-weight:700;margin-bottom:.4em}
+.option{display:flex;align-items:center;gap:.7em;padding:.65em .8em;border:1px solid var(--trait);border-radius:10px;margin-bottom:.35em}
+.option input{width:22px;height:22px;accent-color:var(--rouge)}
+.option:has(input:checked){border-color:var(--rouge);background:#fbeaea}
+.champ{display:grid;gap:.35em;font-weight:600;font-size:.92rem;margin:.8em 0}
+.champ input{font:inherit;font-weight:400;font-size:1rem;padding:.7em;border:1px solid var(--trait);border-radius:10px;width:100%}
+.qte-grande{display:flex;justify-content:center;align-items:center;gap:1.2em;margin:1em 0}
+.qte-grande button{width:52px;height:52px;border-radius:50%;border:1px solid var(--trait);background:var(--fond);font-size:1.6rem}
+.qte-grande b{font-size:1.6rem;min-width:1.5em;text-align:center}
+.lignes{list-style:none;padding:0;margin:0}
+.lignes li{display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.6em 0;border-bottom:1px solid var(--trait)}
+.lignes .lib{font-weight:600}
+.lignes small{display:block;font-weight:400;color:var(--gris)}
+.lignes small.note{color:var(--rouge)}
+.lignes .actions{display:flex;gap:.3em;flex:none}
+.lignes .actions button{width:40px;height:40px;border-radius:50%;border:1px solid var(--trait);background:var(--fond);font-size:1.1rem}
+.total{display:flex;justify-content:space-between;color:var(--gris)}
+.total b{color:var(--txt)}
+
+/* Écran cuisine */
+.outils{display:flex;align-items:center;gap:1em;margin-bottom:1em;flex-wrap:wrap}
+.mur{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1em;align-items:start}
+.cmd{background:var(--carte);border:2px solid var(--trait);border-radius:var(--r);padding:1em;display:flex;flex-direction:column}
+.cmd.etat-en_cours{border-color:var(--rouge)}
+.cmd.retard{box-shadow:0 0 0 4px #f5c04a}
+.cmd.etat-prete{border-color:var(--vert);background:#eef8f1}
+.cmd.etat-servie,.cmd.etat-annulee{opacity:.65}
+.cmd.etat-annulee h3{text-decoration:line-through}
+.cmd header{display:grid;grid-template-columns:1fr auto;gap:0 .5em;border-bottom:1px dashed var(--trait);padding-bottom:.5em}
+.cmd h3{margin:0;font-size:1.7rem}
+.cmd .meta{color:var(--gris);font-size:.85rem;grid-column:1}
+.cmd .depuis{grid-column:2;grid-row:1/3;align-self:center;font-weight:800;font-size:1.1rem}
+.cmd.etat-prete .depuis{color:var(--vert)}
+.suite{font:700 .8rem system-ui,sans-serif;background:var(--txt);color:#fff;padding:.15em .5em;border-radius:6px;vertical-align:middle}
+.cmd ul{list-style:none;padding:0;margin:.6em 0;font-size:1.18rem}
+.cmd li{padding:.3em 0;border-bottom:1px solid #f1ebe2}
+.cmd li.boisson{color:var(--gris);font-size:1rem}
+.cmd .opt{display:block;font-size:.95rem;color:var(--gris);padding-left:1.6em}
+.cmd .rq{display:block;color:var(--rouge);font-weight:700;font-size:.98rem;padding-left:1.6em;margin:.2em 0}
+.cmd p.rq{padding:0}
+.cmd footer{display:flex;align-items:center;gap:.5em;margin-top:auto;padding-top:.5em;flex-wrap:wrap}
+.cmd footer .btn.principal{flex:1;font-size:1.1rem;background:var(--vert);border-color:var(--vert)}
+.tk{width:100%;color:var(--gris)}
+.tk-erreur,.tk-expire{color:var(--rouge);font-weight:700}
+.finies{margin-top:.5em}
+
+/* Réglages */
+.reglages h2{margin-top:1.4em;font-size:1.25rem}
+.reglages h2 small{font:400 .85rem system-ui,sans-serif;color:var(--gris)}
+.interrupteur{display:grid;grid-template-columns:auto 1fr;gap:.1em .7em;align-items:center;padding:.8em;background:var(--carte);border:1px solid var(--trait);border-radius:10px;margin:.5em 0}
+.interrupteur input{width:22px;height:22px;accent-color:var(--rouge);grid-row:1/3}
+.interrupteur span{font-weight:700}
+.interrupteur small{color:var(--gris)}
+.bloc{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:.2em 1em 1em}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.4em .8em}
+dt{font-weight:700}
+dd{margin:0;word-break:break-all}
+code{background:var(--fond);padding:.15em .4em;border-radius:5px;user-select:all}
+.ok{color:var(--vert)} .ko{color:var(--rouge)}
+details{margin:.5em 0 1em}
+summary{cursor:pointer;font-weight:600;padding:.5em 0}
+.reglages>.btn{display:block;width:100%;margin:.5em 0}
+
+/* Petit message */
+.toast{position:fixed;left:50%;bottom:6em;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--txt);color:#fff;padding:.8em 1.2em;border-radius:12px;font-weight:600;z-index:30;transition:.2s;max-width:90vw;text-align:center}
+.toast.visible{opacity:1;transform:translate(-50%,0)}
+.toast.ok{background:var(--vert)}
+.toast.alerte{background:var(--rouge)}
+
+@media (min-width:900px){.cmd ul{font-size:1.25rem}}
