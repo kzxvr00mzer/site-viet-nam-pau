@@ -47,11 +47,31 @@ function db(): PDO {
     $cols = array_column($pdo->query('PRAGMA table_info(commandes)')->fetchAll(), 'name');
     if (!in_array('mode', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN mode TEXT DEFAULT "place"');
     if (!in_array('retrait', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN retrait TEXT DEFAULT ""');
+    // Version 3 : service (midi / soir) et table « libérée » (fin de l'addition).
+    if (!in_array('service', $cols, true)) {
+        $pdo->exec('ALTER TABLE commandes ADD COLUMN service TEXT DEFAULT ""');
+        $maj = $pdo->prepare('UPDATE commandes SET service = ? WHERE id = ?');
+        foreach ($pdo->query('SELECT id, cree FROM commandes')->fetchAll() as $r) $maj->execute([service_de((int)$r['cree']), $r['id']]);
+    }
+    if (!in_array('seance', $cols, true)) {  // une « séance » = une table, de son installation à sa libération
+        $pdo->exec('ALTER TABLE commandes ADD COLUMN seance INTEGER DEFAULT 0');
+        $pdo->exec('UPDATE commandes SET seance = (SELECT MIN(c2.id) FROM commandes c2 WHERE c2.jour = commandes.jour
+                    AND c2.table_nom = commandes.table_nom AND c2.mode = commandes.mode AND c2.service = commandes.service)
+                    WHERE mode = "place"');
+        $pdo->exec('UPDATE commandes SET seance = id WHERE seance = 0 OR seance IS NULL');
+    }
+    if (!in_array('liberee', $cols, true)) {
+        $pdo->exec('ALTER TABLE commandes ADD COLUMN liberee INTEGER DEFAULT 0');
+        $pdo->exec('UPDATE commandes SET liberee = 1 WHERE etat IN ("servie", "annulee")');
+    }
     $pdo->exec('CREATE TABLE IF NOT EXISTS tickets (
         id INTEGER PRIMARY KEY AUTOINCREMENT, commande_id INTEGER, type TEXT, cree INTEGER,
         etat TEXT DEFAULT "attente", envoye INTEGER, fini INTEGER, erreur TEXT)');
     return $pdo;
 }
+
+/** Service du midi avant 16 h, service du soir ensuite. */
+function service_de(int $ts): string { return (int)date('G', $ts) < 16 ? 'midi' : 'soir'; }
 
 function reglage(string $cle, ?string $defaut = null): ?string {
     $st = db()->prepare('SELECT valeur FROM reglages WHERE cle = ?');
@@ -198,7 +218,7 @@ function creer_commande(array $d): array {
     $lignes = lignes_valides((array)($d['lignes'] ?? []), $mode);
     if (!$lignes) throw new InvalidArgumentException('La commande est vide.');
     $table = texte_court((string)($d['table'] ?? ''), 20);
-    if ($mode === 'emporter' && $table === '') $table = 'Client';
+    if ($mode === 'emporter' && $table === '') throw new InvalidArgumentException('Indiquez le nom du client.');
     if ($table === '') throw new InvalidArgumentException('Choisissez une table.');
     $retrait = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)($d['retrait'] ?? '')) ? (string)$d['retrait'] : '';
     $jour = date('Y-m-d');
@@ -207,18 +227,21 @@ function creer_commande(array $d): array {
     $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM commandes WHERE jour = ?');
     $st->execute([$jour]);
     $numero = (int)$st->fetchColumn();
-    $suite = 0;
-    if ($mode === 'place') {
-        $st = $pdo->prepare('SELECT COUNT(*) FROM commandes WHERE jour = ? AND table_nom = ? AND mode = "place" AND etat IN ("en_cours", "prete")');
-        $st->execute([$jour, $table]);
-        $suite = (int)$st->fetchColumn() > 0 ? 1 : 0;
+    $service = service_de(time());
+    $suite = 0; $seance = 0;
+    if ($mode === 'place') {  // la table a déjà commandé pendant ce service et n'est pas libérée : c'est une suite
+        $st = $pdo->prepare('SELECT seance FROM commandes WHERE jour = ? AND service = ? AND table_nom = ? AND mode = "place" AND liberee = 0 AND etat != "annulee" ORDER BY id LIMIT 1');
+        $st->execute([$jour, $service, $table]);
+        $seance = (int)$st->fetchColumn();
+        $suite = $seance > 0 ? 1 : 0;
     }
-    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$jour, $numero, time(), $table, $mode === 'place' ? max(0, min(99, (int)($d['couverts'] ?? 0))) : 0,
                    texte_court((string)($d['serveur'] ?? ''), 20), texte_court((string)($d['note'] ?? ''), 200),
-                   json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite, $mode, $retrait]);
+                   json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite, $mode, $retrait, $service]);
     $id = (int)$pdo->lastInsertId();
+    $pdo->prepare('UPDATE commandes SET seance = ? WHERE id = ?')->execute([$seance ?: $id, $id]);
     if (reglage('imprimante_active') === '1')
         $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
     $pdo->commit();
@@ -240,13 +263,54 @@ function formater_commande(array $c): array {
     $c['heure'] = date('H:i', (int)$c['cree']);
     $c['mode'] = $c['mode'] ?? 'place';
     $c['retrait'] = (string)($c['retrait'] ?? '');
-    foreach (['id', 'numero', 'cree', 'couverts', 'suite'] as $k) $c[$k] = (int)$c[$k];
+    $c['service'] = $c['service'] ?? service_de((int)$c['cree']);
+    foreach (['id', 'numero', 'cree', 'couverts', 'suite', 'liberee', 'seance'] as $k) $c[$k] = (int)$c[$k];
     return $c;
 }
 
 function commandes_du_jour(): array {
     $st = db()->prepare('SELECT * FROM commandes WHERE jour = ? ORDER BY id DESC');
     $st->execute([date('Y-m-d')]);
+    return array_map('formater_commande', $st->fetchAll());
+}
+
+/** Commandes de la table en cours (ce service, pas encore libérée), de la plus ancienne à la plus récente. */
+function commandes_table(string $table): array {
+    $st = db()->prepare('SELECT * FROM commandes WHERE jour = ? AND service = ? AND table_nom = ? AND mode = "place" AND liberee = 0 ORDER BY id');
+    $st->execute([date('Y-m-d'), service_de(time()), $table]);
+    return array_map('formater_commande', $st->fetchAll());
+}
+
+/** Libérer la table : l'addition est close, la prochaine commande repart de zéro. */
+function liberer_table(string $table): void {
+    db()->prepare('UPDATE commandes SET liberee = 1, etat = CASE WHEN etat IN ("en_cours", "prete") THEN "servie" ELSE etat END
+                   WHERE jour = ? AND table_nom = ? AND mode = "place" AND liberee = 0')->execute([date('Y-m-d'), $table]);
+}
+
+/** Jours archivés (les plus récents d'abord) avec le nombre de commandes par service. */
+function jours_archives(int $max = 120): array {
+    $st = db()->query('SELECT jour, service, COUNT(*) n FROM commandes WHERE etat != "annulee" GROUP BY jour, service ORDER BY jour DESC LIMIT ' . (2 * $max));
+    $jours = [];
+    foreach ($st->fetchAll() as $r) {
+        if (!isset($jours[$r['jour']])) $jours[$r['jour']] = ['jour' => $r['jour'], 'midi' => 0, 'soir' => 0];
+        $jours[$r['jour']][$r['service'] === 'soir' ? 'soir' : 'midi'] += (int)$r['n'];
+    }
+    return array_values($jours);
+}
+
+function commandes_jour(string $jour): array {
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $jour)) return [];
+    $st = db()->prepare('SELECT * FROM commandes WHERE jour = ? ORDER BY id');
+    $st->execute([$jour]);
+    return array_map('formater_commande', $st->fetchAll());
+}
+
+/** Commandes à emporter d'un client (recherche sur le nom, tous les jours). */
+function commandes_client(string $q): array {
+    $q = texte_court($q, 20);
+    if (mb_strlen($q) < 2) return [];
+    $st = db()->prepare('SELECT * FROM commandes WHERE mode = "emporter" AND etat != "annulee" AND table_nom LIKE ? ESCAPE "!" ORDER BY id DESC LIMIT 300');
+    $st->execute(['%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%']);
     return array_map('formater_commande', $st->fetchAll());
 }
 
