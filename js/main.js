@@ -13,9 +13,9 @@
   /* Textes affichés par le script, dans la langue de la page (fr, en, es) */
   const LANG = (document.documentElement.lang || 'fr').slice(0, 2);
   const I18N = {
-    fr: { days: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], open: 'Ouvert maintenant, jusqu\'à {t}', soon: 'Fermé pour le moment, ouverture à {t}', next: 'Fermé, réouverture {d} à {t}', tomorrow: 'demain', menu: 'Menu', close: 'Fermer' },
-    en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], open: 'Open now, until {t}', soon: 'Closed right now, opens at {t}', next: 'Closed, reopens {d} at {t}', tomorrow: 'tomorrow', menu: 'Menu', close: 'Close', on: 'on ' },
-    es: { days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], open: 'Abierto ahora, hasta las {t}', soon: 'Cerrado en este momento, abre a las {t}', next: 'Cerrado, reabre {d} a las {t}', tomorrow: 'mañana', menu: 'Menú', close: 'Cerrar', on: 'el ' }
+    fr: { days: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], open: 'Ouvert maintenant, jusqu\'à {t}', soon: 'Fermé pour le moment, ouverture à {t}', next: 'Fermé, réouverture {d} à {t}', tomorrow: 'demain', menu: 'Menu', close: 'Fermer', holiday: 'Fermé pour congés jusqu\'au 21 décembre inclus' },
+    en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], open: 'Open now, until {t}', soon: 'Closed right now, opens at {t}', next: 'Closed, reopens {d} at {t}', tomorrow: 'tomorrow', menu: 'Menu', close: 'Close', on: 'on ', holiday: 'Closed for holidays until 21 December inclusive' },
+    es: { days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], open: 'Abierto ahora, hasta las {t}', soon: 'Cerrado en este momento, abre a las {t}', next: 'Cerrado, reabre {d} a las {t}', tomorrow: 'mañana', menu: 'Menú', close: 'Cerrar', on: 'el ', holiday: 'Cerrado por vacaciones hasta el 21 de diciembre incluido' }
   };
   const L = I18N[LANG] || I18N.fr;
   const DAYS = L.days;
@@ -36,9 +36,25 @@
     return { day, min: +get('hour') * 60 + +get('minute') };
   }
 
+  /* Fermeture exceptionnelle (congés) : les blocs [data-closure] ne s'affichent qu'entre
+     data-from et data-until (heure de Paris), puis disparaissent tout seuls. */
+  const closures = $$('[data-closure]');
+  function inClosure() {
+    const now = Date.now();
+    return closures.some(c => now >= Date.parse(c.dataset.from) && now < Date.parse(c.dataset.until));
+  }
+
   function updateStatus() {
     const { day, min } = parisNow();
     const el = $('[data-status]'), txt = $('[data-status-text]');
+    const holiday = inClosure();
+    closures.forEach(c => { c.hidden = !holiday; });
+    if (holiday) {
+      el.classList.remove('is-open');
+      txt.textContent = L.holiday;
+      $$('[data-hours] tr').forEach(tr => tr.classList.remove('is-today'));
+      return;
+    }
     const today = HOURS[day];
     const open = today.find(([a, b]) => min >= a && min < b);
     if (open) {
