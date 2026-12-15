@@ -243,13 +243,49 @@ function etat_imprimante(): array {
     ];
 }
 
-/* ---------- Ticket cuisine au format ePOS-Print XML (Epson) ---------- */
+/* ---------- Ticket cuisine ---------- */
+/* Le contenu du ticket est décrit une seule fois (ticket_blocs), puis rendu soit en
+   ePOS-Print XML pour les Epson, soit en image PNG pour les Star (CloudPRNT). */
+
+/** Liste de blocs : [texte, taille (1 normal, 2 haut, 3 grand), gras, centré, inversé, retrait]. */
+function ticket_blocs(array $c, string $type): array {
+    $b = [];
+    $ajoute = function (string $t, int $taille = 1, bool $gras = false, bool $centre = false, bool $inverse = false, int $retrait = 0) use (&$b) {
+        $b[] = compact('t', 'taille', 'gras', 'centre', 'inverse', 'retrait');
+    };
+    $trait = fn() => $ajoute('---');
+    if ($type === 'test') {
+        $ajoute('TEST OK', 3, true, true);
+        $ajoute('Le Vietnam Pau - appli commandes', 1, false, true);
+        $ajoute(date('d/m/Y H:i'), 1, false, true);
+        return $b;
+    }
+    if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
+    if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
+    $ajoute(preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 3, true, true);
+    $info = 'N° ' . $c['numero'] . '  -  ' . $c['heure'];
+    if ($c['couverts']) $info .= '  -  ' . $c['couverts'] . ' couv.';
+    $ajoute($info, 1, false, true);
+    if ($c['serveur'] !== '') $ajoute('Serveur : ' . $c['serveur'], 1, false, true);
+    $trait();
+    $cat = null;
+    foreach ($c['lignes'] as $l) {
+        if ($l['cat'] === 'boissons' && $cat !== 'boissons') $ajoute('BOISSONS', 1, true);
+        $cat = $l['cat'];
+        $ajoute($l['qte'] . ' x ' . $l['nom'], 2, true);
+        foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
+        if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
+    }
+    if ($c['note'] !== '') { $trait(); $ajoute('NOTE : ' . $c['note'], 1, true); }
+    $trait();
+    return $b;
+}
 
 function x(string $s): string {
     return htmlspecialchars(texte_imprimable($s), ENT_XML1 | ENT_QUOTES, 'UTF-8');
 }
 
-/** Garde les lettres accentuées usuelles en français, remplace le reste par de l'ASCII. */
+/** Garde les lettres accentuées usuelles en français, remplace le reste par de l'ASCII (Epson). */
 function texte_imprimable(string $s): string {
     $s = strtr($s, ['œ' => 'oe', 'Œ' => 'OE', 'æ' => 'ae', '’' => "'", '‘' => "'", '“' => '"', '”' => '"',
                     '…' => '...', '–' => '-', '—' => '-', '€' => 'EUR', 'ơ' => 'o', 'ở' => 'o', '·' => '-']);
@@ -257,39 +293,107 @@ function texte_imprimable(string $s): string {
         $s = strtr($s, ['é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','à'=>'a','â'=>'a','ä'=>'a','î'=>'i','ï'=>'i','ô'=>'o','ö'=>'o',
                         'ù'=>'u','û'=>'u','ü'=>'u','ç'=>'c','É'=>'E','È'=>'E','Ê'=>'E','À'=>'A','Ç'=>'C','«'=>'"','»'=>'"']);
     }
-    // Tout caractère restant hors Latin-1 devient « ? » plutôt qu'un carré illisible.
     return preg_replace('/[^\x{0020}-\x{00FF}\n]/u', '?', $s) ?? $s;
 }
 
+/** Epson : ePOS-Print XML (80 mm, 42 caractères par ligne en police A). */
 function ticket_xml(array $c, string $type): string {
-    $L = str_repeat('-', 42) . '&#10;';
-    $x = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">';
-    $x .= '<text lang="en" smooth="true"/><text align="center"/>';
-    if ($type === 'test') {
-        $x .= '<text dw="true" dh="true" em="true">TEST OK&#10;</text><text dw="false" dh="false" em="false">'
-            . x('Le Vietnam Pau - appli commandes') . '&#10;' . date('d/m/Y H:i') . '&#10;</text>';
-        return $x . '<feed line="3"/><cut type="feed"/></epos-print>';
+    $x = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en" smooth="true"/>';
+    foreach (ticket_blocs($c, $type) as $b) {
+        if ($b['t'] === '---') { $x .= '<text align="left" dw="false" dh="false" em="false" reverse="false">' . str_repeat('-', 42) . '&#10;</text>'; continue; }
+        $x .= sprintf('<text align="%s" dw="%s" dh="%s" em="%s" reverse="%s">%s&#10;</text>',
+            $b['centre'] ? 'center' : 'left', $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false',
+            $b['gras'] ? 'true' : 'false', $b['inverse'] ? 'true' : 'false',
+            x(str_repeat('    ', $b['retrait']) . $b['t']));
     }
-    if ($c['suite']) $x .= '<text reverse="true" em="true"> SUITE &#10;</text>';
-    if ($type === 'reimpression') $x .= '<text reverse="true"> REIMPRESSION &#10;</text>';
-    $x .= '<text dw="true" dh="true" em="true">' . x(preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom'])) . '&#10;</text>';
-    $info = 'N° ' . $c['numero'] . '  -  ' . $c['heure'];
-    if ($c['couverts']) $info .= '  -  ' . $c['couverts'] . ' couv.';
-    $x .= '<text dw="false" dh="false" em="false">' . x($info) . '&#10;';
-    if ($c['serveur'] !== '') $x .= x('Serveur : ' . $c['serveur']) . '&#10;';
-    $x .= '</text><text align="left"/>' . '<text>' . $L . '</text>';
-    $cat = null;
-    foreach ($c['lignes'] as $l) {
-        if ($l['cat'] === 'boissons' && $cat !== 'boissons') $x .= '<text em="true">' . x('BOISSONS') . '&#10;</text>';
-        $cat = $l['cat'];
-        $x .= '<text dh="true" em="true">' . x($l['qte'] . ' x ' . $l['nom']) . '&#10;</text>';
-        foreach ($l['options'] as $o) $x .= '<text dh="false" em="false">' . x('     > ' . $o) . '&#10;</text>';
-        if ($l['note'] !== '') $x .= '<text dh="false" em="true">' . x('     ! ' . $l['note']) . '&#10;</text>';
-        $x .= '<text dh="false" em="false"/>';
+    return $x . '<feed line="3"/><cut type="feed"/></epos-print>';
+}
+
+/** Star : image PNG noir et blanc de 576 points de large (72 mm à 203 dpi, TSP143IV). */
+function ticket_png(array $c, string $type, int $largeur = 576): string {
+    $police = [false => __DIR__ . '/polices/DejaVuSans.ttf', true => __DIR__ . '/polices/DejaVuSans-Bold.ttf'];
+    $tailles = [1 => 22, 2 => 30, 3 => 46];
+    $marge = 8;
+    // 1. Découpe en lignes qui tiennent dans la largeur.
+    $rangs = [];
+    foreach (ticket_blocs($c, $type) as $b) {
+        if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
+        $pt = $tailles[$b['taille']]; $f = $police[$b['gras']];
+        $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
+        $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = '';
+        $lignes = [];
+        foreach ($mots as $m) {
+            $essai = $ligne === '' ? $m : $ligne . ' ' . $m;
+            $bb = imagettfbbox($pt, 0, $f, $essai);
+            if ($ligne !== '' && $bb[2] - $bb[0] > $dispo) { $lignes[] = $ligne; $ligne = $m; } else $ligne = $essai;
+        }
+        $lignes[] = $ligne;
+        foreach ($lignes as $l) $rangs[] = $b + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round($pt * 1.55)];
     }
-    if ($c['note'] !== '') $x .= '<text>' . $L . '</text><text em="true">' . x('NOTE : ' . $c['note']) . '&#10;</text><text em="false"/>';
-    $x .= '<text>' . $L . '</text><feed line="3"/><cut type="feed"/></epos-print>';
-    return $x;
+    // 2. Dessin.
+    $hauteur = array_sum(array_column($rangs, 'h')) + 40;
+    $im = imagecreate($largeur, $hauteur);
+    $blanc = imagecolorallocate($im, 255, 255, 255);
+    $noir = imagecolorallocate($im, 0, 0, 0);
+    $y = 10;
+    foreach ($rangs as $r) {
+        if (!empty($r['trait'])) {
+            for ($xx = $marge; $xx < $largeur - $marge; $xx += 12) imagefilledrectangle($im, $xx, $y + 10, $xx + 6, $y + 11, $noir);
+            $y += $r['h']; continue;
+        }
+        $bb = imagettfbbox($r['pt'], 0, $r['f'], $r['l']);
+        $w = $bb[2] - $bb[0];
+        $x = $r['centre'] ? (int)(($largeur - $w) / 2) : $marge + $r['retrait'] * 36;
+        $base = $y + (int)round($r['pt'] * 1.2);
+        $encre = $noir;
+        if ($r['inverse']) { imagefilledrectangle($im, $x - 10, $y + 2, $x + $w + 10, $y + $r['h'] - 2, $noir); $encre = $blanc; }
+        imagettftext($im, $r['pt'], 0, $x, $base, $encre, $r['f'], $r['l']);
+        $y += $r['h'];
+    }
+    ob_start();
+    imagepng($im, null, 9);
+    imagedestroy($im);
+    return (string)ob_get_clean();
+}
+
+/* ---------- File d'attente des tickets (commune aux imprimantes Epson et Star) ---------- */
+
+/** Prend jusqu'à $max tickets à imprimer et les marque « envoyé ». */
+function prendre_tickets(int $max): array {
+    $pdo = db();
+    $pdo->beginTransaction();
+    // Imprimante éteinte longtemps : on ne sort pas d'un coup les vieux tickets en cuisine.
+    $pdo->prepare('UPDATE tickets SET etat = "expire" WHERE etat IN ("attente", "envoye") AND cree < ?')->execute([time() - 1800]);
+    $st = $pdo->prepare('SELECT * FROM tickets WHERE etat = "attente" OR (etat = "envoye" AND envoye < ?) ORDER BY id LIMIT ' . (int)$max);
+    $st->execute([time() - RENVOI_SECONDES]);
+    $tickets = [];
+    foreach ($st->fetchAll() as $t) {
+        $c = $t['type'] === 'test' ? ['suite' => 0] : commande((int)$t['commande_id']);
+        if (!$c) { $pdo->prepare('UPDATE tickets SET etat = "erreur", erreur = "commande introuvable" WHERE id = ?')->execute([$t['id']]); continue; }
+        $pdo->prepare('UPDATE tickets SET etat = "envoye", envoye = ? WHERE id = ?')->execute([time(), $t['id']]);
+        $tickets[] = ['ticket' => $t, 'commande' => $c];
+    }
+    $pdo->commit();
+    return $tickets;
+}
+
+function ticket_par_id(int $id): ?array {
+    $st = db()->prepare('SELECT * FROM tickets WHERE id = ?');
+    $st->execute([$id]);
+    $t = $st->fetch();
+    if (!$t) return null;
+    $c = $t['type'] === 'test' ? ['suite' => 0] : commande((int)$t['commande_id']);
+    return $c ? ['ticket' => $t, 'commande' => $c] : null;
+}
+
+function marquer_ticket(int $id, bool $ok, ?string $erreur = null): void {
+    db()->prepare('UPDATE tickets SET etat = ?, fini = ?, erreur = ? WHERE id = ?')
+        ->execute([$ok ? 'imprime' : 'erreur', time(), $ok ? null : ($erreur ?: 'erreur'), $id]);
+}
+
+function imprimante_autorisee(string $cle): bool {
+    $attendu = reglage('imprimante_id');
+    return est_installe() && $attendu !== null && $cle !== '' && hash_equals($attendu, $cle);
 }
 
 function json_sortie($data, int $code = 200): void {

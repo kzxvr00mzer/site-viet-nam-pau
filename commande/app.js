@@ -274,13 +274,20 @@ function vueReglages() {
     <h2>Imprimante en cuisine <small>(facultatif)</small></h2>
     ${!r ? '<p>Chargement…</p>' : `
     <label class="interrupteur"><input type="checkbox" data-a="imprimante-active" ${r.imprimante_active ? 'checked' : ''}><span>Imprimer un ticket pour chaque commande</span>
-      <small>Imprimante Epson compatible « Server Direct Print » (ex. TM-m30III), reliée au Wi-Fi du restaurant.</small></label>
+      <small>L'imprimante, reliée au réseau du restaurant, vient chercher les tickets sur le site toute seule.</small></label>
     <div class="bloc">
-      <p>À saisir dans la page de réglage de l'imprimante<br><em>TM-i Settings › Services › Server Direct Print</em> :</p>
-      <dl><dt>URL</dt><dd><code>${esc(r.imprimante_url)}</code></dd><dt>ID</dt><dd><code>${esc(r.imprimante_id)}</code></dd><dt>Intervalle</dt><dd>3 secondes</dd></dl>
+      <div class="modeles">
+        <label class="option"><input type="radio" name="modele" value="star" data-a="modele" ${r.modele === 'star' ? 'checked' : ''}><span>Star <small>(TSP143IV, mC-Print3… « CloudPRNT »)</small></span></label>
+        <label class="option"><input type="radio" name="modele" value="epson" data-a="modele" ${r.modele === 'epson' ? 'checked' : ''}><span>Epson <small>(TM-m30III… « Server Direct Print »)</small></span></label>
+      </div>
+      ${r.modele === 'star' ? `
+      <p>Dans la page de réglage de l'imprimante (son adresse IP dans un navigateur, ou l'appli Star Quick Setup Utility), rubrique <em>Star CloudPRNT</em> : activer CloudPRNT et saisir</p>
+      <dl><dt>URL du serveur</dt><dd><code>${esc(r.star_url)}</code></dd><dt>Intervalle</dt><dd>3 secondes</dd></dl>` : `
+      <p>Dans la page de réglage de l'imprimante<br><em>TM-i Settings › Services › Server Direct Print</em> :</p>
+      <dl><dt>URL</dt><dd><code>${esc(r.imprimante_url)}</code></dd><dt>ID</dt><dd><code>${esc(r.imprimante_id)}</code></dd><dt>Intervalle</dt><dd>3 secondes</dd></dl>`}
       <p>État : ${imp.jamais_vue ? 'jamais connectée' : imp.en_ligne ? '<b class="ok">en ligne</b>' : '<b class="ko">hors ligne</b>'}${imp.derniere_visite ? ` (dernier contact ${new Date(imp.derniere_visite * 1000).toLocaleString('fr-FR')})` : ''}</p>
       <button class="btn" data-a="test">Imprimer un ticket de test</button>
-      <label class="interrupteur"><input type="checkbox" data-a="sans-accents" ${r.sans_accents ? 'checked' : ''}><span>Tickets sans accents</span><small>À cocher seulement si les accents s'impriment mal.</small></label>
+      ${r.modele === 'epson' ? `<label class="interrupteur"><input type="checkbox" data-a="sans-accents" ${r.sans_accents ? 'checked' : ''}><span>Tickets sans accents</span><small>À cocher seulement si les accents s'impriment mal.</small></label>` : ''}
     </div>`}
 
     <h2>Sécurité</h2>
@@ -382,6 +389,7 @@ const actions = {
   'son-case'(el) { LS.set('son', el.checked); if (el.checked) bip(1); },
   'mode-cuisine'(el) { LS.set('mode_cuisine', el.checked); if (el.checked) { ecranAllume(); bip(1); toast('Cet appareil est la tablette de la cuisine.'); } },
   async 'imprimante-active'(el) { await option('imprimante_active', el.checked); },
+  async modele(el) { await option('imprimante_modele', el.value); },
   async 'sans-accents'(el) { await option('ticket_sans_accents', el.checked); },
   async test() { try { await api('test', {}); toast('Ticket de test envoyé : il sort dans quelques secondes si l\'imprimante est en ligne.'); } catch (e) { toast(e.message, 'alerte'); } },
   async mdp() {

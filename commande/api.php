@@ -40,6 +40,8 @@ try {
             $base = (https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'viet-nam-pau.fr') . chemin_appli();
             json_sortie([
                 'imprimante_url' => $base . 'imprimante.php',
+                'star_url' => $base . 'star.php?cle=' . reglage('imprimante_id'),
+                'modele' => reglage('imprimante_modele', 'star'),
                 'imprimante_id' => reglage('imprimante_id'),
                 'imprimante_active' => reglage('imprimante_active') === '1',
                 'sans_accents' => reglage('ticket_sans_accents') === '1',
@@ -48,6 +50,10 @@ try {
             ]);
         case 'option':
             $cle = (string)($d['cle'] ?? '');
+            if ($cle === 'imprimante_modele') {
+                set_reglage($cle, ($d['valeur'] ?? '') === 'epson' ? 'epson' : 'star');
+                json_sortie(['ok' => true]);
+            }
             if (!in_array($cle, ['imprimante_active', 'ticket_sans_accents'], true)) json_sortie(['erreur' => 'Option inconnue.'], 400);
             set_reglage($cle, !empty($d['valeur']) ? '1' : '0');
             json_sortie(['ok' => true]);
