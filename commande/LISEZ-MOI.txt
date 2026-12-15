@@ -67,6 +67,9 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Les deux cartes (sur place / à emporter) viennent de menu.json, généré par
    gen_commande_menu.py (dossier des sources) à partir de menu_data.py et
    emporter_data.py. On peut aussi modifier menu.json à la main.
+   Boissons, cocktails, vins, café et thé portent "boisson": true : la cuisine
+   ne les voit pas (ni écran, ni ticket). Une commande faite uniquement de
+   boissons est juste enregistrée (addition de la table, archives).
 
 6. DONNÉES
    Les commandes sont dans une petite base SQLite rangée hors du site

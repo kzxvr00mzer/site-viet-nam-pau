@@ -47,6 +47,8 @@ try {
         case 'ticket':  // aperçu du ticket cuisine, tel que l'imprimante l'imprimerait
             json_sortie(['blocs' => ticket_blocs(commande(cmd_id($d)), 'commande')]);
         case 'reimprimer':
+            $cr = commande(cmd_id($d));
+            if ($cr && (int)$cr['cuisine'] === 0) json_sortie(['erreur' => 'Boissons uniquement : rien à imprimer en cuisine.'], 400);
             db()->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "reimpression", ?)')->execute([cmd_id($d), time()]);
             json_sortie(['ok' => true]);
         case 'reglages':

@@ -72,7 +72,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ---------- rendu général ---------- */
 function rendre() {
-  const nbCuisine = S.commandes.filter(c => c.etat === 'en_cours').length;
+  const nbCuisine = S.commandes.filter(c => c.etat === 'en_cours' && pourCuisine(c)).length;
   const large = S.vue === 'nouvelle' && enCommande();
   const ancienne = $app.querySelector('.feuille'), defil = ancienne ? ancienne.scrollTop : 0;
   const lat = $app.querySelector('.panier-lateral'), defilLat = lat ? lat.scrollTop : 0;
@@ -254,7 +254,7 @@ function contenuPanier(dansFeuille) {
       </div></div>` : ''}
     <label class="champ">Note pour la cuisine<input type="text" maxlength="200" data-champ="note-cmd" value="${esc(b.note)}" placeholder="allergie, enfant, servir les entrées d'abord…"></label>
     <p class="total">Total indicatif <b>${euro(total())}</b></p>
-    <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : 'Envoyer en cuisine'}</button>
+    <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(l => { const p = plat(l.id); return p && p.boisson; }) ? 'Enregistrer (boissons, pas en cuisine)' : 'Envoyer en cuisine'}</button>
     <button class="btn lien" data-a="vider">Vider la commande</button>`;
 }
 
@@ -297,7 +297,8 @@ function feuille() {
       <button class="btn principal large" data-a="valider-note">OK</button>
       <button class="btn lien" data-a="supprimer-ligne">Retirer ce plat</button>`;
   } else if (f.type === 'apercu') {
-    contenu = `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande.</p>
+    const cmdA = S.commandes.find(x => x.id === f.id);
+    contenu = cmdA && cmdA.cuisine === 0 ? `<h3>Ticket cuisine</h3><p class="aide">Boissons uniquement : rien n'est envoyé en cuisine ni imprimé.</p>` : `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande (sans les boissons).</p>
       ${f.blocs ? ticketHtml(f.blocs) : '<p class="vide petit">Chargement…</p>'}`;
   } else if (f.type === 'table') {
     const cmds = (f.commandes || []).filter(c => c.etat !== 'annulee');
@@ -417,6 +418,11 @@ function dateLongue(j) {
 }
 
 /* ---------- écran cuisine ---------- */
+/* Boissons, cocktails, vins, café, thé : la cuisine ne les prépare pas, ils restent sur l'appli (table, archives). */
+const estBoisson = l => !!l.boisson || l.cat === 'boissons';
+const pourCuisine = c => c.cuisine !== 0;
+const lignesCuisine = c => c.lignes.filter(l => !estBoisson(l));
+
 function minutes(c) { return Math.max(0, Math.floor((Date.now() / 1000 - c.cree) / 60)); }
 
 function carteCommande(c) {
@@ -431,7 +437,7 @@ function carteCommande(c) {
       <span class="depuis">${c.etat === 'en_cours' ? (m ? m + ' min' : 'à l\'instant') : c.etat === 'prete' ? 'prête' : c.etat === 'servie' ? (emp ? 'remise' : 'servie') : 'annulée'}</span>
     </header>
     ${emp && c.retrait ? `<p class="retrait">Retrait à ${c.retrait.replace(':', 'h')}</p>` : ''}
-    <ul>${c.lignes.map(l => `<li class="${l.cat === 'boissons' ? 'boisson' : ''} ${l.id === '__perso' ? 'perso' : ''}"><b>${l.qte}×</b> ${esc(l.nom)}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
+    <ul>${lignesCuisine(c).map(l => `<li class="${l.id === '__perso' ? 'perso' : ''}"><b>${l.qte}×</b> ${esc(l.nom)}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
     ${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}
     <footer>
       ${c.etat === 'en_cours' ? `<button class="btn principal" data-a="statut" data-id="${c.id}" data-e="prete">Prête</button>` : ''}
@@ -445,7 +451,7 @@ function carteCommande(c) {
 
 function vueCuisine() {
   const filtre = S.filtre;
-  const garde = c => !filtre || (c.mode || 'place') === filtre;
+  const garde = c => pourCuisine(c) && (!filtre || (c.mode || 'place') === filtre);
   const actives = S.commandes.filter(c => (c.etat === 'en_cours' || c.etat === 'prete') && garde(c)).sort((a, b) => a.id - b.id);
   const finies = S.commandes.filter(c => (c.etat === 'servie' || c.etat === 'annulee') && garde(c));
   const son = LS.get('son', true);
@@ -473,7 +479,7 @@ function imprimerEcran(c) {
     ${c.mode === 'emporter' ? '<p><b>À EMPORTER</b></p>' : ''}
     <h1>${c.suite ? 'SUITE · ' : ''}${esc(c.mode === 'emporter' ? c.table_nom : nomTable(c.table_nom)).toUpperCase()}</h1>
     <p>n° ${c.numero} · ${c.heure}${c.couverts ? ' · ' + c.couverts + ' couv.' : ''}${c.retrait ? ' · retrait ' + c.retrait.replace(':', 'h') : ''}</p>
-    <ul>${c.lignes.map(l => `<li>${l.qte} × ${esc(l.nom)}${l.options.map(o => `<small>&gt; ${esc(o)}</small>`).join('')}${l.note ? `<small>! ${esc(l.note)}</small>` : ''}</li>`).join('')}</ul>
+    <ul>${lignesCuisine(c).map(l => `<li>${l.qte} × ${esc(l.nom)}${l.options.map(o => `<small>&gt; ${esc(o)}</small>`).join('')}${l.note ? `<small>! ${esc(l.note)}</small>` : ''}</li>`).join('')}</ul>
     ${c.note ? `<p><b>NOTE : ${esc(c.note)}</b></p>` : ''}`);
   w.document.close(); w.focus(); w.print();
 }
@@ -651,7 +657,7 @@ const actions = {
       const mes = LS.get('mes_commandes', []); mes.push(j.commande.id); LS.set('mes_commandes', mes.slice(-200));
       S.brouillon = vide(); sauver();
       S.feuille = null; S.cat = null; S.recherche = '';
-      toast(`Envoyée en cuisine : ${nomCmd(j.commande)} (n° ${j.commande.numero})`, 'ok');
+      toast(j.commande.cuisine === 0 ? `Boissons enregistrées : ${nomCmd(j.commande)} (pas envoyées en cuisine)` : `Envoyée en cuisine : ${nomCmd(j.commande)} (n° ${j.commande.numero})`, 'ok');
       S.derniere = j.commande.id;
       rafraichir();
     } catch (e) { toast(e.message + ' La commande est gardée, réessayez.', 'alerte'); }
@@ -761,7 +767,7 @@ async function rafraichir() {
   S.commandes = j.commandes; S.imprimante = j.imprimante;
   const ids = new Set(j.commandes.map(c => c.id));
   if (avant) {
-    const nouvelles = j.commandes.filter(c => !avant.ids.has(c.id));
+    const nouvelles = j.commandes.filter(c => !avant.ids.has(c.id) && pourCuisine(c));
     if (nouvelles.length && LS.get('mode_cuisine', false)) { bip(3); toast('Nouvelle commande : ' + nouvelles.map(nomCmd).join(', '), 'ok'); }
     const mes = new Set(LS.get('mes_commandes', []));
     const pretes = j.commandes.filter(c => c.etat === 'prete' && avant.etats[c.id] === 'en_cours' && mes.has(c.id));

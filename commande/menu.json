@@ -1015,12 +1015,14 @@
      {
       "id": "des-cafe",
       "nom": "Café",
-      "prix": null
+      "prix": null,
+      "boisson": true
      },
      {
       "id": "des-the",
       "nom": "Thé",
-      "prix": null
+      "prix": null,
+      "boisson": true
      }
     ]
    },
@@ -1032,31 +1034,36 @@
       "id": "boi-cocktail-maison",
       "nom": "Cocktail maison",
       "prix": 5.9,
-      "desc": "Gin, martini, saké, jus de fruits"
+      "desc": "Gin, martini, saké, jus de fruits",
+      "boisson": true
      },
      {
       "id": "boi-blue-hawaiian",
       "nom": "Blue Hawaiian",
       "prix": 5.9,
-      "desc": "Malibu, gin, curaçao, jus d'ananas"
+      "desc": "Malibu, gin, curaçao, jus d'ananas",
+      "boisson": true
      },
      {
       "id": "boi-soleil-levant",
       "nom": "Soleil levant",
       "prix": 5.9,
-      "desc": "Soho, saké, grenadine, jus de mangue et d'orange"
+      "desc": "Soho, saké, grenadine, jus de mangue et d'orange",
+      "boisson": true
      },
      {
       "id": "boi-americano",
       "nom": "Americano",
       "prix": 5.9,
-      "desc": "Campari, martini, gin"
+      "desc": "Campari, martini, gin",
+      "boisson": true
      },
      {
       "id": "boi-bieres-asiatiques-blondes",
       "nom": "Bières asiatiques blondes",
       "prix": 6.0,
       "desc": "Tsingtao (Chine), Saigon (Vietnam), Kirin (Japon), Singha (Thaïlande)",
+      "boisson": true,
       "choix": [
        {
         "label": "Lequel ?",
@@ -1082,6 +1089,7 @@
       "nom": "Sodas",
       "prix": 3.5,
       "desc": "Coca-Cola, Coca zéro, Orangina, Perrier, Ice Tea pêche",
+      "boisson": true,
       "choix": [
        {
         "label": "Lequel ?",
@@ -1110,6 +1118,7 @@
       "nom": "Jus de fruits",
       "prix": 2.5,
       "desc": "Litchi, mangue, ananas, orange",
+      "boisson": true,
       "choix": [
        {
         "label": "Lequel ?",
@@ -1134,53 +1143,62 @@
       "id": "boi-aperitifs-classiques",
       "nom": "Apéritifs classiques",
       "prix": 3.5,
-      "desc": "Ricard, porto rouge, Suze, whisky, kir, martini blanc, rouge ou rosé"
+      "desc": "Ricard, porto rouge, Suze, whisky, kir, martini blanc, rouge ou rosé",
+      "boisson": true
      },
      {
       "id": "boi-jack-daniel-s",
       "nom": "Jack Daniel's",
-      "prix": 7.0
+      "prix": 7.0,
+      "boisson": true
      },
      {
       "id": "boi-coupe-de-champagne-ou-kir-royal",
       "nom": "Coupe de champagne ou kir royal",
-      "prix": 6.5
+      "prix": 6.5,
+      "boisson": true
      },
      {
       "id": "boi-cotes-de-provence-cascades",
       "nom": "Côtes de Provence, Cascades",
       "prix": 5.0,
-      "desc": "Rosé. Le verre de 12 cl ou la bouteille de 75 cl"
+      "desc": "Rosé. Le verre de 12 cl ou la bouteille de 75 cl",
+      "boisson": true
      },
      {
       "id": "boi-bearn-bianersa-75-cl",
       "nom": "Béarn, Bianersa (75 cl)",
       "prix": 17.0,
-      "desc": "Rosé"
+      "desc": "Rosé",
+      "boisson": true
      },
      {
       "id": "boi-lussac-saint-emilion-la-croix-st-roc",
       "nom": "Lussac-Saint-Émilion, La Croix St-Roc",
       "prix": 6.0,
-      "desc": "Rouge. Le verre de 12 cl ou la bouteille de 75 cl"
+      "desc": "Rouge. Le verre de 12 cl ou la bouteille de 75 cl",
+      "boisson": true
      },
      {
       "id": "boi-saint-nicolas-de-bourgueil-75-cl",
       "nom": "Saint-Nicolas-de-Bourgueil (75 cl)",
       "prix": 20.0,
-      "desc": "Rouge"
+      "desc": "Rouge",
+      "boisson": true
      },
      {
       "id": "boi-cotes-du-rhone-village-plan-de-dieu-75-c",
       "nom": "Côtes du Rhône Village, Plan de Dieu (75 cl)",
       "prix": 19.0,
-      "desc": "Rouge"
+      "desc": "Rouge",
+      "boisson": true
      },
      {
       "id": "boi-cotes-de-saint-mont-beret-noir-75-cl",
       "nom": "Côtes de Saint-Mont, Béret noir (75 cl)",
       "prix": 17.0,
-      "desc": "Rouge"
+      "desc": "Rouge",
+      "boisson": true
      }
     ]
    }
@@ -1732,7 +1750,8 @@
          }
         ]
        }
-      ]
+      ],
+      "boisson": true
      },
      {
       "id": "des-jus-de-fruits-et-sodas",
@@ -1768,7 +1787,8 @@
          }
         ]
        }
-      ]
+      ],
+      "boisson": true
      }
     ]
    }
