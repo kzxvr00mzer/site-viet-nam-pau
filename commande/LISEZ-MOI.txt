@@ -11,9 +11,15 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Réglages ⚙ › « Déconnecter tous les appareils » si un téléphone est perdu.
 
 2. TÉLÉPHONES DES SERVEURS
-   « Nouvelle commande » › numéro de table › plats (accompagnement au choix pour
-   la terre et la mer, remarque type « sans piment ») › « Envoyer en cuisine ».
+   « Prendre une commande » › « Sur place » (choix de la table) ou « À emporter »
+   (carte à emporter, avec ses prix et ses formules à 12 € et 15 €).
+   Touchez une tuile pour ajouter le plat (le chiffre rouge = quantité, « − » pour
+   enlever). Les plats avec un choix (accompagnement, formule, boisson) ouvrent une
+   fenêtre de choix. Remarques en un geste : « Sans piment », « Sans oignons »…
+   « + Créer un plat » : pour une demande spéciale (nom, détail, prix facultatif).
+   À emporter : nom du client et heure de retrait dans le panier.
    Le téléphone sonne quand la cuisine marque la commande « Prête ».
+   Sur tablette, le panier reste affiché à droite, comme sur une caisse.
    Astuce : « Ajouter à l'écran d'accueil » depuis Safari / Chrome.
 
 3. TABLETTE EN CUISINE
@@ -45,8 +51,9 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Les polices du ticket Star (DejaVu, licence libre) sont dans commande/polices/.
 
 5. CARTE
-   La carte vient de menu.json, généré par gen_commande_menu.py (dossier des
-   sources) à partir de menu_data.py. On peut aussi modifier menu.json à la main.
+   Les deux cartes (sur place / à emporter) viennent de menu.json, généré par
+   gen_commande_menu.py (dossier des sources) à partir de menu_data.py et
+   emporter_data.py. On peut aussi modifier menu.json à la main.
 
 6. DONNÉES
    Les commandes sont dans une petite base SQLite rangée hors du site
