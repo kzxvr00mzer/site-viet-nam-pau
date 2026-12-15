@@ -60,6 +60,8 @@ function db(): PDO {
                     WHERE mode = "place"');
         $pdo->exec('UPDATE commandes SET seance = id WHERE seance = 0 OR seance IS NULL');
     }
+    // Version 4 : une commande uniquement de boissons ne part pas en cuisine.
+    if (!in_array('cuisine', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN cuisine INTEGER DEFAULT 1');
     if (!in_array('liberee', $cols, true)) {
         $pdo->exec('ALTER TABLE commandes ADD COLUMN liberee INTEGER DEFAULT 0');
         $pdo->exec('UPDATE commandes SET liberee = 1 WHERE etat IN ("servie", "annulee")');
@@ -201,12 +203,15 @@ function lignes_valides(array $brutes, string $mode): array {
             'id' => $id, 'nom' => $plat['nom'], 'qte' => $qte, 'options' => $options,
             'note' => texte_court((string)($b['note'] ?? ''), 120),
             'prix' => $plat['prix'] === null ? null : round((float)$plat['prix'] + $sup, 2),
-            'rang' => $rang, 'cat' => $cat,
+            'rang' => $rang, 'cat' => $cat, 'boisson' => !empty($plat['boisson']),
         ];
     }
     usort($lignes, function ($a, $b) { return $a['rang'] <=> $b['rang']; });
     return $lignes;
 }
+
+/** Boissons et vins : enregistrés dans l'appli, jamais envoyés en cuisine. */
+function est_boisson(array $l): bool { return !empty($l['boisson']) || ($l['cat'] ?? '') === 'boissons'; }
 
 function texte_court(string $s, int $max): string {
     $s = trim(preg_replace('/\s+/u', ' ', $s) ?? '');
@@ -233,16 +238,24 @@ function creer_commande(array $d): array {
         $st = $pdo->prepare('SELECT seance FROM commandes WHERE jour = ? AND service = ? AND table_nom = ? AND mode = "place" AND liberee = 0 AND etat != "annulee" ORDER BY id LIMIT 1');
         $st->execute([$jour, $service, $table]);
         $seance = (int)$st->fetchColumn();
-        $suite = $seance > 0 ? 1 : 0;
+        $suite = 0;  // « SUITE » seulement si la cuisine a déjà reçu quelque chose pour cette table
+        if ($seance > 0) {
+            $st = $pdo->prepare('SELECT COUNT(*) FROM commandes WHERE seance = ? AND cuisine = 1 AND etat != "annulee"');
+            $st->execute([$seance]);
+            $suite = (int)$st->fetchColumn() > 0 ? 1 : 0;
+        }
     }
-    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    $cuisine = 0;
+    foreach ($lignes as $l) if (!est_boisson($l)) $cuisine = 1;
+    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service, cuisine, etat)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$jour, $numero, time(), $table, $mode === 'place' ? max(0, min(99, (int)($d['couverts'] ?? 0))) : 0,
                    texte_court((string)($d['serveur'] ?? ''), 20), texte_court((string)($d['note'] ?? ''), 200),
-                   json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite, $mode, $retrait, $service]);
+                   json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite, $mode, $retrait, $service,
+                   $cuisine, $cuisine ? 'en_cours' : 'servie']);
     $id = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE commandes SET seance = ? WHERE id = ?')->execute([$seance ?: $id, $id]);
-    if (reglage('imprimante_active') === '1')
+    if ($cuisine && reglage('imprimante_active') === '1')
         $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
     $pdo->commit();
     return commande($id);
@@ -264,7 +277,7 @@ function formater_commande(array $c): array {
     $c['mode'] = $c['mode'] ?? 'place';
     $c['retrait'] = (string)($c['retrait'] ?? '');
     $c['service'] = $c['service'] ?? service_de((int)$c['cree']);
-    foreach (['id', 'numero', 'cree', 'couverts', 'suite', 'liberee', 'seance'] as $k) $c[$k] = (int)$c[$k];
+    foreach (['id', 'numero', 'cree', 'couverts', 'suite', 'liberee', 'seance', 'cuisine'] as $k) $c[$k] = (int)$c[$k];
     return $c;
 }
 
@@ -352,8 +365,7 @@ function ticket_blocs(array $c, string $type): array {
     $trait();
     $cat = null;
     foreach ($c['lignes'] as $l) {
-        if ($l['cat'] === 'boissons' && $cat !== 'boissons') $ajoute('BOISSONS', 1, true);
-        $cat = $l['cat'];
+        if (est_boisson($l)) continue;  // les boissons ne vont pas en cuisine
         $ajoute($l['qte'] . ' x ' . $l['nom'], 2, true);
         foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
         if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
