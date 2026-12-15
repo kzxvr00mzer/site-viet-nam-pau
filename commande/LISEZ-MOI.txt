@@ -74,7 +74,6 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
      orange après 20 min.
    - Tables › une table › « Changer de table / regrouper » : vers une table libre
      les clients changent de table ; vers une table occupée les additions sont réunies.
-   - ⭐ Populaires : les plats les plus commandés des 30 derniers jours.
    - Sans réseau, la commande reste sur le téléphone et part toute seule au
      retour du réseau (jamais en double).
    - Archives : temps moyen en cuisine par service.

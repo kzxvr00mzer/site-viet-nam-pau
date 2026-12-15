@@ -346,7 +346,7 @@ function commandes_client(string $q): array {
     return array_map('formater_commande', $st->fetchAll());
 }
 
-/* ---------- Fonctions « pro » : épuisés, plats cochés, déplacement de table, populaires ---------- */
+/* ---------- Fonctions « pro » : épuisés, plats cochés, déplacement de table ---------- */
 
 /** Plats épuisés (ids de la carte), remis à zéro chaque jour. */
 function epuises(): array {
@@ -430,23 +430,6 @@ function deplacer_table(string $de, string $vers): void {
     $pdo->prepare('UPDATE commandes SET table_nom = ?, seance = ? WHERE jour = ? AND service = ? AND table_nom = ? AND mode = "place" AND liberee = 0')
         ->execute([$vers, $s2 ?: $s1, $jour, $sv, $de]);
     $pdo->commit();
-}
-
-/** Les plats les plus commandés ces 30 derniers jours, par carte. */
-function populaires(int $n = 12): array {
-    $st = db()->prepare('SELECT mode, lignes FROM commandes WHERE jour >= ? AND etat != "annulee"');
-    $st->execute([date('Y-m-d', time() - 30 * 86400)]);
-    $compte = ['place' => [], 'emporter' => []];
-    foreach ($st->fetchAll() as $r) {
-        $m = $r['mode'] === 'emporter' ? 'emporter' : 'place';
-        foreach (json_decode($r['lignes'], true) ?: [] as $l) {
-            if (($l['id'] ?? '__perso') === '__perso') continue;
-            $compte[$m][$l['id']] = ($compte[$m][$l['id']] ?? 0) + (int)$l['qte'];
-        }
-    }
-    $out = [];
-    foreach ($compte as $m => $c) { arsort($c); $out[$m] = array_slice(array_keys($c), 0, $n); }
-    return $out;
 }
 
 function etat_imprimante(): array {
