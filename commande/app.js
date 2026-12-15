@@ -12,7 +12,7 @@ const S = {
   carte: null, tables: 20,
   brouillon: Object.assign({ mode: '', table: '', client: '', retrait: '', couverts: 0, lignes: [], note: '' }, LS.get('brouillon', {})),
   cat: null, feuille: null, recherche: '', focus: null, filtre: LS.get('filtre', ''),
-  commandes: [], imprimante: null, connu: null, reglages: null,
+  commandes: [], imprimante: null, connu: null, reglages: null, epuises: [], boite: LS.get('boite', []), horsLigne: false,
   envoi: false, terminees: false, toast: null, archives: { jours: null, jour: '', commandes: null, q: '', clients: null },
 };
 if (S.brouillon.table && !S.brouillon.mode) S.brouillon.mode = 'place'; // brouillon de la version 1
@@ -24,14 +24,15 @@ const sauver = () => LS.set('brouillon', S.brouillon);
 const nomTable = t => /^\d+$/.test(t) ? 'Table ' + t : t;
 
 async function api(a, corps) {
-  const r = await fetch('api.php?a=' + a, {
+  let r;
+  try { r = await fetch('api.php?a=' + a, {
     method: corps ? 'POST' : 'GET', credentials: 'same-origin',
     headers: { 'X-Requested-With': 'vnp', 'Content-Type': 'application/json' },
     body: corps ? JSON.stringify(corps) : undefined,
-  });
+  }); } catch (e) { const err = new Error('Pas de réseau.'); err.reseau = true; throw err; }
   let j = {};
   try { j = await r.json(); } catch (e) { throw new Error('Réponse illisible du serveur.'); }
-  if (j.deconnecte) { location.reload(); throw new Error('Déconnecté'); }
+  if (j.deconnecte) { location.reload(); const err = new Error('Déconnecté'); err.reseau = true; throw err; }
   if (!r.ok) throw new Error(j.erreur || 'Erreur ' + r.status);
   return j;
 }
@@ -86,7 +87,7 @@ function rendre() {
         <button data-a="vue" data-v="reglages" class="icone ${S.vue === 'reglages' ? 'actif' : ''}" aria-label="Réglages">⚙</button>
       </nav>
     </header>
-    ${alerteImprimante()}
+    ${alerteImprimante()}${alerteBoite()}
     <main class="vue-${S.vue}${large ? ' caisse' : ''}">${{ nouvelle: vueNouvelle, cuisine: vueCuisine, tables: vueTables, archives: vueArchives }[S.vue] ? { nouvelle: vueNouvelle, cuisine: vueCuisine, tables: vueTables, archives: vueArchives }[S.vue]() : vueReglages()}</main>
     ${large ? barrePanier() : ''}
     ${S.feuille ? feuille() : ''}
@@ -106,6 +107,13 @@ function rendreToast() {
   if (!el) return;
   el.className = S.toast ? 'toast visible ' + S.toast.type : 'toast';
   el.textContent = S.toast ? S.toast.msg : '';
+}
+
+function alerteBoite() {
+  const n = S.boite.length;
+  if (n) return `<p class="alerte reseau">📶 ${n} commande${n > 1 ? 's' : ''} en attente d'envoi : pas de réseau. Elle${n > 1 ? 's partiront' : ' partira'} toute${n > 1 ? 's' : ''} seule${n > 1 ? 's' : ''} dès le retour du réseau.</p>`;
+  if (S.horsLigne) return `<p class="alerte reseau">📶 Pas de réseau : l'écran n'est plus mis à jour.</p>`;
+  return '';
 }
 
 function alerteImprimante() {
@@ -132,6 +140,9 @@ function carteActive() {
     const formules = c.plats.some(p => p.service);
     return Object.assign({}, c, { plats, nom: formules ? c.nom + (sv === 'midi' ? ' du midi' : ' du soir') : c.nom });
   }).filter(c => c.plats.length) };
+  const tous = new Map(); carte.categories.forEach(c => c.plats.forEach(p => tous.set(p.id, p)));
+  const pop = ((S.carte.populaires || {})[S.brouillon.mode] || []).map(id => tous.get(id)).filter(Boolean);
+  if (pop.length >= 4) carte.categories.unshift({ id: '__pop', nom: '⭐ Populaires', plats: pop });
   carteActive.memo = { mode: S.brouillon.mode, sv, carte };
   return carte;
 }
@@ -139,6 +150,18 @@ const nomCmd = c => c.mode === 'emporter' ? 'Emporter · ' + c.table_nom : nomTa
 function plat(id) {
   for (const c of carteActive().categories) for (const p of c.plats) if (p.id === id) return p;
   return null;
+}
+const estEpuise = id => S.epuises.includes(id);
+function nbEpuises() {
+  const noms = new Set();
+  ['place', 'emporter'].forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => { if (estEpuise(p.id)) noms.add(p.nom); })));
+  return noms.size;
+}
+/* Tous les plats des deux cartes portant ce nom (un plat épuisé l'est sur place comme à emporter). */
+function idsMemeNom(nom) {
+  const ids = [];
+  ['place', 'emporter'].forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => { if (p.nom === nom) ids.push(p.id); })));
+  return ids;
 }
 
 function vueNouvelle() {
@@ -155,15 +178,17 @@ function vueNouvelle() {
   }
   if (b.mode === 'place' && !b.table) {
     let boutons = '';
+    const etats = etatsTables();
     for (let t = 1; t <= S.tables; t++) {
-      const occupee = tableOccupee(String(t));
-      boutons += `<button data-a="table" data-t="${t}" class="${occupee ? 'occupee' : ''}">${t}</button>`;
+      const e = etats.get(String(t));
+      boutons += `<button data-a="table" data-t="${t}" class="${e ? 'occupee ' + e.classe : ''}">${t}${e ? `<small>${e.min}′</small>` : ''}</button>`;
     }
     return `<section class="tables">
       <div class="titre-etape"><button class="retour" data-a="mode" data-m="" aria-label="Retour">‹</button><h2>Sur place · quelle table ?</h2></div>
       <div class="grille">${boutons}</div>
       <div class="autres"><button data-a="table" data-t="Comptoir">Comptoir</button><button data-a="table-libre">Autre…</button></div>
-      <p class="aide">Table en rouge : déjà installée, la nouvelle commande s'ajoute à son addition (« SUITE »). Voir l'onglet Tables.</p></section>`;
+      <p class="legende"><span class="l-prep">en préparation</span><span class="l-prete">prête à servir</span><span class="l-servie">servie</span><span>′ = minutes depuis l'installation</span></p>
+      <p class="aide">Une table colorée est déjà installée : la nouvelle commande s'ajoute à son addition (« SUITE »).</p></section>`;
   }
   if (b.mode === 'emporter' && !b.clientOk) {
     return `<section class="tables">
@@ -185,8 +210,9 @@ function vueNouvelle() {
     cats.forEach(c => c.plats.forEach(p => { if (norm(p.nom + ' ' + (p.desc || '')).includes(nq)) plats.push(p); }));
   } else plats = (cats.find(c => c.id === S.cat) || cats[0]).plats;
   const tuiles = plats.map(p => `
-      <div class="tuile ${qtes[p.id] ? 'choisie' : ''}">
+      <div class="tuile ${qtes[p.id] ? 'choisie' : ''} ${estEpuise(p.id) ? 'epuise' : ''}">
         <button class="tuile-btn" data-a="ajouter" data-id="${p.id}">
+          ${estEpuise(p.id) ? '<span class="ruban">Épuisé</span>' : ''}
           <span class="nom">${esc(p.nom)}</span>
           ${p.desc ? `<span class="desc">${esc(p.desc)}</span>` : ''}
           <span class="prix">${p.prix != null ? euro(p.prix) : ''}${p.choix ? ' <em>· au choix</em>' : ''}</span>
@@ -202,7 +228,7 @@ function vueNouvelle() {
       </div>
       ${b.mode === 'place' ? `<div class="couverts" aria-label="Couverts"><button data-a="couverts" data-d="-1" aria-label="Moins">−</button><span><b>${b.couverts || '–'}</b> couv.</span><button data-a="couverts" data-d="1" aria-label="Plus">+</button></div>` : ''}
     </section>
-    <div class="recherche"><input type="search" data-champ="recherche" placeholder="Rechercher un plat…" value="${esc(S.recherche)}" enterkeyhint="search"></div>
+    <div class="recherche"><input type="search" data-champ="recherche" placeholder="Rechercher un plat…" value="${esc(S.recherche)}" enterkeyhint="search"><button class="btn petit" data-a="voir-epuises" aria-label="Plats épuisés">⛔${S.epuises.length ? ' ' + nbEpuises() : ''}</button></div>
     <nav class="cats">${cats.map(c => `<button data-a="cat" data-c="${c.id}" class="${!q && c.id === S.cat ? 'actif' : ''}">${esc(c.nom)}</button>`).join('')}</nav>
     <div class="tuiles">${tuiles || '<p class="vide">Aucun plat trouvé.</p>'}
       <div class="tuile perso"><button class="tuile-btn" data-a="perso"><span class="nom">＋ Créer un plat</span><span class="desc">Demande spéciale du client</span></button></div>
@@ -310,7 +336,32 @@ function feuille() {
       <details class="envois"><summary>Détail des envois</summary>${cmds.map(c => `<div class="envoi"><b>n° ${c.numero} · ${c.heure}</b>${c.suite ? ' <span class="suite">SUITE</span>' : ''} <small>${etatTxt(c)}</small>
         <ul>${c.lignes.map(l => `<li>${libelleLigne(l)}</li>`).join('')}</ul>${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}</div>`).join('')}</details>`}
       <button class="btn principal large" data-a="ajouter-table" data-t="${esc(f.table)}">＋ Ajouter des plats</button>
-      ${cmds.length ? `<button class="btn large" data-a="liberer" data-t="${esc(f.table)}">Libérer la table (client parti)</button>` : ''}`;
+      ${cmds.length ? `<button class="btn large" data-a="deplacer" data-t="${esc(f.table)}">⇄ Changer de table / regrouper</button>
+      <button class="btn large" data-a="liberer" data-t="${esc(f.table)}">Libérer la table (client parti)</button>` : ''}`;
+  } else if (f.type === 'deplacer') {
+    const etats = etatsTables();
+    let boutons = '';
+    for (let t = 1; t <= S.tables; t++) {
+      if (String(t) === f.table) continue;
+      const e = etats.get(String(t));
+      boutons += `<button data-a="deplacer-vers" data-t="${t}" class="${e ? 'occupee ' + e.classe : ''}">${t}</button>`;
+    }
+    contenu = `<h3>${esc(nomTable(f.table))} : vers quelle table ?</h3>
+      <p class="aide">Table libre : les clients changent de table. Table colorée : les deux additions sont regroupées.</p>
+      <div class="tables"><div class="grille">${boutons}</div></div>`;
+  } else if (f.type === 'epuises') {
+    const q = (f.q || '').trim().toLowerCase();
+    const noms = new Map();
+    ['place', 'emporter'].forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => {
+      if (!noms.has(p.nom)) noms.set(p.nom, p.id);
+    })));
+    const liste = [...noms.entries()].filter(([n]) => q ? n.toLowerCase().includes(q) : idsMemeNom(n).some(estEpuise));
+    contenu = `<h3>Plats épuisés aujourd'hui</h3>
+      <p class="aide">Un plat épuisé est grisé sur les téléphones et ne peut plus être commandé. Tout redevient disponible demain.</p>
+      <div class="recherche"><input type="search" data-champ="q-epuise" placeholder="Chercher un plat à marquer épuisé…" value="${esc(f.q || '')}"></div>
+      ${liste.length ? `<ul class="liste-epuises">${liste.map(([n, id]) => { const ep = idsMemeNom(n).some(estEpuise); return `<li><span>${esc(n)}</span>
+        <button class="btn petit ${ep ? 'principal' : ''}" data-a="epuise" data-nom="${esc(n)}">${ep ? 'Remettre disponible' : 'Épuisé'}</button></li>`; }).join('')}</ul>`
+        : `<p class="vide petit">${q ? 'Aucun plat trouvé.' : 'Aucun plat épuisé.'}</p>`}`;
   } else if (f.type === 'actions') {
     const c = S.commandes.find(x => x.id === f.id);
     if (!c) return '';
@@ -334,6 +385,19 @@ function ticketHtml(blocs) {
 
 /* ---------- tables et archives ---------- */
 const serviceActuel = () => new Date().getHours() < 17 ? 'midi' : 'soir';  // carte du soir à partir de 17 h
+/** État de chaque table installée : couleur (prep / prete / servie) et minutes depuis l'installation. */
+function etatsTables() {
+  const sv = serviceActuel(), m = new Map();
+  S.commandes.filter(c => c.mode !== 'emporter' && !c.liberee && c.etat !== 'annulee' && c.service === sv).forEach(c => {
+    const e = m.get(c.table_nom) || { cmds: [], debut: c.cree };
+    e.cmds.push(c); e.debut = Math.min(e.debut, c.cree); m.set(c.table_nom, e);
+  });
+  m.forEach(e => {
+    e.classe = e.cmds.some(c => c.etat === 'prete') ? 'prete' : e.cmds.some(c => c.etat === 'en_cours') ? 'prep' : 'servie';
+    e.min = Math.max(0, Math.floor((Date.now() / 1000 - e.debut) / 60));
+  });
+  return m;
+}
 const tableOccupee = t => S.commandes.some(c => c.mode !== 'emporter' && c.table_nom === t && !c.liberee && c.etat !== 'annulee' && c.service === serviceActuel());
 const etatTxt = c => ({ en_cours: 'en préparation', prete: 'prête', servie: c.mode === 'emporter' ? 'remise' : 'servie', annulee: 'annulée' }[c.etat] || '');
 const totalCmds = cmds => cmds.reduce((s, c) => s + c.lignes.reduce((t, l) => t + (l.prix || 0) * l.qte, 0), 0);
@@ -357,12 +421,16 @@ function vueTables() {
     .forEach(c => { if (!tables.has(c.table_nom)) tables.set(c.table_nom, []); tables.get(c.table_nom).push(c); });
   const emp = S.commandes.filter(c => c.mode === 'emporter' && (c.etat === 'en_cours' || c.etat === 'prete'));
   const tri = [...tables.entries()].sort((a, b) => (parseInt(a[0], 10) || 999) - (parseInt(b[0], 10) || 999));
+  const etats = etatsTables();
+  const duService = S.commandes.filter(c => c.etat !== 'annulee' && c.service === sv);
+  const couv = tri.reduce((s, [, cmds]) => s + Math.max(0, ...cmds.map(c => c.couverts || 0)), 0);
   return `<h2>Tables installées · service du ${sv}</h2>
+    <p class="chiffres"><span><b>${tri.length}</b> / ${S.tables} tables</span><span><b>${couv}</b> couverts</span><span><b>${emp.length}</b> à emporter en attente</span><span><b>${euro(totalCmds(duService))}</b> du service</span></p>
     ${tri.length ? `<div class="mur-tables">${tri.map(([t, cmds]) => {
-      const enCours = cmds.some(c => c.etat === 'en_cours'), pret = cmds.some(c => c.etat === 'prete');
-      return `<button class="carte-table ${enCours ? 'prep' : pret ? 'prete' : 'servie'}" data-a="voir-table" data-t="${esc(t)}">
-        <b>${esc(nomTable(t))}</b><span>${cmds.length} envoi${cmds.length > 1 ? 's' : ''} · depuis ${cmds[cmds.length - 1].heure}</span>
-        <span>${enCours ? 'en préparation' : pret ? 'prête à servir' : 'servie'}</span><em>${euro(totalCmds(cmds))}</em></button>`;
+      const e = etats.get(t);
+      return `<button class="carte-table ${e.classe}" data-a="voir-table" data-t="${esc(t)}">
+        <b>${esc(nomTable(t))}</b><span>${cmds.length} envoi${cmds.length > 1 ? 's' : ''} · installée depuis <b>${e.min} min</b></span>
+        <span>${e.classe === 'prep' ? 'en préparation' : e.classe === 'prete' ? '🔔 prête à servir' : 'servie'}</span><em>${euro(totalCmds(cmds))}</em></button>`;
     }).join('')}</div>` : '<p class="vide">Aucune table installée pour le moment.</p>'}
     ${emp.length ? `<h2>À emporter en attente</h2><div class="mur-tables">${emp.map(c => `<button class="carte-table emp" data-a="apercu" data-id="${c.id}"><b>${esc(c.table_nom)}</b>
       <span>${c.retrait ? 'retrait ' + c.retrait.replace(':', 'h') : 'dès que prêt'}</span><span>${etatTxt(c)}</span><em>${euro(totalCmds([c]))}</em></button>`).join('')}</div>` : ''}`;
@@ -387,8 +455,10 @@ function vueArchives() {
     cmds.forEach(c => { const k = c.mode === 'emporter' ? 'e:' + c.id : 's:' + (c.seance || c.id); if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(c); });
     const couverts = [...groupes.values()].reduce((s, g) => s + Math.max(0, ...g.map(c => c.couverts || 0)), 0);
     const nbEmp = cmds.filter(c => c.mode === 'emporter').length;
+    const prep = cmds.filter(c => c.cuisine !== 0 && c.prete_a > c.cree).map(c => (c.prete_a - c.cree) / 60);
+    const moy = prep.length ? Math.round(prep.reduce((a, b) => a + b, 0) / prep.length) : null;
     return `<section class="service"><h3>Service du ${sv}</h3>
-      <p class="chiffres"><span><b>${groupes.size - nbEmp}</b> table${groupes.size - nbEmp > 1 ? 's' : ''}</span><span><b>${couverts}</b> couverts</span><span><b>${nbEmp}</b> à emporter</span><span><b>${euro(totalCmds(cmds))}</b> indicatif</span></p>
+      <p class="chiffres"><span><b>${groupes.size - nbEmp}</b> table${groupes.size - nbEmp > 1 ? 's' : ''}</span><span><b>${couverts}</b> couverts</span><span><b>${nbEmp}</b> à emporter</span><span><b>${euro(totalCmds(cmds))}</b> indicatif</span>${moy !== null ? `<span>⏱ <b>${moy} min</b> en cuisine en moyenne</span>` : ''}</p>
       <details><summary>Plats commandés</summary>${recap(cmds, false)}</details>
       ${[...groupes.values()].map(g => `<details class="groupe"><summary><span class="etiquette ${g[0].mode === 'emporter' ? 'emporter' : 'place'}">${g[0].mode === 'emporter' ? 'Emporter' : 'Sur place'}</span>
         <b>${esc(g[0].mode === 'emporter' ? g[0].table_nom : nomTable(g[0].table_nom))}</b> <small>${g[0].heure}${g.length > 1 ? ` · ${g.length} envois` : ''} · ${euro(totalCmds(g))}</small></summary>
@@ -429,7 +499,7 @@ function carteCommande(c) {
   const m = minutes(c);
   const tk = c.ticket ? { attente: 'ticket en attente', envoye: 'ticket envoyé', imprime: 'ticket imprimé ✓', erreur: 'ticket NON imprimé', expire: 'ticket non imprimé' }[c.ticket.etat] : '';
   const emp = c.mode === 'emporter';
-  return `<article class="cmd etat-${c.etat} ${emp ? 'emp' : ''} ${m >= 20 && c.etat === 'en_cours' ? 'retard' : ''}">
+  return `<article class="cmd etat-${c.etat} ${emp ? 'emp' : ''} ${c.etat === 'en_cours' ? (m >= 20 ? 'retard' : m >= 10 ? 'tiede' : '') : ''}">
     <header>
       <span class="etiquette ${emp ? 'emporter' : 'place'}">${emp ? 'À emporter' : 'Sur place'}</span>
       <h3>${emp ? esc(c.table_nom) : `<button class="lien-table" data-a="voir-table" data-t="${esc(c.table_nom)}">${esc(nomTable(c.table_nom))}</button>`}${c.suite ? ' <span class="suite">SUITE</span>' : ''}</h3>
@@ -437,7 +507,7 @@ function carteCommande(c) {
       <span class="depuis">${c.etat === 'en_cours' ? (m ? m + ' min' : 'à l\'instant') : c.etat === 'prete' ? 'prête' : c.etat === 'servie' ? (emp ? 'remise' : 'servie') : 'annulée'}</span>
     </header>
     ${emp && c.retrait ? `<p class="retrait">Retrait à ${c.retrait.replace(':', 'h')}</p>` : ''}
-    <ul>${lignesCuisine(c).map(l => `<li class="${l.id === '__perso' ? 'perso' : ''}"><b>${l.qte}×</b> ${esc(l.nom)}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
+    <ul>${c.lignes.map((l, i) => estBoisson(l) ? '' : `<li class="${l.id === '__perso' ? 'perso' : ''} ${(c.faits || []).includes(i) ? 'fait' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}"><b>${l.qte}×</b> ${esc(l.nom)}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
     ${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}
     <footer>
       ${c.etat === 'en_cours' ? `<button class="btn principal" data-a="statut" data-id="${c.id}" data-e="prete">Prête</button>` : ''}
@@ -462,11 +532,24 @@ function vueCuisine() {
         <button class="puce ${filtre === 'place' ? 'active' : ''}" data-a="filtre" data-f="place">Sur place</button>
         <button class="puce ${filtre === 'emporter' ? 'active' : ''}" data-a="filtre" data-f="emporter">À emporter</button>
       </div>
+      <button class="btn petit" data-a="voir-epuises">⛔ Épuisés${S.epuises.length ? ` (${nbEpuises()})` : ''}</button>
       <button class="btn petit" data-a="son">${son ? '🔔 Son activé' : '🔕 Son coupé'}</button>
     </div>
+    ${aPreparer(actives)}
     ${actives.length ? `<div class="mur">${actives.map(carteCommande).join('')}</div>` : '<p class="vide">Aucune commande en cours.</p>'}
     ${finies.length ? `<button class="btn lien" data-a="terminees">${S.terminees ? 'Masquer' : 'Voir'} les ${finies.length} commande${finies.length > 1 ? 's' : ''} terminée${finies.length > 1 ? 's' : ''} aujourd'hui</button>
       ${S.terminees ? `<div class="mur finies">${finies.map(carteCommande).join('')}</div>` : ''}` : ''}`;
+}
+
+/** Bandeau « à préparer » : total de chaque plat encore à faire, toutes commandes confondues. */
+function aPreparer(cmds) {
+  const m = new Map();
+  cmds.filter(c => c.etat === 'en_cours').forEach(c => c.lignes.forEach((l, i) => {
+    if (estBoisson(l) || (c.faits || []).includes(i)) return;
+    m.set(l.nom, (m.get(l.nom) || 0) + l.qte);
+  }));
+  if (m.size < 2) return '';
+  return `<p class="a-preparer"><b>À préparer :</b> ${[...m.entries()].sort((a, b) => b[1] - a[1]).map(([n, q]) => `<span>${q}× ${esc(n)}</span>`).join('')}</p>`;
 }
 
 /* Impression navigateur (tablette reliée à une imprimante, ou PDF) : un ticket simple. */
@@ -606,6 +689,7 @@ const actions = {
   ajouter(el) {
     const p = plat(el.dataset.id);
     if (!p) return;
+    if (estEpuise(p.id)) { toast(p.nom + ' est épuisé aujourd\'hui.', 'alerte'); return; }
     if (p.choix) { S.feuille = { type: 'choix', id: p.id, choix: p.choix.map(() => -1), note: '', qte: 1 }; rendre(); return; }
     ajouterLigne({ id: p.id, nom: p.nom, qte: 1, choix: [], options: [], note: '', prix: p.prix });
     if (navigator.vibrate) navigator.vibrate(15);
@@ -651,17 +735,46 @@ const actions = {
     const b = S.brouillon;
     if (b.mode === 'emporter' && !b.client.trim()) { toast('Indiquez le nom du client.', 'alerte'); S.focus = '[data-champ="client"]'; rendre(); return; }
     S.envoi = true; rendre();
+    const corps = { cle: 'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
+      mode: b.mode, table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
+      lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, note: l.note })) };
+    const vider = () => { S.brouillon = vide(); sauver(); S.feuille = null; S.cat = null; S.recherche = ''; };
     try {
-      const j = await api('commander', { mode: b.mode, table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
-        lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, note: l.note })) });
-      const mes = LS.get('mes_commandes', []); mes.push(j.commande.id); LS.set('mes_commandes', mes.slice(-200));
-      S.brouillon = vide(); sauver();
-      S.feuille = null; S.cat = null; S.recherche = '';
+      const j = await api('commander', corps);
+      commandeRecue(j.commande);
+      vider();
       toast(j.commande.cuisine === 0 ? `Boissons enregistrées : ${nomCmd(j.commande)} (pas envoyées en cuisine)` : `Envoyée en cuisine : ${nomCmd(j.commande)} (n° ${j.commande.numero})`, 'ok');
-      S.derniere = j.commande.id;
       rafraichir();
-    } catch (e) { toast(e.message + ' La commande est gardée, réessayez.', 'alerte'); }
+    } catch (e) {
+      if (e.reseau) {  // pas de réseau : la commande attend sur le téléphone et part toute seule au retour du réseau
+        S.boite.push(corps); LS.set('boite', S.boite); vider();
+        toast('Pas de réseau : la commande partira dès le retour du réseau.', 'alerte');
+      } else toast(e.message + ' La commande est gardée.', 'alerte');
+    }
     S.envoi = false; rendre(); window.scrollTo(0, 0);
+  },
+  async fait(el) {
+    const id = +el.dataset.id, i = +el.dataset.i, c = S.commandes.find(x => x.id === id);
+    if (!c) return;
+    c.faits = (c.faits || []).includes(i) ? c.faits.filter(x => x !== i) : [...(c.faits || []), i];
+    rendre();
+    try { const j = await api('fait', { id, i }); Object.assign(c, j.commande); } catch (e) { toast(e.message, 'alerte'); }
+    rafraichir();
+  },
+  'voir-epuises'() { S.feuille = { type: 'epuises', q: '' }; S.focus = '[data-champ="q-epuise"]'; rendre(); },
+  async epuise(el) {
+    const ids = idsMemeNom(el.dataset.nom), oui = !ids.some(estEpuise);
+    try { const j = await api('epuise', { ids, epuise: oui }); S.epuises = j.epuises; carteActive.memo = null; toast(el.dataset.nom + (oui ? ' : épuisé' : ' : de nouveau disponible'), 'ok'); }
+    catch (e) { toast(e.message, 'alerte'); }
+    rendre();
+  },
+  deplacer(el) { S.feuille = { type: 'deplacer', table: el.dataset.t }; rendre(); },
+  async 'deplacer-vers'(el) {
+    const de = S.feuille.table, vers = el.dataset.t, occupee = tableOccupee(vers);
+    if (occupee && !confirm(`Regrouper ${nomTable(de)} avec ${nomTable(vers)} (une seule addition) ?`)) return;
+    try { await api('deplacer', { de, vers }); toast(occupee ? `${nomTable(de)} regroupée avec ${nomTable(vers)}` : `${nomTable(de)} → ${nomTable(vers)}`, 'ok'); }
+    catch (e) { toast(e.message, 'alerte'); }
+    S.feuille = null; await rafraichir(); rendre();
   },
   fermer() { S.feuille = (S.feuille && S.feuille.type === 'note' && S.feuille.retour) ? { type: 'panier' } : null; rendre(); },
   async statut(el) {
@@ -727,6 +840,7 @@ $app.addEventListener('input', e => {
     clearTimeout(chercherClient.t); chercherClient.t = setTimeout(chercherClient, 300);
   }
   else if (c === 'recherche') { S.recherche = el.value; S.focus = '[data-champ="recherche"]'; rendre(); }
+  else if (c === 'q-epuise') { S.feuille.q = el.value; S.focus = '[data-champ="q-epuise"]'; rendre(); }
   else if (S.feuille && ['note', 'nom', 'detail', 'prix'].includes(c)) S.feuille[c] = el.value;
 });
 
@@ -760,11 +874,27 @@ function saisieEnCours() {
   return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'checkbox';
 }
 
+function commandeRecue(c) {
+  const mes = LS.get('mes_commandes', []); mes.push(c.id); LS.set('mes_commandes', mes.slice(-200));
+  S.derniere = c.id;
+}
+/* Envoie les commandes restées sur le téléphone faute de réseau (la clé évite tout doublon). */
+async function viderBoite() {
+  while (S.boite.length) {
+    try { const j = await api('commander', S.boite[0]); commandeRecue(j.commande); toast(`Commande envoyée (réseau revenu) : ${nomCmd(j.commande)}`, 'ok'); }
+    catch (e) { if (e.reseau) return; toast('Commande non envoyée : ' + e.message, 'alerte'); }
+    S.boite.shift(); LS.set('boite', S.boite); rendre();
+  }
+}
+
 async function rafraichir() {
   let j;
-  try { j = await api('etat'); } catch (e) { return; }
+  try { j = await api('etat'); } catch (e) { if (e.reseau && !S.horsLigne) { S.horsLigne = true; rendre(); } return; }
+  if (S.horsLigne) { S.horsLigne = false; rendre(); }
+  if (S.boite.length) await viderBoite();
   const avant = S.connu;
   S.commandes = j.commandes; S.imprimante = j.imprimante;
+  if (JSON.stringify(j.epuises || []) !== JSON.stringify(S.epuises)) { S.epuises = j.epuises || []; carteActive.memo = null; }
   const ids = new Set(j.commandes.map(c => c.id));
   if (avant) {
     const nouvelles = j.commandes.filter(c => !avant.ids.has(c.id) && pourCuisine(c));
@@ -788,5 +918,5 @@ async function rafraichir() {
   await rafraichir();
   ecranAllume();
   setInterval(rafraichir, 4000);
-  setInterval(() => { if (S.vue === 'cuisine' && !S.feuille) rendre(); }, 30000); // minutes écoulées
+  setInterval(() => { if (S.vue !== 'archives' && S.vue !== 'reglages' && !S.feuille && !saisieEnCours()) rendre(); }, 30000); // minutes écoulées
 })();

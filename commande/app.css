@@ -264,3 +264,39 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .envoi li small{display:block;padding-left:1.2em}
 .nom-client{width:100%;font:inherit;font-size:1.3rem;padding:.8em 1em;border:2px solid var(--trait);border-radius:14px;margin:.4em 0 .6em}
 .nom-client:focus{border-color:var(--rouge);outline:none}
+
+/* ---------- Lot « pro » : épuisés, état des tables, plats cochés, à préparer ---------- */
+.recherche{display:flex;gap:.5em;align-items:center}
+.recherche input{flex:1}
+.recherche .btn.petit{flex:none;white-space:nowrap}
+.tuile.epuise{opacity:.45;background:repeating-linear-gradient(135deg,#fff 0 10px,#f3eee7 10px 20px)}
+.tuile.epuise .nom{text-decoration:line-through}
+.tuile .ruban{align-self:flex-start;background:#2c2420;color:#fff;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:.15em .5em}
+.tables .grille button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.tables .grille button small{font-size:.72rem;font-weight:700;margin-top:.25em;opacity:.85}
+.tables .grille button.prep{border:2px solid var(--rouge);color:var(--rouge);background:#fbeaea}
+.tables .grille button.prete{border:2px solid var(--vert);color:#fff;background:var(--vert);animation:pouls 1.6s ease-in-out infinite}
+.tables .grille button.servie{border:2px solid var(--or);color:#6b5300;background:#fbf3d9}
+@keyframes pouls{50%{box-shadow:0 0 0 6px rgba(31,122,61,.25)}}
+@media (prefers-reduced-motion:reduce){.tables .grille button.prete{animation:none}}
+.legende{display:flex;flex-wrap:wrap;gap:.4em 1em;font-size:.82rem;color:var(--gris);margin:.9em 0 0}
+.legende span::before{content:"";display:inline-block;width:.9em;height:.9em;border-radius:4px;margin-right:.35em;vertical-align:-.1em}
+.legende .l-prep::before{background:#fbeaea;border:2px solid var(--rouge)}
+.legende .l-prete::before{background:var(--vert)}
+.legende .l-servie::before{background:#fbf3d9;border:2px solid var(--or)}
+.legende span:last-child::before{display:none}
+.carte-table.servie{border-color:var(--or);background:#fffaf0}
+.carte-table.prete{animation:pouls 1.6s ease-in-out infinite}
+.cmd li[data-a="fait"]{cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:8px;padding-left:.3em}
+.cmd li[data-a="fait"]:active{background:#f6efe4}
+.cmd li.fait{color:var(--gris);text-decoration:line-through;background:#eef8f1}
+.cmd li.fait::after{content:" ✓";color:var(--vert);font-weight:800;text-decoration:none;display:inline-block}
+.cmd.tiede{box-shadow:0 0 0 3px #f5dc8a}
+.cmd.retard{box-shadow:0 0 0 4px #e8743b}
+.cmd.retard .depuis{color:#c2410c}
+.a-preparer{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;background:#2c2420;color:#fff;border-radius:var(--r);padding:.7em .9em;margin:0 0 1em;font-size:1rem}
+.a-preparer span{background:rgba(255,255,255,.12);border-radius:8px;padding:.2em .55em;font-weight:700}
+.liste-epuises{list-style:none;padding:0;margin:.8em 0}
+.liste-epuises li{display:flex;justify-content:space-between;align-items:center;gap:.8em;padding:.5em 0;border-bottom:1px solid var(--trait)}
+.alerte.reseau{background:#2c2420;color:#fff;border-color:#2c2420}
+.feuille .tables .grille{margin-top:.6em}

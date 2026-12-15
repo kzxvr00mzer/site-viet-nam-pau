@@ -19,7 +19,7 @@ function cmd_id(array $d): int {
 try {
     switch ($action) {
         case 'carte':
-            json_sortie(carte() + ['tables' => NB_TABLES]);
+            json_sortie(carte() + ['tables' => NB_TABLES, 'populaires' => populaires()]);
         case 'commander':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
             json_sortie(['commande' => creer_commande($d)]);
@@ -27,14 +27,21 @@ try {
             $cmds = commandes_du_jour();
             $imp = etat_imprimante();
             $imp['active'] = reglage('imprimante_active') === '1';
-            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'maintenant' => time()]);
+            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'epuises' => epuises(), 'maintenant' => time()]);
         case 'statut':  // en_cours | prete | servie | annulee
             $etat = (string)($d['etat'] ?? '');
             if (!in_array($etat, ['en_cours', 'prete', 'servie', 'annulee'], true)) json_sortie(['erreur' => 'État inconnu.'], 400);
-            db()->prepare('UPDATE commandes SET etat = ? WHERE id = ?')->execute([$etat, cmd_id($d)]);
+            changer_etat(cmd_id($d), $etat);
             json_sortie(['ok' => true]);
         case 'table':   // toute la commande d'une table (ajouts compris) depuis son installation
             json_sortie(['commandes' => commandes_table(texte_court((string)($d['table'] ?? ''), 20))]);
+        case 'fait':    // cuisine : un plat coché comme fait
+            json_sortie(['commande' => basculer_fait(cmd_id($d), (int)($d['i'] ?? -1))]);
+        case 'epuise':
+            json_sortie(['epuises' => set_epuise(array_slice((array)($d['ids'] ?? []), 0, 20), !empty($d['epuise']))]);
+        case 'deplacer':
+            deplacer_table(texte_court((string)($d['de'] ?? ''), 20), texte_court((string)($d['vers'] ?? ''), 20));
+            json_sortie(['ok' => true]);
         case 'liberer':
             liberer_table(texte_court((string)($d['table'] ?? ''), 20));
             json_sortie(['ok' => true]);
