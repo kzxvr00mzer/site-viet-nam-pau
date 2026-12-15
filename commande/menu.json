@@ -1,1184 +1,1773 @@
 {
- "categories": [
-  {
-   "id": "menus",
-   "nom": "Menus",
-   "plats": [
-    {
-     "id": "menu-midi",
-     "nom": "Menu du midi",
-     "prix": 15.5,
-     "choix": [
-      {
-       "label": "Entrée",
-       "options": [
-        {
-         "n": "Nems au porc"
-        },
-        {
-         "n": "Raviolis crevettes frits"
-        }
-       ]
-      },
-      {
-       "label": "Dessert",
-       "options": [
-        {
-         "n": "Perles de coco"
-        },
-        {
-         "n": "Glace 2 boules"
-        },
-        {
-         "n": "Profiteroles"
-        },
-        {
-         "n": "Bananes coco"
-        },
-        {
-         "n": "Café"
-        },
-        {
-         "n": "Thé"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "menu-plateau",
-     "nom": "Plateau tournant (2 pers.)",
-     "prix": 50,
-     "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature"
-    },
-    {
-     "id": "menu-enfant",
-     "nom": "Menu enfant",
-     "prix": 11,
-     "choix": [
-      {
-       "label": "Entrée",
-       "options": [
-        {
-         "n": "Nems au porc"
-        },
-        {
-         "n": "Beignets de calamars"
-        }
-       ]
-      },
-      {
-       "label": "Plat",
-       "options": [
-        {
-         "n": "Brochettes poulet caramélisé"
-        },
-        {
-         "n": "Porc au caramel"
-        }
-       ]
-      },
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz nature"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "soupes",
-   "nom": "Soupes",
-   "plats": [
-    {
-     "id": "sou-soupe-pho-maison",
-     "nom": "Soupe phở maison",
-     "prix": 10.0,
-     "desc": "Boulettes de bœuf, bœuf, basilic, soja, nouilles de riz"
-    },
-    {
-     "id": "sou-soupe-thai",
-     "nom": "Soupe thaï",
-     "prix": 9.0,
-     "desc": "Crevettes, raviolis frits porc, émincé de porc, lait de coco, piment"
-    },
-    {
-     "id": "sou-soupe-chinoise",
-     "nom": "Soupe chinoise",
-     "prix": 8.5,
-     "desc": "Poulet, champignons, vermicelles de riz, crevettes"
-    },
-    {
-     "id": "sou-soupe-nouilles-aux-raviolis",
-     "nom": "Soupe nouilles aux raviolis",
-     "prix": 9.0,
-     "desc": "Nouilles de blé, porc, crevettes"
-    }
-   ]
-  },
-  {
-   "id": "vapeur",
-   "nom": "À la vapeur",
-   "plats": [
-    {
-     "id": "vap-ha-kao-xiu-mai-6-pcs",
-     "nom": "Ha kao + xiu mai (6 pcs)",
-     "prix": 7.5,
-     "desc": "Farine de riz et farine de blé, crevettes"
-    },
-    {
-     "id": "vap-raviolis-aux-legumes-6-pcs",
-     "nom": "Raviolis aux légumes (6 pcs)",
-     "prix": 7.0,
-     "desc": "Farine de riz, légumes"
-    },
-    {
-     "id": "vap-assiette-vapeur-9-pcs",
-     "nom": "Assiette vapeur (9 pcs)",
-     "prix": 11.0,
-     "desc": "Raviolis légumes, crêpes au porc, ha kao, xiu mai, raviolis poulet"
-    },
-    {
-     "id": "vap-crepes-vapeur",
-     "nom": "Crêpes vapeur",
-     "prix": 7.5,
-     "desc": "Porc, champignons, farine de riz, crevettes"
-    }
-   ]
-  },
-  {
-   "id": "brochettes",
-   "nom": "Brochettes",
-   "plats": [
-    {
-     "id": "bro-assortiment-de-brochettes",
-     "nom": "Assortiment de brochettes",
-     "prix": 14.0,
-     "desc": "Crevette, Saint-Jacques, bœuf, canard"
-    }
-   ]
-  },
-  {
-   "id": "fritures",
-   "nom": "Fritures",
-   "plats": [
-    {
-     "id": "fri-assiette-maison-12-pcs",
-     "nom": "Assiette maison (12 pcs)",
-     "prix": 13.5,
-     "desc": "Pour 2 : nems, beignets de calamars, samossas, raviolis crevettes, bouchons crevettes, raviolis au porc"
-    },
-    {
-     "id": "fri-nems-au-poulet-4-pcs",
-     "nom": "Nems au poulet (4 pcs)",
-     "prix": 6.5
-    },
-    {
-     "id": "fri-nems-au-porc-4-pcs",
-     "nom": "Nems au porc (4 pcs)",
-     "prix": 6.5
-    },
-    {
-     "id": "fri-nems-porc-et-crabe-4-pcs",
-     "nom": "Nems porc et crabe (4 pcs)",
-     "prix": 7.0
-    },
-    {
-     "id": "fri-nems-aux-legumes-4-pcs",
-     "nom": "Nems aux légumes (4 pcs)",
-     "prix": 6.0,
-     "desc": "Bambou, vermicelles, carottes, champignons, céleri, soja"
-    },
-    {
-     "id": "fri-papillotes-aux-crevettes-4-pcs",
-     "nom": "Papillotes aux crevettes (4 pcs)",
-     "prix": 6.5
-    },
-    {
-     "id": "fri-raviolis-frits-au-porc-4-pcs",
-     "nom": "Raviolis frits au porc (4 pcs)",
-     "prix": 6.0,
-     "desc": "Croustillants"
-    },
-    {
-     "id": "fri-raviolis-aux-crevettes-4-pcs",
-     "nom": "Raviolis aux crevettes (4 pcs)",
-     "prix": 6.5,
-     "desc": "Feuilletés"
-    },
-    {
-     "id": "fri-samossas-au-buf-4-pcs",
-     "nom": "Samossas au bœuf (4 pcs)",
-     "prix": 6.5,
-     "desc": "Curry, miel, oignons, carottes, pomme de terre"
-    },
-    {
-     "id": "fri-bouchons-de-crevettes-6-pcs",
-     "nom": "Bouchons de crevettes (6 pcs)",
-     "prix": 6.5
-    },
-    {
-     "id": "fri-beignets-de-calamars-6-pcs",
-     "nom": "Beignets de calamars (6 pcs)",
-     "prix": 5.0
-    }
-   ]
-  },
-  {
-   "id": "salades",
-   "nom": "Salades",
-   "plats": [
-    {
-     "id": "sal-rouleau-de-printemps",
-     "nom": "Rouleau de printemps",
-     "prix": 4.5,
-     "desc": "Batavia, vermicelles, crevettes, soja, émincé de porc"
-    },
-    {
-     "id": "sal-salade-thailandaise",
-     "nom": "Salade thaïlandaise",
-     "prix": 13.0,
-     "desc": "Batavia, bœuf, basilic thaï, oignons, piment, soja"
-    },
-    {
-     "id": "sal-bo-bun-nems",
-     "nom": "Bo bun nems",
-     "prix": 13.0,
-     "desc": "Bœuf, citronnelle, batavia, vermicelles, nems au porc"
-    },
-    {
-     "id": "sal-bun-nems",
-     "nom": "Bun nems",
-     "prix": 12.5,
-     "desc": "Batavia, vermicelles, morceaux de nems au porc"
-    },
-    {
-     "id": "sal-salade-maison",
-     "nom": "Salade maison",
-     "prix": 13.5,
-     "desc": "Crevettes, Saint-Jacques, moules, calamars"
-    }
-   ]
-  },
-  {
-   "id": "mer",
-   "nom": "Produits de la mer",
-   "plats": [
-    {
-     "id": "mer-lottes-aux-legumes",
-     "nom": "Lottes aux légumes",
-     "prix": 20.9,
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "mer-saint-jacques-au-curry-rouge",
-     "nom": "Saint-Jacques au curry rouge",
-     "prix": 21.0,
-     "desc": "Piment fort",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "mer-calamars-sautes-au-soja",
-     "nom": "Calamars sautés au soja",
-     "prix": 20.0,
-     "desc": "Germes de soja, ail, oignons",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "mer-cuisses-de-grenouilles-a-l-ail",
-     "nom": "Cuisses de grenouilles à l'ail",
-     "prix": 21.9,
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "mer-gambas-au-curry",
-     "nom": "Gambas au curry",
-     "prix": 21.5,
-     "desc": "Doux",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "mer-crevettes-sauce-piquante",
-     "nom": "Crevettes sauce piquante",
-     "prix": 20.0,
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "mer-fruits-de-mer-sautes-a-l-ail",
-     "nom": "Fruits de mer sautés à l'ail",
-     "prix": 22.5,
-     "desc": "Crevettes, calamars, Saint-Jacques",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "mer-mi-xao-fruits-de-mer",
-     "nom": "Mi-xao fruits de mer",
-     "prix": 18.5,
-     "desc": "Nouilles frites, fruits de mer, légumes, sucré-salé",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "terre",
-   "nom": "Produits de la terre",
-   "plats": [
-    {
-     "id": "ter-canard-laque",
-     "nom": "Canard laqué",
-     "prix": 20.5,
-     "desc": "Sauce traditionnelle sucrée",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-double-laque",
-     "nom": "Double laqué",
-     "prix": 21.0,
-     "desc": "Lard de porc, tranches de canard, sauce sucrée",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-buf-a-la-citronnelle",
-     "nom": "Bœuf à la citronnelle",
-     "prix": 18.5,
-     "desc": "Ail, oignons",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-buf-sauce-piquante",
-     "nom": "Bœuf sauce piquante",
-     "prix": 18.5,
-     "desc": "Légumes, sauce tomate",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-poulet-aux-noix-de-cajou",
-     "nom": "Poulet aux noix de cajou",
-     "prix": 18.0,
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-poulet-au-curry",
-     "nom": "Poulet au curry",
-     "prix": 18.0,
-     "desc": "Doux",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-lard-de-porc-caramelise",
-     "nom": "Lard de porc caramélisé",
-     "prix": 20.0,
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-porc-au-caramel",
-     "nom": "Porc au caramel",
-     "prix": 17.5,
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-nouilles-poulet-caramelise",
-     "nom": "Nouilles poulet caramélisé",
-     "prix": 17.0,
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ter-mi-xao-poulet",
-     "nom": "Mi-xao poulet",
-     "prix": 17.9,
-     "desc": "Nouilles frites, poulet, légumes, sucré-salé",
-     "choix": [
-      {
-       "label": "Accompagnement",
-       "options": [
-        {
-         "n": "Riz nature"
-        },
-        {
-         "n": "Nouilles vapeur"
-        },
-        {
-         "n": "Frites"
-        },
-        {
-         "n": "Riz cantonais"
-        },
-        {
-         "n": "Riz thaï",
-         "p": 2.5
-        },
-        {
-         "n": "Riz fruits de mer",
-         "p": 3
-        },
-        {
-         "n": "Nouilles légumes",
-         "p": 1.5
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "accompagnements",
-   "nom": "Accompagnements",
-   "plats": [
-    {
-     "id": "acc-riz-nature",
-     "nom": "Riz nature",
-     "prix": 4.0
-    },
-    {
-     "id": "acc-nouilles-a-la-vapeur",
-     "nom": "Nouilles à la vapeur",
-     "prix": 4.0,
-     "desc": "Farine de riz"
-    },
-    {
-     "id": "acc-frites",
-     "nom": "Frites",
-     "prix": 3.5
-    },
-    {
-     "id": "acc-riz-cantonais",
-     "nom": "Riz cantonais",
-     "prix": 6.0,
-     "desc": "Œufs, crevettes, lardons, saucisse chinoise, jambon, petits pois"
-    },
-    {
-     "id": "acc-riz-a-la-thailandaise",
-     "nom": "Riz à la thaïlandaise",
-     "prix": 6.5,
-     "desc": "Crevettes, ananas, curry, lait de coco, piment"
-    },
-    {
-     "id": "acc-riz-aux-fruits-de-mer",
-     "nom": "Riz aux fruits de mer",
-     "prix": 7.0,
-     "desc": "Crevettes, Saint-Jacques, calamars, moules"
-    },
-    {
-     "id": "acc-nouilles-aux-legumes",
-     "nom": "Nouilles aux légumes",
-     "prix": 5.5,
-     "desc": "Farine de blé"
-    }
-   ]
-  },
-  {
-   "id": "desserts",
-   "nom": "Desserts",
-   "plats": [
-    {
-     "id": "des-perles-de-coco",
-     "nom": "Perles de coco",
-     "prix": null
-    },
-    {
-     "id": "des-glace-2-boules",
-     "nom": "Glace 2 boules",
-     "prix": null
-    },
-    {
-     "id": "des-profiteroles",
-     "nom": "Profiteroles",
-     "prix": null
-    },
-    {
-     "id": "des-bananes-au-lait-de-coco",
-     "nom": "Bananes au lait de coco",
-     "prix": null
-    },
-    {
-     "id": "des-cafe",
-     "nom": "Café",
-     "prix": null
-    },
-    {
-     "id": "des-the",
-     "nom": "Thé",
-     "prix": null
-    }
-   ]
-  },
-  {
-   "id": "boissons",
-   "nom": "Boissons & vins",
-   "plats": [
-    {
-     "id": "boi-cocktail-maison",
-     "nom": "Cocktail maison",
-     "prix": 5.9,
-     "desc": "Gin, martini, saké, jus de fruits"
-    },
-    {
-     "id": "boi-blue-hawaiian",
-     "nom": "Blue Hawaiian",
-     "prix": 5.9,
-     "desc": "Malibu, gin, curaçao, jus d'ananas"
-    },
-    {
-     "id": "boi-soleil-levant",
-     "nom": "Soleil levant",
-     "prix": 5.9,
-     "desc": "Soho, saké, grenadine, jus de mangue et d'orange"
-    },
-    {
-     "id": "boi-americano",
-     "nom": "Americano",
-     "prix": 5.9,
-     "desc": "Campari, martini, gin"
-    },
-    {
-     "id": "boi-bieres-asiatiques-blondes",
-     "nom": "Bières asiatiques blondes",
-     "prix": 6.0,
-     "desc": "Tsingtao (Chine), Saigon (Vietnam), Kirin (Japon), Singha (Thaïlande)",
-     "choix": [
-      {
-       "label": "Lequel ?",
-       "options": [
-        {
-         "n": "Tsingtao (Chine)"
-        },
-        {
-         "n": "Saigon (Vietnam)"
-        },
-        {
-         "n": "Kirin (Japon)"
-        },
-        {
-         "n": "Singha (Thaïlande)"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "boi-sodas",
-     "nom": "Sodas",
-     "prix": 3.5,
-     "desc": "Coca-Cola, Coca zéro, Orangina, Perrier, Ice Tea pêche",
-     "choix": [
-      {
-       "label": "Lequel ?",
-       "options": [
-        {
-         "n": "Coca-Cola"
-        },
-        {
-         "n": "Coca zéro"
-        },
-        {
-         "n": "Orangina"
-        },
-        {
-         "n": "Perrier"
-        },
-        {
-         "n": "Ice Tea pêche"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "boi-jus-de-fruits",
-     "nom": "Jus de fruits",
-     "prix": 2.5,
-     "desc": "Litchi, mangue, ananas, orange",
-     "choix": [
-      {
-       "label": "Lequel ?",
-       "options": [
-        {
-         "n": "Litchi"
-        },
-        {
-         "n": "mangue"
-        },
-        {
-         "n": "ananas"
-        },
-        {
-         "n": "orange"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "boi-aperitifs-classiques",
-     "nom": "Apéritifs classiques",
-     "prix": 3.5,
-     "desc": "Ricard, porto rouge, Suze, whisky, kir, martini blanc, rouge ou rosé"
-    },
-    {
-     "id": "boi-jack-daniel-s",
-     "nom": "Jack Daniel's",
-     "prix": 7.0
-    },
-    {
-     "id": "boi-coupe-de-champagne-ou-kir-royal",
-     "nom": "Coupe de champagne ou kir royal",
-     "prix": 6.5
-    },
-    {
-     "id": "boi-cotes-de-provence-cascades",
-     "nom": "Côtes de Provence, Cascades",
-     "prix": 5.0,
-     "desc": "Rosé. Le verre de 12 cl ou la bouteille de 75 cl"
-    },
-    {
-     "id": "boi-bearn-bianersa-75-cl",
-     "nom": "Béarn, Bianersa (75 cl)",
-     "prix": 17.0,
-     "desc": "Rosé"
-    },
-    {
-     "id": "boi-lussac-saint-emilion-la-croix-st-roc",
-     "nom": "Lussac-Saint-Émilion, La Croix St-Roc",
-     "prix": 6.0,
-     "desc": "Rouge. Le verre de 12 cl ou la bouteille de 75 cl"
-    },
-    {
-     "id": "boi-saint-nicolas-de-bourgueil-75-cl",
-     "nom": "Saint-Nicolas-de-Bourgueil (75 cl)",
-     "prix": 20.0,
-     "desc": "Rouge"
-    },
-    {
-     "id": "boi-cotes-du-rhone-village-plan-de-dieu-75-c",
-     "nom": "Côtes du Rhône Village, Plan de Dieu (75 cl)",
-     "prix": 19.0,
-     "desc": "Rouge"
-    },
-    {
-     "id": "boi-cotes-de-saint-mont-beret-noir-75-cl",
-     "nom": "Côtes de Saint-Mont, Béret noir (75 cl)",
-     "prix": 17.0,
-     "desc": "Rouge"
-    }
-   ]
-  }
- ]
+ "place": {
+  "nom": "Sur place",
+  "categories": [
+   {
+    "id": "menus",
+    "nom": "Menus",
+    "plats": [
+     {
+      "id": "menu-midi",
+      "nom": "Menu du midi",
+      "prix": 15.5,
+      "choix": [
+       {
+        "label": "Entrée",
+        "options": [
+         {
+          "n": "Nems au porc"
+         },
+         {
+          "n": "Raviolis crevettes frits"
+         }
+        ]
+       },
+       {
+        "label": "Dessert",
+        "options": [
+         {
+          "n": "Perles de coco"
+         },
+         {
+          "n": "Glace 2 boules"
+         },
+         {
+          "n": "Profiteroles"
+         },
+         {
+          "n": "Bananes coco"
+         },
+         {
+          "n": "Café"
+         },
+         {
+          "n": "Thé"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "menu-plateau",
+      "nom": "Plateau tournant (2 pers.)",
+      "prix": 50,
+      "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature"
+     },
+     {
+      "id": "menu-enfant",
+      "nom": "Menu enfant",
+      "prix": 11,
+      "choix": [
+       {
+        "label": "Entrée",
+        "options": [
+         {
+          "n": "Nems au porc"
+         },
+         {
+          "n": "Beignets de calamars"
+         }
+        ]
+       },
+       {
+        "label": "Plat",
+        "options": [
+         {
+          "n": "Brochettes poulet caramélisé"
+         },
+         {
+          "n": "Porc au caramel"
+         }
+        ]
+       },
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz nature"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "soupes",
+    "nom": "Soupes",
+    "plats": [
+     {
+      "id": "sou-soupe-pho-maison",
+      "nom": "Soupe phở maison",
+      "prix": 10.0,
+      "desc": "Boulettes de bœuf, bœuf, basilic, soja, nouilles de riz"
+     },
+     {
+      "id": "sou-soupe-thai",
+      "nom": "Soupe thaï",
+      "prix": 9.0,
+      "desc": "Crevettes, raviolis frits porc, émincé de porc, lait de coco, piment"
+     },
+     {
+      "id": "sou-soupe-chinoise",
+      "nom": "Soupe chinoise",
+      "prix": 8.5,
+      "desc": "Poulet, champignons, vermicelles de riz, crevettes"
+     },
+     {
+      "id": "sou-soupe-nouilles-aux-raviolis",
+      "nom": "Soupe nouilles aux raviolis",
+      "prix": 9.0,
+      "desc": "Nouilles de blé, porc, crevettes"
+     }
+    ]
+   },
+   {
+    "id": "vapeur",
+    "nom": "À la vapeur",
+    "plats": [
+     {
+      "id": "vap-ha-kao-xiu-mai-6-pcs",
+      "nom": "Ha kao + xiu mai (6 pcs)",
+      "prix": 7.5,
+      "desc": "Farine de riz et farine de blé, crevettes"
+     },
+     {
+      "id": "vap-raviolis-aux-legumes-6-pcs",
+      "nom": "Raviolis aux légumes (6 pcs)",
+      "prix": 7.0,
+      "desc": "Farine de riz, légumes"
+     },
+     {
+      "id": "vap-assiette-vapeur-9-pcs",
+      "nom": "Assiette vapeur (9 pcs)",
+      "prix": 11.0,
+      "desc": "Raviolis légumes, crêpes au porc, ha kao, xiu mai, raviolis poulet"
+     },
+     {
+      "id": "vap-crepes-vapeur",
+      "nom": "Crêpes vapeur",
+      "prix": 7.5,
+      "desc": "Porc, champignons, farine de riz, crevettes"
+     }
+    ]
+   },
+   {
+    "id": "brochettes",
+    "nom": "Brochettes",
+    "plats": [
+     {
+      "id": "bro-assortiment-de-brochettes",
+      "nom": "Assortiment de brochettes",
+      "prix": 14.0,
+      "desc": "Crevette, Saint-Jacques, bœuf, canard"
+     }
+    ]
+   },
+   {
+    "id": "fritures",
+    "nom": "Fritures",
+    "plats": [
+     {
+      "id": "fri-assiette-maison-12-pcs",
+      "nom": "Assiette maison (12 pcs)",
+      "prix": 13.5,
+      "desc": "Pour 2 : nems, beignets de calamars, samossas, raviolis crevettes, bouchons crevettes, raviolis au porc"
+     },
+     {
+      "id": "fri-nems-au-poulet-4-pcs",
+      "nom": "Nems au poulet (4 pcs)",
+      "prix": 6.5
+     },
+     {
+      "id": "fri-nems-au-porc-4-pcs",
+      "nom": "Nems au porc (4 pcs)",
+      "prix": 6.5
+     },
+     {
+      "id": "fri-nems-porc-et-crabe-4-pcs",
+      "nom": "Nems porc et crabe (4 pcs)",
+      "prix": 7.0
+     },
+     {
+      "id": "fri-nems-aux-legumes-4-pcs",
+      "nom": "Nems aux légumes (4 pcs)",
+      "prix": 6.0,
+      "desc": "Bambou, vermicelles, carottes, champignons, céleri, soja"
+     },
+     {
+      "id": "fri-papillotes-aux-crevettes-4-pcs",
+      "nom": "Papillotes aux crevettes (4 pcs)",
+      "prix": 6.5
+     },
+     {
+      "id": "fri-raviolis-frits-au-porc-4-pcs",
+      "nom": "Raviolis frits au porc (4 pcs)",
+      "prix": 6.0,
+      "desc": "Croustillants"
+     },
+     {
+      "id": "fri-raviolis-aux-crevettes-4-pcs",
+      "nom": "Raviolis aux crevettes (4 pcs)",
+      "prix": 6.5,
+      "desc": "Feuilletés"
+     },
+     {
+      "id": "fri-samossas-au-buf-4-pcs",
+      "nom": "Samossas au bœuf (4 pcs)",
+      "prix": 6.5,
+      "desc": "Curry, miel, oignons, carottes, pomme de terre"
+     },
+     {
+      "id": "fri-bouchons-de-crevettes-6-pcs",
+      "nom": "Bouchons de crevettes (6 pcs)",
+      "prix": 6.5
+     },
+     {
+      "id": "fri-beignets-de-calamars-6-pcs",
+      "nom": "Beignets de calamars (6 pcs)",
+      "prix": 5.0
+     }
+    ]
+   },
+   {
+    "id": "salades",
+    "nom": "Salades",
+    "plats": [
+     {
+      "id": "sal-rouleau-de-printemps",
+      "nom": "Rouleau de printemps",
+      "prix": 4.5,
+      "desc": "Batavia, vermicelles, crevettes, soja, émincé de porc"
+     },
+     {
+      "id": "sal-salade-thailandaise",
+      "nom": "Salade thaïlandaise",
+      "prix": 13.0,
+      "desc": "Batavia, bœuf, basilic thaï, oignons, piment, soja"
+     },
+     {
+      "id": "sal-bo-bun-nems",
+      "nom": "Bo bun nems",
+      "prix": 13.0,
+      "desc": "Bœuf, citronnelle, batavia, vermicelles, nems au porc"
+     },
+     {
+      "id": "sal-bun-nems",
+      "nom": "Bun nems",
+      "prix": 12.5,
+      "desc": "Batavia, vermicelles, morceaux de nems au porc"
+     },
+     {
+      "id": "sal-salade-maison",
+      "nom": "Salade maison",
+      "prix": 13.5,
+      "desc": "Crevettes, Saint-Jacques, moules, calamars"
+     }
+    ]
+   },
+   {
+    "id": "mer",
+    "nom": "Produits de la mer",
+    "plats": [
+     {
+      "id": "mer-lottes-aux-legumes",
+      "nom": "Lottes aux légumes",
+      "prix": 20.9,
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "mer-saint-jacques-au-curry-rouge",
+      "nom": "Saint-Jacques au curry rouge",
+      "prix": 21.0,
+      "desc": "Piment fort",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "mer-calamars-sautes-au-soja",
+      "nom": "Calamars sautés au soja",
+      "prix": 20.0,
+      "desc": "Germes de soja, ail, oignons",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "mer-cuisses-de-grenouilles-a-l-ail",
+      "nom": "Cuisses de grenouilles à l'ail",
+      "prix": 21.9,
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "mer-gambas-au-curry",
+      "nom": "Gambas au curry",
+      "prix": 21.5,
+      "desc": "Doux",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "mer-crevettes-sauce-piquante",
+      "nom": "Crevettes sauce piquante",
+      "prix": 20.0,
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "mer-fruits-de-mer-sautes-a-l-ail",
+      "nom": "Fruits de mer sautés à l'ail",
+      "prix": 22.5,
+      "desc": "Crevettes, calamars, Saint-Jacques",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "mer-mi-xao-fruits-de-mer",
+      "nom": "Mi-xao fruits de mer",
+      "prix": 18.5,
+      "desc": "Nouilles frites, fruits de mer, légumes, sucré-salé",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "terre",
+    "nom": "Produits de la terre",
+    "plats": [
+     {
+      "id": "ter-canard-laque",
+      "nom": "Canard laqué",
+      "prix": 20.5,
+      "desc": "Sauce traditionnelle sucrée",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-double-laque",
+      "nom": "Double laqué",
+      "prix": 21.0,
+      "desc": "Lard de porc, tranches de canard, sauce sucrée",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-buf-a-la-citronnelle",
+      "nom": "Bœuf à la citronnelle",
+      "prix": 18.5,
+      "desc": "Ail, oignons",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-buf-sauce-piquante",
+      "nom": "Bœuf sauce piquante",
+      "prix": 18.5,
+      "desc": "Légumes, sauce tomate",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-poulet-aux-noix-de-cajou",
+      "nom": "Poulet aux noix de cajou",
+      "prix": 18.0,
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-poulet-au-curry",
+      "nom": "Poulet au curry",
+      "prix": 18.0,
+      "desc": "Doux",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-lard-de-porc-caramelise",
+      "nom": "Lard de porc caramélisé",
+      "prix": 20.0,
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-porc-au-caramel",
+      "nom": "Porc au caramel",
+      "prix": 17.5,
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-nouilles-poulet-caramelise",
+      "nom": "Nouilles poulet caramélisé",
+      "prix": 17.0,
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ter-mi-xao-poulet",
+      "nom": "Mi-xao poulet",
+      "prix": 17.9,
+      "desc": "Nouilles frites, poulet, légumes, sucré-salé",
+      "choix": [
+       {
+        "label": "Accompagnement",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Nouilles vapeur"
+         },
+         {
+          "n": "Frites"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Riz thaï",
+          "p": 2.5
+         },
+         {
+          "n": "Riz fruits de mer",
+          "p": 3
+         },
+         {
+          "n": "Nouilles légumes",
+          "p": 1.5
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "accompagnements",
+    "nom": "Accompagnements",
+    "plats": [
+     {
+      "id": "acc-riz-nature",
+      "nom": "Riz nature",
+      "prix": 4.0
+     },
+     {
+      "id": "acc-nouilles-a-la-vapeur",
+      "nom": "Nouilles à la vapeur",
+      "prix": 4.0,
+      "desc": "Farine de riz"
+     },
+     {
+      "id": "acc-frites",
+      "nom": "Frites",
+      "prix": 3.5
+     },
+     {
+      "id": "acc-riz-cantonais",
+      "nom": "Riz cantonais",
+      "prix": 6.0,
+      "desc": "Œufs, crevettes, lardons, saucisse chinoise, jambon, petits pois"
+     },
+     {
+      "id": "acc-riz-a-la-thailandaise",
+      "nom": "Riz à la thaïlandaise",
+      "prix": 6.5,
+      "desc": "Crevettes, ananas, curry, lait de coco, piment"
+     },
+     {
+      "id": "acc-riz-aux-fruits-de-mer",
+      "nom": "Riz aux fruits de mer",
+      "prix": 7.0,
+      "desc": "Crevettes, Saint-Jacques, calamars, moules"
+     },
+     {
+      "id": "acc-nouilles-aux-legumes",
+      "nom": "Nouilles aux légumes",
+      "prix": 5.5,
+      "desc": "Farine de blé"
+     }
+    ]
+   },
+   {
+    "id": "desserts",
+    "nom": "Desserts",
+    "plats": [
+     {
+      "id": "des-perles-de-coco",
+      "nom": "Perles de coco",
+      "prix": null
+     },
+     {
+      "id": "des-glace-2-boules",
+      "nom": "Glace 2 boules",
+      "prix": null
+     },
+     {
+      "id": "des-profiteroles",
+      "nom": "Profiteroles",
+      "prix": null
+     },
+     {
+      "id": "des-bananes-au-lait-de-coco",
+      "nom": "Bananes au lait de coco",
+      "prix": null
+     },
+     {
+      "id": "des-cafe",
+      "nom": "Café",
+      "prix": null
+     },
+     {
+      "id": "des-the",
+      "nom": "Thé",
+      "prix": null
+     }
+    ]
+   },
+   {
+    "id": "boissons",
+    "nom": "Boissons & vins",
+    "plats": [
+     {
+      "id": "boi-cocktail-maison",
+      "nom": "Cocktail maison",
+      "prix": 5.9,
+      "desc": "Gin, martini, saké, jus de fruits"
+     },
+     {
+      "id": "boi-blue-hawaiian",
+      "nom": "Blue Hawaiian",
+      "prix": 5.9,
+      "desc": "Malibu, gin, curaçao, jus d'ananas"
+     },
+     {
+      "id": "boi-soleil-levant",
+      "nom": "Soleil levant",
+      "prix": 5.9,
+      "desc": "Soho, saké, grenadine, jus de mangue et d'orange"
+     },
+     {
+      "id": "boi-americano",
+      "nom": "Americano",
+      "prix": 5.9,
+      "desc": "Campari, martini, gin"
+     },
+     {
+      "id": "boi-bieres-asiatiques-blondes",
+      "nom": "Bières asiatiques blondes",
+      "prix": 6.0,
+      "desc": "Tsingtao (Chine), Saigon (Vietnam), Kirin (Japon), Singha (Thaïlande)",
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Tsingtao (Chine)"
+         },
+         {
+          "n": "Saigon (Vietnam)"
+         },
+         {
+          "n": "Kirin (Japon)"
+         },
+         {
+          "n": "Singha (Thaïlande)"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "boi-sodas",
+      "nom": "Sodas",
+      "prix": 3.5,
+      "desc": "Coca-Cola, Coca zéro, Orangina, Perrier, Ice Tea pêche",
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Coca-Cola"
+         },
+         {
+          "n": "Coca zéro"
+         },
+         {
+          "n": "Orangina"
+         },
+         {
+          "n": "Perrier"
+         },
+         {
+          "n": "Ice Tea pêche"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "boi-jus-de-fruits",
+      "nom": "Jus de fruits",
+      "prix": 2.5,
+      "desc": "Litchi, mangue, ananas, orange",
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Litchi"
+         },
+         {
+          "n": "mangue"
+         },
+         {
+          "n": "ananas"
+         },
+         {
+          "n": "orange"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "boi-aperitifs-classiques",
+      "nom": "Apéritifs classiques",
+      "prix": 3.5,
+      "desc": "Ricard, porto rouge, Suze, whisky, kir, martini blanc, rouge ou rosé"
+     },
+     {
+      "id": "boi-jack-daniel-s",
+      "nom": "Jack Daniel's",
+      "prix": 7.0
+     },
+     {
+      "id": "boi-coupe-de-champagne-ou-kir-royal",
+      "nom": "Coupe de champagne ou kir royal",
+      "prix": 6.5
+     },
+     {
+      "id": "boi-cotes-de-provence-cascades",
+      "nom": "Côtes de Provence, Cascades",
+      "prix": 5.0,
+      "desc": "Rosé. Le verre de 12 cl ou la bouteille de 75 cl"
+     },
+     {
+      "id": "boi-bearn-bianersa-75-cl",
+      "nom": "Béarn, Bianersa (75 cl)",
+      "prix": 17.0,
+      "desc": "Rosé"
+     },
+     {
+      "id": "boi-lussac-saint-emilion-la-croix-st-roc",
+      "nom": "Lussac-Saint-Émilion, La Croix St-Roc",
+      "prix": 6.0,
+      "desc": "Rouge. Le verre de 12 cl ou la bouteille de 75 cl"
+     },
+     {
+      "id": "boi-saint-nicolas-de-bourgueil-75-cl",
+      "nom": "Saint-Nicolas-de-Bourgueil (75 cl)",
+      "prix": 20.0,
+      "desc": "Rouge"
+     },
+     {
+      "id": "boi-cotes-du-rhone-village-plan-de-dieu-75-c",
+      "nom": "Côtes du Rhône Village, Plan de Dieu (75 cl)",
+      "prix": 19.0,
+      "desc": "Rouge"
+     },
+     {
+      "id": "boi-cotes-de-saint-mont-beret-noir-75-cl",
+      "nom": "Côtes de Saint-Mont, Béret noir (75 cl)",
+      "prix": 17.0,
+      "desc": "Rouge"
+     }
+    ]
+   }
+  ]
+ },
+ "emporter": {
+  "nom": "À emporter",
+  "categories": [
+   {
+    "id": "formules",
+    "nom": "Formules",
+    "plats": [
+     {
+      "id": "f-menu-du-midi",
+      "nom": "Menu du midi",
+      "prix": 12.0,
+      "choix": [
+       {
+        "label": "Entrée",
+        "options": [
+         {
+          "n": "Nems au porc (4 pcs)"
+         },
+         {
+          "n": "Nems aux légumes (4 pcs)"
+         }
+        ]
+       },
+       {
+        "label": "Plat",
+        "options": [
+         {
+          "n": "Porc au caramel"
+         },
+         {
+          "n": "Poulet curry"
+         }
+        ]
+       },
+       {
+        "label": "Garniture",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Vermicelles de riz"
+         }
+        ]
+       },
+       {
+        "label": "Boisson",
+        "options": [
+         {
+          "n": "Coca-Cola"
+         },
+         {
+          "n": "Coca zéro"
+         },
+         {
+          "n": "Ice Tea"
+         },
+         {
+          "n": "Orangina"
+         },
+         {
+          "n": "Perrier"
+         },
+         {
+          "n": "Jus d'orange"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "f-menu-du-soir",
+      "nom": "Menu du soir",
+      "prix": 15.0,
+      "choix": [
+       {
+        "label": "Entrée",
+        "options": [
+         {
+          "n": "Nems au porc (4 pcs)"
+         },
+         {
+          "n": "Nems aux légumes (4 pcs)"
+         },
+         {
+          "n": "Raviolis crevettes (4 pcs)"
+         },
+         {
+          "n": "Raviolis au porc (4 pcs)"
+         }
+        ]
+       },
+       {
+        "label": "Plat",
+        "options": [
+         {
+          "n": "Porc au caramel"
+         },
+         {
+          "n": "Poulet curry"
+         },
+         {
+          "n": "Crevettes pékinoises"
+         }
+        ]
+       },
+       {
+        "label": "Garniture",
+        "options": [
+         {
+          "n": "Riz nature"
+         },
+         {
+          "n": "Riz cantonais"
+         },
+         {
+          "n": "Vermicelles de riz"
+         }
+        ]
+       },
+       {
+        "label": "Boisson",
+        "options": [
+         {
+          "n": "Coca-Cola"
+         },
+         {
+          "n": "Coca zéro"
+         },
+         {
+          "n": "Ice Tea"
+         },
+         {
+          "n": "Orangina"
+         },
+         {
+          "n": "Perrier"
+         },
+         {
+          "n": "Jus d'orange"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "entrees",
+    "nom": "Entrées chaudes",
+    "plats": [
+     {
+      "id": "ent-assiette-maison-12-pcs",
+      "nom": "Assiette maison (12 pcs)",
+      "prix": 12.0,
+      "desc": "Nems, beignets de calamars, samossas, raviolis porc et crevettes, bouchons crevettes"
+     },
+     {
+      "id": "ent-nems-porc-et-crabe-4-pcs",
+      "nom": "Nems porc et crabe (4 pcs)",
+      "prix": 4.0
+     },
+     {
+      "id": "ent-nems-au-porc-4-pcs",
+      "nom": "Nems au porc (4 pcs)",
+      "prix": 3.5
+     },
+     {
+      "id": "ent-nems-au-poulet-4-pcs",
+      "nom": "Nems au poulet (4 pcs)",
+      "prix": 3.6
+     },
+     {
+      "id": "ent-nems-aux-crevettes-4-pcs",
+      "nom": "Nems aux crevettes (4 pcs)",
+      "prix": 4.0
+     },
+     {
+      "id": "ent-nems-aux-legumes-4-pcs",
+      "nom": "Nems aux légumes (4 pcs)",
+      "prix": 3.2
+     },
+     {
+      "id": "ent-raviolis-vietnamiens-4-pcs",
+      "nom": "Raviolis vietnamiens (4 pcs)",
+      "prix": 3.5
+     },
+     {
+      "id": "ent-raviolis-au-porc-4-pcs",
+      "nom": "Raviolis au porc (4 pcs)",
+      "prix": 3.5
+     },
+     {
+      "id": "ent-samossas-au-buf-4-pcs",
+      "nom": "Samossas au bœuf (4 pcs)",
+      "prix": 3.5
+     },
+     {
+      "id": "ent-beignets-de-calamars-6-pcs",
+      "nom": "Beignets de calamars (6 pcs)",
+      "prix": 3.5
+     },
+     {
+      "id": "ent-papillotes-aux-crevettes-4-pcs",
+      "nom": "Papillotes aux crevettes (4 pcs)",
+      "prix": 3.5
+     },
+     {
+      "id": "ent-bouchons-crevettes-4-pcs",
+      "nom": "Bouchons crevettes (4 pcs)",
+      "prix": 3.6
+     }
+    ]
+   },
+   {
+    "id": "salades",
+    "nom": "Salades",
+    "plats": [
+     {
+      "id": "sal-rouleau-de-printemps-1-pc",
+      "nom": "Rouleau de printemps (1 pc)",
+      "prix": 3.5
+     },
+     {
+      "id": "sal-salade-thailandaise",
+      "nom": "Salade thaïlandaise",
+      "prix": 8.0
+     },
+     {
+      "id": "sal-bun-nem",
+      "nom": "Bun nem",
+      "prix": 8.5,
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Porc"
+         },
+         {
+          "n": "Poulet"
+         },
+         {
+          "n": "Légumes"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "sal-bo-bun-nem",
+      "nom": "Bo bun nem",
+      "prix": 9.0
+     }
+    ]
+   },
+   {
+    "id": "vapeur",
+    "nom": "À la vapeur",
+    "plats": [
+     {
+      "id": "vap-ha-kao-xiu-mai-6-pcs",
+      "nom": "Ha kao + xiu mai (6 pcs)",
+      "prix": 6.5
+     },
+     {
+      "id": "vap-assiette-vapeur-9-pcs",
+      "nom": "Assiette vapeur (9 pcs)",
+      "prix": 11.0,
+      "desc": "Raviolis légumes, crêpe vapeur, ha kao, xiu mai, raviolis poulet curry"
+     },
+     {
+      "id": "vap-crepes-vapeur-4-pcs",
+      "nom": "Crêpes vapeur (4 pcs)",
+      "prix": 7.0
+     },
+     {
+      "id": "vap-raviolis-legumes-6-pcs",
+      "nom": "Raviolis légumes (6 pcs)",
+      "prix": 6.0
+     }
+    ]
+   },
+   {
+    "id": "soupes",
+    "nom": "Soupes",
+    "plats": [
+     {
+      "id": "sou-soupe-pho-maison",
+      "nom": "Soupe phở maison",
+      "prix": 7.0
+     },
+     {
+      "id": "sou-vermicelles-et-poulet",
+      "nom": "Vermicelles et poulet",
+      "prix": 7.0
+     },
+     {
+      "id": "sou-soupe-thai",
+      "nom": "Soupe thaï",
+      "prix": 7.0
+     },
+     {
+      "id": "sou-nouilles-et-raviolis",
+      "nom": "Nouilles et raviolis",
+      "prix": 7.0
+     },
+     {
+      "id": "sou-asperges-et-crabe",
+      "nom": "Asperges et crabe",
+      "prix": 7.5
+     }
+    ]
+   },
+   {
+    "id": "terre",
+    "nom": "Plats de la terre",
+    "plats": [
+     {
+      "id": "ter-canard-laque",
+      "nom": "Canard laqué",
+      "prix": 10.5,
+      "desc": "Sauce traditionnelle"
+     },
+     {
+      "id": "ter-double-laque",
+      "nom": "Double laqué",
+      "prix": 11.0,
+      "desc": "Lard de porc et tranches de canard"
+     },
+     {
+      "id": "ter-poulet-au-curry",
+      "nom": "Poulet au curry",
+      "prix": 8.2
+     },
+     {
+      "id": "ter-poulet-a-la-citronnelle",
+      "nom": "Poulet à la citronnelle",
+      "prix": 8.2
+     },
+     {
+      "id": "ter-nouilles-poulet-caramelise",
+      "nom": "Nouilles poulet caramélisé",
+      "prix": 10.0
+     },
+     {
+      "id": "ter-porc-au-caramel",
+      "nom": "Porc au caramel",
+      "prix": 7.5
+     },
+     {
+      "id": "ter-lard-de-porc-caramelise",
+      "nom": "Lard de porc caramélisé",
+      "prix": 9.5
+     },
+     {
+      "id": "ter-buf-aux-oignons",
+      "nom": "Bœuf aux oignons",
+      "prix": 8.6
+     },
+     {
+      "id": "ter-buf-a-la-citronnelle",
+      "nom": "Bœuf à la citronnelle",
+      "prix": 8.6
+     },
+     {
+      "id": "ter-buf-sauce-piquante",
+      "nom": "Bœuf sauce piquante",
+      "prix": 8.6
+     },
+     {
+      "id": "ter-nouilles-buf-et-legumes",
+      "nom": "Nouilles bœuf et légumes",
+      "prix": 11.0
+     },
+     {
+      "id": "ter-assortiment-de-brochettes",
+      "nom": "Assortiment de brochettes",
+      "prix": 13.5,
+      "desc": "Crevette, Saint-Jacques, bœuf, canard"
+     }
+    ]
+   },
+   {
+    "id": "mer",
+    "nom": "Plats de la mer",
+    "plats": [
+     {
+      "id": "mer-lotte-aux-legumes",
+      "nom": "Lotte aux légumes",
+      "prix": 12.5
+     },
+     {
+      "id": "mer-lotte-au-curry",
+      "nom": "Lotte au curry",
+      "prix": 12.5
+     },
+     {
+      "id": "mer-saint-jacques-curry-thai",
+      "nom": "Saint-Jacques curry thaï",
+      "prix": 13.0
+     },
+     {
+      "id": "mer-saint-jacques-champignons-noirs",
+      "nom": "Saint-Jacques champignons noirs",
+      "prix": 13.0
+     },
+     {
+      "id": "mer-calamars-sautes-au-soja",
+      "nom": "Calamars sautés au soja",
+      "prix": 12.5
+     },
+     {
+      "id": "mer-calamars-curry-thai",
+      "nom": "Calamars curry thaï",
+      "prix": 12.5
+     },
+     {
+      "id": "mer-cuisses-de-grenouilles",
+      "nom": "Cuisses de grenouilles",
+      "prix": 12.6,
+      "desc": "À l'ail et aux oignons"
+     },
+     {
+      "id": "mer-crevettes-piquantes",
+      "nom": "Crevettes piquantes",
+      "prix": 12.0
+     },
+     {
+      "id": "mer-fruits-de-mer-sautes-a-l-ail",
+      "nom": "Fruits de mer sautés à l'ail",
+      "prix": 13.5,
+      "desc": "Crevettes, calamars, Saint-Jacques, moules"
+     },
+     {
+      "id": "mer-mi-xao-au-poulet",
+      "nom": "Mi-xao au poulet",
+      "prix": 13.0,
+      "desc": "Nouilles croustillantes, poulet, légumes"
+     },
+     {
+      "id": "mer-mi-xao-fruits-de-mer",
+      "nom": "Mi-xao fruits de mer",
+      "prix": 14.5,
+      "desc": "Nouilles croustillantes, Saint-Jacques, calamars, crevettes, moules, légumes"
+     },
+     {
+      "id": "mer-gambas-au-curry",
+      "nom": "Gambas au curry",
+      "prix": 13.9
+     }
+    ]
+   },
+   {
+    "id": "garnitures",
+    "nom": "Garnitures",
+    "plats": [
+     {
+      "id": "gar-riz-nature",
+      "nom": "Riz nature",
+      "prix": 3.0
+     },
+     {
+      "id": "gar-riz-cantonais",
+      "nom": "Riz cantonais",
+      "prix": 4.5
+     },
+     {
+      "id": "gar-riz-a-la-thailandaise",
+      "nom": "Riz à la thaïlandaise",
+      "prix": 4.5
+     },
+     {
+      "id": "gar-riz-aux-fruits-de-mer",
+      "nom": "Riz aux fruits de mer",
+      "prix": 6.0
+     },
+     {
+      "id": "gar-nouilles-aux-legumes",
+      "nom": "Nouilles aux légumes",
+      "prix": 4.5
+     },
+     {
+      "id": "gar-vermicelles-de-riz",
+      "nom": "Vermicelles de riz",
+      "prix": 2.5
+     },
+     {
+      "id": "gar-frites",
+      "nom": "Frites",
+      "prix": 2.5
+     }
+    ]
+   },
+   {
+    "id": "desserts",
+    "nom": "Desserts & boissons",
+    "plats": [
+     {
+      "id": "des-assiette-de-beignets",
+      "nom": "Assiette de beignets",
+      "prix": 6.0,
+      "desc": "Pomme, banane, ananas"
+     },
+     {
+      "id": "des-nougat-mou",
+      "nom": "Nougat mou",
+      "prix": 3.0
+     },
+     {
+      "id": "des-nougat-croquant",
+      "nom": "Nougat croquant",
+      "prix": 3.0
+     },
+     {
+      "id": "des-perles-de-coco",
+      "nom": "Perles de coco",
+      "prix": 3.0
+     },
+     {
+      "id": "des-biere-asiatique",
+      "nom": "Bière asiatique",
+      "prix": 4.0,
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Tsingtao"
+         },
+         {
+          "n": "Saigon"
+         },
+         {
+          "n": "Asahi"
+         },
+         {
+          "n": "Singha"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "des-jus-de-fruits-et-sodas",
+      "nom": "Jus de fruits et sodas",
+      "prix": 3.0,
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Litchi"
+         },
+         {
+          "n": "Mangue"
+         },
+         {
+          "n": "Coca-Cola"
+         },
+         {
+          "n": "Coca zéro"
+         },
+         {
+          "n": "Orangina"
+         },
+         {
+          "n": "Ice Tea pêche"
+         },
+         {
+          "n": "Perrier"
+         },
+         {
+          "n": "San Pellegrino"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }

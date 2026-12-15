@@ -69,7 +69,7 @@ main.vue-cuisine{max-width:1400px}
 /* Fenêtre du bas */
 .voile{position:fixed;inset:0;background:rgba(20,10,5,.45);z-index:20}
 .feuille{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--carte);border-radius:18px 18px 0 0;max-height:88vh;overflow-y:auto;padding:1.2em 1.2em calc(1.2em + env(safe-area-inset-bottom));max-width:760px;margin:0 auto;animation:monte .18s ease-out}
-@keyframes monte{from{transform:translateY(30px);opacity:.4}}
+@keyframes monte{from{transform:translateY(40px)}}
 .feuille .fermer{position:absolute;right:.6em;top:.5em;border:0;background:none;font-size:1.8rem;width:44px;height:44px}
 .feuille h3{padding-right:2em}
 fieldset{border:0;padding:0;margin:0 0 1em}
@@ -143,3 +143,77 @@ summary{cursor:pointer;font-weight:600;padding:.5em 0}
 .toast.alerte{background:var(--rouge)}
 
 @media (min-width:900px){.cmd ul{font-size:1.25rem}}
+
+/* ===== Version 2 : prise de commande façon caisse ===== */
+.retour{border:0;background:var(--carte);border:1px solid var(--trait);width:44px;height:44px;border-radius:12px;font-size:1.6rem;line-height:1;flex:none}
+.titre-etape{display:flex;align-items:center;gap:.7em;margin-bottom:.8em}
+.titre-etape h2{margin:0;font-size:1.3rem}
+.accueil{display:grid;gap:1em;padding-top:1.5em}
+.grand-choix{display:grid;justify-items:center;gap:.2em;border:0;border-radius:22px;padding:2em 1em;color:#fff;box-shadow:0 8px 24px rgba(60,20,10,.18)}
+.grand-choix .ico{font-size:3rem}
+.grand-choix b{font:700 1.9rem Georgia,serif}
+.grand-choix small{opacity:.85;font-size:1rem}
+.grand-choix.place{background:linear-gradient(135deg,#9e1b1b,#c2402a)}
+.grand-choix.emporter{background:linear-gradient(135deg,#2c2420,#5a4636)}
+.grand-choix:active{transform:scale(.98)}
+@media (min-width:700px){.accueil{grid-template-columns:1fr 1fr;padding-top:3em}.accueil .btn.lien{grid-column:1/-1}}
+
+.etiquette{display:inline-block;font:700 .72rem system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:.25em .6em;border-radius:6px;color:#fff;background:var(--rouge)}
+.etiquette.emporter{background:#2c2420}
+.entete-cmd{gap:.7em;justify-content:flex-start}
+.entete-cmd .qui{flex:1;display:grid;line-height:1.2;min-width:0}
+.entete-cmd .qui b{font:800 1.35rem Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.couverts span{color:var(--gris);white-space:nowrap}
+.recherche input{width:100%;font:inherit;font-size:1rem;padding:.7em 1em;border:1px solid var(--trait);border-radius:12px;background:var(--carte)}
+.cats{top:3.1em}
+
+.tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em;margin-top:.4em}
+.tuile{position:relative;background:var(--carte);border:1px solid var(--trait);border-radius:16px;min-height:104px;display:flex}
+.tuile-btn{flex:1;border:0;background:none;text-align:left;padding:.8em .85em 2.2em;display:flex;flex-direction:column;gap:.2em;border-radius:16px}
+.tuile-btn:active{background:#f6efe4}
+.tuile .nom{font-weight:700;font-size:1rem;line-height:1.2}
+.tuile .desc{color:var(--gris);font-size:.78rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tuile .prix{position:absolute;left:.85em;bottom:.7em;font-size:.9rem;color:var(--rouge);font-weight:700}
+.tuile .prix em{color:var(--gris);font-weight:500}
+.tuile.choisie{border:2px solid var(--rouge);background:#fdf3f1}
+.tuile .badge{position:absolute;top:-.5em;right:-.4em;background:var(--rouge);color:#fff;min-width:1.9em;height:1.9em;border-radius:99px;display:grid;place-items:center;font-size:.95rem;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tuile .moins{position:absolute;right:.4em;bottom:.4em;width:38px;height:38px;border-radius:50%;border:1px solid var(--trait);background:var(--carte);font-size:1.3rem}
+.tuile.perso{border-style:dashed;border-color:var(--or);background:#fffaf0}
+.tuile.perso .nom{color:#8a6a00}
+@media (min-width:560px){.tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.puces{display:flex;flex-wrap:wrap;gap:.4em}
+.puce{border:1px solid var(--trait);background:var(--carte);border-radius:99px;padding:.5em .9em;font-weight:600;font-size:.9rem;min-height:40px}
+.puce.active{background:var(--txt);color:#fff;border-color:var(--txt)}
+input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
+.note-libre{width:100%;font:inherit;padding:.7em;border:1px solid var(--trait);border-radius:10px;margin-top:.6em}
+.choix-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em}
+.choix{border:1px solid var(--trait);background:var(--carte);border-radius:12px;padding:.75em .6em;font-weight:600;min-height:52px;text-align:center}
+.choix small{display:block;font-weight:500;color:var(--gris)}
+.choix.actif{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.choix.actif small{color:#fde}
+.champ>span{font-weight:600}
+.lignes .lib{flex:1;border:0;background:none;text-align:left;padding:.2em 0;font-weight:600}
+.lignes .lib small{display:block}
+.vide.petit{padding:1.5em .5em}
+.panier-lateral{display:none}
+
+/* Tablette / ordinateur : carte à gauche, panier toujours visible à droite. */
+@media (min-width:900px){
+  main.caisse{max-width:1400px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 1.4em;align-items:start}
+  main.caisse>*:not(.panier-lateral){grid-column:1}
+  main.caisse .panier-lateral{display:block;grid-column:2;grid-row:1/span 5;position:sticky;top:4em;background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:1em;max-height:calc(100vh - 5em);overflow-y:auto}
+  main.caisse .tuiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .panier{display:none}
+}
+
+/* Cuisine */
+.filtres{display:flex;gap:.4em;flex-wrap:wrap}
+.cmd header{grid-template-columns:1fr auto}
+.cmd header .etiquette{grid-column:1/-1;justify-self:start;margin-bottom:.3em}
+.cmd.emp{border-style:solid}
+.cmd .retrait{margin:.5em 0 0;font-weight:800;font-size:1.15rem;background:#2c2420;color:#fff;border-radius:8px;padding:.3em .6em;align-self:flex-start}
+.cmd li.perso{background:#fffaf0;border-left:3px solid var(--or);padding-left:.4em}
+.cmd .depuis{grid-row:2/4}
+.feuille.sans-anim{animation:none}
+.entete-cmd .qui .etiquette{justify-self:start}

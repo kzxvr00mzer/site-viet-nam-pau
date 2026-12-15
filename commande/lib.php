@@ -43,6 +43,10 @@ function db(): PDO {
         id INTEGER PRIMARY KEY AUTOINCREMENT, jour TEXT, numero INTEGER, cree INTEGER,
         table_nom TEXT, couverts INTEGER, serveur TEXT, note TEXT, lignes TEXT,
         suite INTEGER DEFAULT 0, etat TEXT DEFAULT "en_cours")');
+    // Colonnes ajoutées en version 2 (sur place / à emporter).
+    $cols = array_column($pdo->query('PRAGMA table_info(commandes)')->fetchAll(), 'name');
+    if (!in_array('mode', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN mode TEXT DEFAULT "place"');
+    if (!in_array('retrait', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN retrait TEXT DEFAULT ""');
     $pdo->exec('CREATE TABLE IF NOT EXISTS tickets (
         id INTEGER PRIMARY KEY AUTOINCREMENT, commande_id INTEGER, type TEXT, cree INTEGER,
         etat TEXT DEFAULT "attente", envoye INTEGER, fini INTEGER, erreur TEXT)');
@@ -136,27 +140,30 @@ function carte(): array {
     return $c;
 }
 
-/** Index des plats : id => [plat, rang de la catégorie, id catégorie]. */
-function plats_index(): array {
-    static $idx = null;
-    if ($idx !== null) return $idx;
-    $idx = [];
-    foreach (carte()['categories'] as $rang => $cat)
-        foreach ($cat['plats'] as $p) $idx[$p['id']] = [$p, $rang, $cat['id']];
-    return $idx;
+function mode_valide($m): string { return $m === 'emporter' ? 'emporter' : 'place'; }
+
+/** Index des plats d'une carte (place | emporter) : id => [plat, rang de la catégorie, id catégorie]. */
+function plats_index(string $mode): array {
+    static $idx = [];
+    if (isset($idx[$mode])) return $idx[$mode];
+    $idx[$mode] = [];
+    foreach (carte()[$mode]['categories'] as $rang => $cat)
+        foreach ($cat['plats'] as $p) $idx[$mode][$p['id']] = [$p, $rang, $cat['id']];
+    return $idx[$mode];
 }
 
 /** Vérifie les lignes envoyées par le téléphone et les reconstruit d'après la carte. */
-function lignes_valides(array $brutes): array {
-    $idx = plats_index();
+function lignes_valides(array $brutes, string $mode): array {
+    $idx = plats_index($mode);
     $lignes = [];
     foreach ($brutes as $b) {
         if (!is_array($b)) continue;
         $id = (string)($b['id'] ?? '');
-        if ($id === '__libre') {
+        if ($id === '__perso') {  // plat créé à la demande du client
             $nom = texte_court((string)($b['nom'] ?? ''), 60);
             if ($nom === '') continue;
-            $plat = ['nom' => $nom, 'prix' => null, 'choix' => []]; $rang = 98; $cat = 'libre';
+            $prix = is_numeric($b['prix'] ?? null) ? max(0, min(500, round((float)$b['prix'], 2))) : null;
+            $plat = ['nom' => $nom, 'prix' => $prix, 'choix' => []]; $rang = 50; $cat = 'perso';
         } elseif (isset($idx[$id])) {
             [$plat, $rang, $cat] = $idx[$id];
         } else continue;
@@ -169,6 +176,7 @@ function lignes_valides(array $brutes): array {
             $options[] = $o['n'];
             $sup += (float)($o['p'] ?? 0);
         }
+        if ($id === '__perso' && ($detail = texte_court((string)($b['detail'] ?? ''), 160)) !== '') $options[] = $detail;
         $lignes[] = [
             'id' => $id, 'nom' => $plat['nom'], 'qte' => $qte, 'options' => $options,
             'note' => texte_court((string)($b['note'] ?? ''), 120),
@@ -186,24 +194,30 @@ function texte_court(string $s, int $max): string {
 }
 
 function creer_commande(array $d): array {
-    $lignes = lignes_valides((array)($d['lignes'] ?? []));
+    $mode = mode_valide($d['mode'] ?? '');
+    $lignes = lignes_valides((array)($d['lignes'] ?? []), $mode);
     if (!$lignes) throw new InvalidArgumentException('La commande est vide.');
     $table = texte_court((string)($d['table'] ?? ''), 20);
+    if ($mode === 'emporter' && $table === '') $table = 'Client';
     if ($table === '') throw new InvalidArgumentException('Choisissez une table.');
+    $retrait = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)($d['retrait'] ?? '')) ? (string)$d['retrait'] : '';
     $jour = date('Y-m-d');
     $pdo = db();
     $pdo->beginTransaction();
     $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM commandes WHERE jour = ?');
     $st->execute([$jour]);
     $numero = (int)$st->fetchColumn();
-    $st = $pdo->prepare('SELECT COUNT(*) FROM commandes WHERE jour = ? AND table_nom = ? AND etat = "en_cours"');
-    $st->execute([$jour, $table]);
-    $suite = (int)$st->fetchColumn() > 0 ? 1 : 0;
-    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$jour, $numero, time(), $table, max(0, min(99, (int)($d['couverts'] ?? 0))),
+    $suite = 0;
+    if ($mode === 'place') {
+        $st = $pdo->prepare('SELECT COUNT(*) FROM commandes WHERE jour = ? AND table_nom = ? AND mode = "place" AND etat IN ("en_cours", "prete")');
+        $st->execute([$jour, $table]);
+        $suite = (int)$st->fetchColumn() > 0 ? 1 : 0;
+    }
+    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$jour, $numero, time(), $table, $mode === 'place' ? max(0, min(99, (int)($d['couverts'] ?? 0))) : 0,
                    texte_court((string)($d['serveur'] ?? ''), 20), texte_court((string)($d['note'] ?? ''), 200),
-                   json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite]);
+                   json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite, $mode, $retrait]);
     $id = (int)$pdo->lastInsertId();
     if (reglage('imprimante_active') === '1')
         $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
@@ -224,6 +238,8 @@ function formater_commande(array $c): array {
     $st->execute([$c['id']]);
     $c['ticket'] = $st->fetch() ?: null;
     $c['heure'] = date('H:i', (int)$c['cree']);
+    $c['mode'] = $c['mode'] ?? 'place';
+    $c['retrait'] = (string)($c['retrait'] ?? '');
     foreach (['id', 'numero', 'cree', 'couverts', 'suite'] as $k) $c[$k] = (int)$c[$k];
     return $c;
 }
@@ -260,9 +276,11 @@ function ticket_blocs(array $c, string $type): array {
         $ajoute(date('d/m/Y H:i'), 1, false, true);
         return $b;
     }
+    if ($c['mode'] === 'emporter') $ajoute(' À EMPORTER ', 2, true, true, true);
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
-    $ajoute(preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 3, true, true);
+    $ajoute($c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 3, true, true);
+    if ($c['retrait'] !== '') $ajoute('Retrait à ' . str_replace(':', 'h', $c['retrait']), 2, true, true);
     $info = 'N° ' . $c['numero'] . '  -  ' . $c['heure'];
     if ($c['couverts']) $info .= '  -  ' . $c['couverts'] . ' couv.';
     $ajoute($info, 1, false, true);
