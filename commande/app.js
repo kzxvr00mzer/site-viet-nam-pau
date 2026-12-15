@@ -13,7 +13,7 @@ const S = {
   brouillon: Object.assign({ mode: '', table: '', client: '', retrait: '', couverts: 0, lignes: [], note: '' }, LS.get('brouillon', {})),
   cat: null, feuille: null, recherche: '', focus: null, filtre: LS.get('filtre', ''),
   commandes: [], imprimante: null, connu: null, reglages: null,
-  envoi: false, terminees: false, toast: null,
+  envoi: false, terminees: false, toast: null, archives: { jours: null, jour: '', commandes: null, q: '', clients: null },
 };
 if (S.brouillon.table && !S.brouillon.mode) S.brouillon.mode = 'place'; // brouillon de la version 1
 
@@ -79,13 +79,15 @@ function rendre() {
   $app.innerHTML = `
     <header class="barre">
       <nav class="onglets">
-        <button data-a="vue" data-v="nouvelle" class="${S.vue === 'nouvelle' ? 'actif' : ''}">Prendre une commande</button>
+        <button data-a="vue" data-v="nouvelle" class="${S.vue === 'nouvelle' ? 'actif' : ''}">Commande</button>
         <button data-a="vue" data-v="cuisine" class="${S.vue === 'cuisine' ? 'actif' : ''}">Cuisine${nbCuisine ? ` <b class="pastille">${nbCuisine}</b>` : ''}</button>
+        <button data-a="vue" data-v="tables" class="${S.vue === 'tables' ? 'actif' : ''}">Tables</button>
+        <button data-a="vue" data-v="archives" class="icone ${S.vue === 'archives' ? 'actif' : ''}" aria-label="Archives">🗂</button>
         <button data-a="vue" data-v="reglages" class="icone ${S.vue === 'reglages' ? 'actif' : ''}" aria-label="Réglages">⚙</button>
       </nav>
     </header>
     ${alerteImprimante()}
-    <main class="vue-${S.vue}${large ? ' caisse' : ''}">${S.vue === 'nouvelle' ? vueNouvelle() : S.vue === 'cuisine' ? vueCuisine() : vueReglages()}</main>
+    <main class="vue-${S.vue}${large ? ' caisse' : ''}">${{ nouvelle: vueNouvelle, cuisine: vueCuisine, tables: vueTables, archives: vueArchives }[S.vue] ? { nouvelle: vueNouvelle, cuisine: vueCuisine, tables: vueTables, archives: vueArchives }[S.vue]() : vueReglages()}</main>
     ${large ? barrePanier() : ''}
     ${S.feuille ? feuille() : ''}
     <div id="toast"></div>`;
@@ -142,14 +144,21 @@ function vueNouvelle() {
   if (b.mode === 'place' && !b.table) {
     let boutons = '';
     for (let t = 1; t <= S.tables; t++) {
-      const occupee = S.commandes.some(c => c.mode !== 'emporter' && c.table_nom === String(t) && (c.etat === 'en_cours' || c.etat === 'prete'));
+      const occupee = tableOccupee(String(t));
       boutons += `<button data-a="table" data-t="${t}" class="${occupee ? 'occupee' : ''}">${t}</button>`;
     }
     return `<section class="tables">
       <div class="titre-etape"><button class="retour" data-a="mode" data-m="" aria-label="Retour">‹</button><h2>Sur place · quelle table ?</h2></div>
       <div class="grille">${boutons}</div>
       <div class="autres"><button data-a="table" data-t="Comptoir">Comptoir</button><button data-a="table-libre">Autre…</button></div>
-      <p class="aide">Table en rouge : une commande y est déjà en cours, la nouvelle sera marquée « SUITE ».</p></section>`;
+      <p class="aide">Table en rouge : déjà installée, la nouvelle commande s'ajoute à son addition (« SUITE »). Voir l'onglet Tables.</p></section>`;
+  }
+  if (b.mode === 'emporter' && !b.clientOk) {
+    return `<section class="tables">
+      <div class="titre-etape"><button class="retour" data-a="mode" data-m="" aria-label="Retour">‹</button><h2>À emporter · nom du client</h2></div>
+      <input type="text" class="nom-client" data-champ="client" maxlength="20" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off" enterkeyhint="go">
+      <button class="btn principal large" data-a="client-ok">Continuer</button>
+      <p class="aide">Le nom est imprimé sur le ticket et sert à retrouver les commandes du client dans les archives 🗂.</p></section>`;
   }
   const cats = carteActive().categories;
   if (!S.cat || (S.cat !== '__recherche' && !cats.some(c => c.id === S.cat))) S.cat = cats[0].id;
@@ -224,7 +233,7 @@ function contenuPanier(dansFeuille) {
       <span class="actions"><button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
     </li>`).join('')}</ul>
     ${b.mode === 'emporter' ? `
-      <label class="champ">Nom du client<input type="text" maxlength="20" data-champ="client" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off"></label>
+      <label class="champ">Nom du client (obligatoire)<input type="text" maxlength="20" data-champ="client" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off"></label>
       <div class="champ"><span>Retrait</span><div class="puces">
         <button class="puce ${!b.retrait ? 'active' : ''}" data-a="retrait" data-h="">Dès que prêt</button>
         ${heures.map(h => `<button class="puce ${b.retrait === h ? 'active' : ''}" data-a="retrait" data-h="${h}">${h.replace(':', 'h')}</button>`).join('')}
@@ -278,6 +287,17 @@ function feuille() {
   } else if (f.type === 'apercu') {
     contenu = `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande.</p>
       ${f.blocs ? ticketHtml(f.blocs) : '<p class="vide petit">Chargement…</p>'}`;
+  } else if (f.type === 'table') {
+    const cmds = (f.commandes || []).filter(c => c.etat !== 'annulee');
+    const couv = Math.max(0, ...cmds.map(c => c.couverts || 0));
+    contenu = `<h3>${esc(nomTable(f.table))}${couv ? ` · ${couv} couverts` : ''}</h3>
+      ${!f.commandes ? '<p class="vide petit">Chargement…</p>' : !cmds.length ? '<p class="vide petit">Aucune commande en cours pour cette table.</p>' : `
+      <p class="aide">Installée à ${cmds[0].heure} · ${cmds.length} envoi${cmds.length > 1 ? 's' : ''} en cuisine · service du ${cmds[0].service}</p>
+      ${recap(cmds)}
+      <details class="envois"><summary>Détail des envois</summary>${cmds.map(c => `<div class="envoi"><b>n° ${c.numero} · ${c.heure}</b>${c.suite ? ' <span class="suite">SUITE</span>' : ''} <small>${etatTxt(c)}</small>
+        <ul>${c.lignes.map(l => `<li>${libelleLigne(l)}</li>`).join('')}</ul>${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}</div>`).join('')}</details>`}
+      <button class="btn principal large" data-a="ajouter-table" data-t="${esc(f.table)}">＋ Ajouter des plats</button>
+      ${cmds.length ? `<button class="btn large" data-a="liberer" data-t="${esc(f.table)}">Libérer la table (client parti)</button>` : ''}`;
   } else if (f.type === 'actions') {
     const c = S.commandes.find(x => x.id === f.id);
     if (!c) return '';
@@ -299,6 +319,91 @@ function ticketHtml(blocs) {
     </div></div>`;
 }
 
+/* ---------- tables et archives ---------- */
+const serviceActuel = () => new Date().getHours() < 16 ? 'midi' : 'soir';
+const tableOccupee = t => S.commandes.some(c => c.mode !== 'emporter' && c.table_nom === t && !c.liberee && c.etat !== 'annulee' && c.service === serviceActuel());
+const etatTxt = c => ({ en_cours: 'en préparation', prete: 'prête', servie: c.mode === 'emporter' ? 'remise' : 'servie', annulee: 'annulée' }[c.etat] || '');
+const totalCmds = cmds => cmds.reduce((s, c) => s + c.lignes.reduce((t, l) => t + (l.prix || 0) * l.qte, 0), 0);
+
+/** Regroupe les plats de plusieurs envois : « 3× Nems au porc » au lieu de 3 lignes. */
+function recap(cmds, avecTotal = true) {
+  const m = new Map();
+  cmds.forEach(c => c.lignes.forEach(l => {
+    const k = [l.nom, l.options.join('|'), l.note].join('§');
+    const x = m.get(k) || Object.assign({}, l, { qte: 0 });
+    x.qte += l.qte; m.set(k, x);
+  }));
+  return `<ul class="lignes recap">${[...m.values()].sort((a, b) => a.rang - b.rang).map(l => `<li><span class="lib">${libelleLigne(l)}</span>${l.prix != null ? `<small class="px">${euro(l.prix * l.qte)}</small>` : ''}</li>`).join('')}</ul>
+    ${avecTotal ? `<p class="total">Total indicatif <b>${euro(totalCmds(cmds))}</b></p>` : ''}`;
+}
+
+function vueTables() {
+  const sv = serviceActuel();
+  const tables = new Map();
+  S.commandes.filter(c => c.mode !== 'emporter' && !c.liberee && c.etat !== 'annulee' && c.service === sv)
+    .forEach(c => { if (!tables.has(c.table_nom)) tables.set(c.table_nom, []); tables.get(c.table_nom).push(c); });
+  const emp = S.commandes.filter(c => c.mode === 'emporter' && (c.etat === 'en_cours' || c.etat === 'prete'));
+  const tri = [...tables.entries()].sort((a, b) => (parseInt(a[0], 10) || 999) - (parseInt(b[0], 10) || 999));
+  return `<h2>Tables installées · service du ${sv}</h2>
+    ${tri.length ? `<div class="mur-tables">${tri.map(([t, cmds]) => {
+      const enCours = cmds.some(c => c.etat === 'en_cours'), pret = cmds.some(c => c.etat === 'prete');
+      return `<button class="carte-table ${enCours ? 'prep' : pret ? 'prete' : 'servie'}" data-a="voir-table" data-t="${esc(t)}">
+        <b>${esc(nomTable(t))}</b><span>${cmds.length} envoi${cmds.length > 1 ? 's' : ''} · depuis ${cmds[cmds.length - 1].heure}</span>
+        <span>${enCours ? 'en préparation' : pret ? 'prête à servir' : 'servie'}</span><em>${euro(totalCmds(cmds))}</em></button>`;
+    }).join('')}</div>` : '<p class="vide">Aucune table installée pour le moment.</p>'}
+    ${emp.length ? `<h2>À emporter en attente</h2><div class="mur-tables">${emp.map(c => `<button class="carte-table emp" data-a="apercu" data-id="${c.id}"><b>${esc(c.table_nom)}</b>
+      <span>${c.retrait ? 'retrait ' + c.retrait.replace(':', 'h') : 'dès que prêt'}</span><span>${etatTxt(c)}</span><em>${euro(totalCmds([c]))}</em></button>`).join('')}</div>` : ''}`;
+}
+
+function vueArchives() {
+  const a = S.archives;
+  if (!a.jours) return '<p class="vide">Chargement des archives…</p>';
+  if (!a.jour) {
+    const recherche = `<div class="recherche"><input type="search" data-champ="client-archive" placeholder="Rechercher un client à emporter…" value="${esc(a.q)}" enterkeyhint="search"></div>`;
+    if (a.q.trim().length >= 2) return `<h2>Archives</h2>${recherche}${vueClients()}`;
+    if (!a.jours.length) return `<h2>Archives</h2>${recherche}<p class="vide">Pas encore de commandes archivées.</p>`;
+    return `<h2>Archives</h2>${recherche}<ul class="jours">${a.jours.map(j => `<li><button data-a="jour" data-j="${j.jour}">
+      <b>${dateLongue(j.jour)}</b><span>${j.midi ? `Midi : ${j.midi} cde${j.midi > 1 ? 's' : ''}` : ''}${j.midi && j.soir ? ' · ' : ''}${j.soir ? `Soir : ${j.soir} cde${j.soir > 1 ? 's' : ''}` : ''}</span></button></li>`).join('')}</ul>`;
+  }
+  if (!a.commandes) return '<p class="vide">Chargement…</p>';
+  const valides = a.commandes.filter(c => c.etat !== 'annulee');
+  const bloc = sv => {
+    const cmds = valides.filter(c => c.service === sv);
+    if (!cmds.length) return `<section class="service"><h3>Service du ${sv}</h3><p class="aide">Aucune commande.</p></section>`;
+    const groupes = new Map();
+    cmds.forEach(c => { const k = c.mode === 'emporter' ? 'e:' + c.id : 's:' + (c.seance || c.id); if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(c); });
+    const couverts = [...groupes.values()].reduce((s, g) => s + Math.max(0, ...g.map(c => c.couverts || 0)), 0);
+    const nbEmp = cmds.filter(c => c.mode === 'emporter').length;
+    return `<section class="service"><h3>Service du ${sv}</h3>
+      <p class="chiffres"><span><b>${groupes.size - nbEmp}</b> table${groupes.size - nbEmp > 1 ? 's' : ''}</span><span><b>${couverts}</b> couverts</span><span><b>${nbEmp}</b> à emporter</span><span><b>${euro(totalCmds(cmds))}</b> indicatif</span></p>
+      <details><summary>Plats commandés</summary>${recap(cmds, false)}</details>
+      ${[...groupes.values()].map(g => `<details class="groupe"><summary><span class="etiquette ${g[0].mode === 'emporter' ? 'emporter' : 'place'}">${g[0].mode === 'emporter' ? 'Emporter' : 'Sur place'}</span>
+        <b>${esc(g[0].mode === 'emporter' ? g[0].table_nom : nomTable(g[0].table_nom))}</b> <small>${g[0].heure}${g.length > 1 ? ` · ${g.length} envois` : ''} · ${euro(totalCmds(g))}</small></summary>
+        ${recap(g, false)}${g.filter(c => c.note).map(c => `<p class="rq">Note : ${esc(c.note)}</p>`).join('')}</details>`).join('')}
+    </section>`;
+  };
+  return `<div class="titre-etape"><button class="retour" data-a="jour" data-j="" aria-label="Retour">‹</button><h2>${dateLongue(a.jour)}</h2></div>
+    ${bloc('midi')}${bloc('soir')}
+    ${a.commandes.length - valides.length ? `<p class="aide">${a.commandes.length - valides.length} commande(s) annulée(s) non comptée(s).</p>` : ''}`;
+}
+function vueClients() {
+  const r = S.archives.clients;
+  if (!r) return '<p class="vide petit">Recherche…</p>';
+  if (!r.length) return '<p class="vide petit">Aucune commande à emporter à ce nom.</p>';
+  const parNom = new Map();
+  r.forEach(c => { const k = c.table_nom.trim().toLowerCase(); if (!parNom.has(k)) parNom.set(k, []); parNom.get(k).push(c); });
+  return [...parNom.values()].map(cmds => `<section class="service"><h3>${esc(cmds[0].table_nom)}</h3>
+    <p class="chiffres"><span><b>${cmds.length}</b> commande${cmds.length > 1 ? 's' : ''}</span><span><b>${euro(totalCmds(cmds))}</b> indicatif</span><span>dernière : ${dateLongue(cmds[0].jour)}</span></p>
+    ${cmds.map(c => `<details class="groupe"><summary><b>${dateCourte(c.jour)}</b> <small>${c.heure} · service du ${c.service} · ${euro(totalCmds([c]))}</small></summary>${recap([c], false)}${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}</details>`).join('')}
+  </section>`).join('');
+}
+const dateCourte = j => new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+function dateLongue(j) {
+  const d = new Date(j + 'T12:00:00');
+  const s = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /* ---------- écran cuisine ---------- */
 function minutes(c) { return Math.max(0, Math.floor((Date.now() / 1000 - c.cree) / 60)); }
 
@@ -309,7 +414,7 @@ function carteCommande(c) {
   return `<article class="cmd etat-${c.etat} ${emp ? 'emp' : ''} ${m >= 20 && c.etat === 'en_cours' ? 'retard' : ''}">
     <header>
       <span class="etiquette ${emp ? 'emporter' : 'place'}">${emp ? 'À emporter' : 'Sur place'}</span>
-      <h3>${esc(emp ? c.table_nom : nomTable(c.table_nom))}${c.suite ? ' <span class="suite">SUITE</span>' : ''}</h3>
+      <h3>${emp ? esc(c.table_nom) : `<button class="lien-table" data-a="voir-table" data-t="${esc(c.table_nom)}">${esc(nomTable(c.table_nom))}</button>`}${c.suite ? ' <span class="suite">SUITE</span>' : ''}</h3>
       <span class="meta">n° ${c.numero} · ${c.heure}${c.couverts ? ` · ${c.couverts} couv.` : ''}${c.serveur ? ` · ${esc(c.serveur)}` : ''}</span>
       <span class="depuis">${c.etat === 'en_cours' ? (m ? m + ' min' : 'à l\'instant') : c.etat === 'prete' ? 'prête' : c.etat === 'servie' ? (emp ? 'remise' : 'servie') : 'annulée'}</span>
     </header>
@@ -431,18 +536,50 @@ function basculerPuce(note, n) {
 }
 
 const actions = {
-  vue(el) { S.vue = el.dataset.v; S.feuille = null; LS.set('vue', S.vue); if (S.vue === 'reglages') chargerReglages(); rendre(); window.scrollTo(0, 0); },
+  vue(el) {
+    S.vue = el.dataset.v; S.feuille = null; LS.set('vue', S.vue);
+    if (S.vue === 'reglages') chargerReglages();
+    if (S.vue === 'archives') chargerJours();
+    rendre(); window.scrollTo(0, 0);
+  },
+  async 'voir-table'(el) {
+    const t = el.dataset.t;
+    S.feuille = { type: 'table', table: t, commandes: null }; rendre();
+    try { const j = await api('table', { table: t }); if (S.feuille && S.feuille.table === t) { S.feuille.commandes = j.commandes; rendre(); } }
+    catch (e) { toast(e.message, 'alerte'); }
+  },
+  'ajouter-table'(el) {
+    const b = S.brouillon, t = el.dataset.t;
+    if (b.lignes.length && (b.mode !== 'place' || b.table !== t) && !confirm('Une autre commande est en cours de saisie. La remplacer ?')) return;
+    if (b.mode !== 'place' || b.table !== t) { S.brouillon = vide(); S.brouillon.mode = 'place'; S.brouillon.table = t; sauver(); }
+    S.feuille = null; S.vue = 'nouvelle'; S.cat = null; LS.set('vue', 'nouvelle'); rendre(); window.scrollTo(0, 0);
+  },
+  async liberer(el) {
+    const t = el.dataset.t;
+    if (!confirm(`Libérer ${nomTable(t)} ? Sa commande sera archivée et la prochaine repartira de zéro.`)) return;
+    try { await api('liberer', { table: t }); toast(nomTable(t) + ' libérée', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
+    S.feuille = null; rafraichir(); rendre();
+  },
+  async jour(el) {
+    S.archives.jour = el.dataset.j; S.archives.commandes = null; rendre(); window.scrollTo(0, 0);
+    if (!S.archives.jour) { chargerJours(); return; }
+    try { const j = await api('archive', { jour: S.archives.jour }); S.archives.commandes = j.commandes; rendre(); } catch (e) { toast(e.message, 'alerte'); }
+  },
   mode(el) {
     const m = el.dataset.m;
     if (!m) { if (S.brouillon.lignes.length && !confirm('Abandonner la commande en cours ?')) return; S.brouillon = vide(); }
-    else { S.brouillon.mode = m; S.cat = null; S.recherche = ''; }
+    else { S.brouillon.mode = m; S.cat = null; S.recherche = ''; if (m === 'emporter') S.focus = '.nom-client'; }
     sauver(); rendre(); window.scrollTo(0, 0);
   },
   changer() {
     const b = S.brouillon;
-    if (b.mode === 'place') { b.table = ''; sauver(); rendre(); return; }
-    if (b.lignes.length && !confirm('Abandonner la commande en cours ?')) return;
-    S.brouillon = vide(); sauver(); rendre();
+    if (b.mode === 'place') { b.table = ''; } else { b.clientOk = false; S.focus = '.nom-client'; }
+    sauver(); rendre();
+  },
+  'client-ok'() {
+    const b = S.brouillon;
+    if (!b.client.trim()) { toast('Indiquez le nom du client.', 'alerte'); S.focus = '.nom-client'; rendre(); return; }
+    b.client = b.client.trim(); b.clientOk = true; S.cat = null; sauver(); rendre(); window.scrollTo(0, 0);
   },
   table(el) { S.brouillon.table = el.dataset.t; S.cat = null; sauver(); rendre(); },
   'table-libre'() { const t = prompt('Nom de la table :'); if (t && t.trim()) { S.brouillon.table = t.trim().slice(0, 20); sauver(); rendre(); } },
@@ -493,8 +630,9 @@ const actions = {
   vider() { if (confirm('Vider cette commande ?')) { const m = S.brouillon.mode, t = S.brouillon.table; S.brouillon = vide(); S.brouillon.mode = m; S.brouillon.table = t; sauver(); S.feuille = null; rendre(); } },
   async envoyer() {
     if (S.envoi) return;
-    S.envoi = true; rendre();
     const b = S.brouillon;
+    if (b.mode === 'emporter' && !b.client.trim()) { toast('Indiquez le nom du client.', 'alerte'); S.focus = '[data-champ="client"]'; rendre(); return; }
+    S.envoi = true; rendre();
     try {
       const j = await api('commander', { mode: b.mode, table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
         lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, note: l.note })) });
@@ -557,17 +695,43 @@ $app.addEventListener('change', e => {
   if (el.tagName === 'INPUT' && el.dataset.a && actions[el.dataset.a]) actions[el.dataset.a](el);
   if (el.dataset.champ === 'retrait') { S.brouillon.retrait = el.value; sauver(); rendre(); }
 });
+$app.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList.contains('nom-client')) { e.preventDefault(); actions['client-ok'](); }
+});
 $app.addEventListener('input', e => {
   const el = e.target, c = el.dataset.champ;
   if (!c) return;
   if (c === 'note-cmd') { S.brouillon.note = el.value; sauver(); }
   else if (c === 'client') { S.brouillon.client = el.value; sauver(); }
   else if (c === 'serveur') LS.set('serveur', el.value.trim());
+  else if (c === 'client-archive') {
+    S.archives.q = el.value; S.archives.clients = null; S.focus = '[data-champ="client-archive"]'; rendre();
+    clearTimeout(chercherClient.t); chercherClient.t = setTimeout(chercherClient, 300);
+  }
   else if (c === 'recherche') { S.recherche = el.value; S.focus = '[data-champ="recherche"]'; rendre(); }
   else if (S.feuille && ['note', 'nom', 'detail', 'prix'].includes(c)) S.feuille[c] = el.value;
 });
 
 /* ---------- données ---------- */
+async function chercherClient() {
+  const q = S.archives.q.trim();
+  if (q.length < 2) return;
+  try { const j = await api('clients', { q }); if (S.archives.q.trim() === q) { S.archives.clients = j.commandes; if (S.vue === 'archives' && !saisieEnCours()) rendre(); else majClients(); } } catch (e) { toast(e.message, 'alerte'); }
+}
+/* Met à jour les résultats sans faire perdre le curseur du champ de recherche. */
+function majClients() {
+  const champ = $app.querySelector('[data-champ="client-archive"]');
+  if (!champ) return;
+  const zone = document.createElement('div'); zone.innerHTML = vueClients();
+  let n = champ.parentElement.nextSibling;
+  while (n) { const s = n.nextSibling; n.remove(); n = s; }
+  champ.parentElement.after(...zone.childNodes);
+}
+async function chargerJours() {
+  try { const j = await api('jours'); S.archives.jours = j.jours; } catch (e) { toast(e.message, 'alerte'); }
+  if (S.vue === 'archives') rendre();
+}
+
 async function chargerReglages() {
   try { S.reglages = await api('reglages'); } catch (e) { toast(e.message, 'alerte'); }
   if (S.vue === 'reglages') rendre();
@@ -593,7 +757,7 @@ async function rafraichir() {
   }
   S.connu = { ids, etats: Object.fromEntries(j.commandes.map(c => [c.id, c.etat])) };
   const empreinte = JSON.stringify([j.commandes, j.imprimante]);
-  if (empreinte === rafraichir.derniere && S.vue !== 'cuisine') return;
+  if ((empreinte === rafraichir.derniere && S.vue !== 'cuisine') || S.vue === 'archives') { rafraichir.derniere = empreinte; return; }
   rafraichir.derniere = empreinte;
   if (!saisieEnCours() && !S.feuille) rendre();
 }
@@ -601,6 +765,7 @@ async function rafraichir() {
 (async function demarrer() {
   try { const c = await api('carte'); S.carte = c; S.tables = c.tables || 20; } catch (e) { $app.innerHTML = `<p class="vide">${esc(e.message)}</p>`; return; }
   if (S.vue === 'reglages') chargerReglages();
+  if (S.vue === 'archives') chargerJours();
   rendre();
   await rafraichir();
   ecranAllume();

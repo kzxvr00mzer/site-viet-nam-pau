@@ -28,6 +28,17 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Touchez l'écran une fois après l'ouverture (les navigateurs bloquent le son
    tant qu'on n'a pas touché la page). Bouton « Prête » puis « Servie ».
 
+3 bis. TABLES ET ARCHIVES
+   Onglet « Tables » : les tables installées pendant le service en cours, avec
+   toute leur commande (tous les envois regroupés) et le total indicatif.
+   « + Ajouter des plats » ajoute un envoi (« SUITE » en cuisine).
+   « Libérer la table » quand le client est parti : la prochaine commande à
+   cette table repart de zéro. Service du midi avant 16 h, du soir ensuite.
+   Onglet 🗂 Archives : chaque jour, séparé en service du midi / du soir
+   (tables, couverts, à emporter, total, plats commandés). Champ de recherche :
+   retrouver toutes les commandes à emporter d'un client par son nom
+   (le nom est obligatoire pour l'emporter).
+
 4. IMPRIMANTE (FACULTATIF)
    Deux familles d'imprimantes savent aller chercher les tickets sur le site
    toutes seules, sans ordinateur ni abonnement :

@@ -232,3 +232,35 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .ticket hr{border:0;border-top:2px dashed #000;margin:.45em 0}
 .accueil>.btn:not(.lien){grid-column:1/-1}
 .rouleau{background:#e9e2d6;border-radius:12px;padding:.2em .8em 1em;margin-top:.6em}
+
+/* ===== Version 3 : tables et archives ===== */
+.onglets button{padding:.9em .25em;font-size:.95rem}
+.onglets button.icone{flex:0 0 2.6em}
+.lien-table{border:0;background:none;padding:0;font:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;color:inherit}
+.mur-tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7em;margin-bottom:1.5em}
+.carte-table{display:grid;gap:.15em;text-align:left;border:2px solid var(--trait);background:var(--carte);border-radius:16px;padding:.9em}
+.carte-table b{font:800 1.4rem Georgia,serif}
+.carte-table span{font-size:.85rem;color:var(--gris)}
+.carte-table em{font-style:normal;font-weight:700;color:var(--rouge);margin-top:.2em}
+.carte-table.prep{border-color:var(--rouge)}
+.carte-table.prete{border-color:var(--vert);background:#eef8f1}
+.carte-table.emp{border-color:#2c2420}
+.recap li{padding:.45em 0}
+.recap .px{flex:none;color:var(--gris);font-weight:600}
+.envois{margin:.6em 0}
+.envoi{border-top:1px dashed var(--trait);padding:.5em 0}
+.envoi ul{list-style:none;padding-left:.6em;margin:.3em 0}
+.envoi li{padding:.15em 0}
+.jours{list-style:none;padding:0;display:grid;gap:.5em}
+.jours button{width:100%;display:grid;gap:.15em;text-align:left;border:1px solid var(--trait);background:var(--carte);border-radius:12px;padding:.8em 1em}
+.jours span{color:var(--gris);font-size:.9rem}
+.service{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:.4em 1em 1em;margin-bottom:1em}
+.chiffres{display:flex;flex-wrap:wrap;gap:.4em 1.2em;margin:.2em 0 .6em}
+.chiffres b{font-size:1.15rem}
+.service details{border-top:1px solid var(--trait)}
+.groupe summary{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.groupe summary small{color:var(--gris)}
+.rq{color:var(--rouge);font-weight:700}
+.envoi li small{display:block;padding-left:1.2em}
+.nom-client{width:100%;font:inherit;font-size:1.3rem;padding:.8em 1em;border:2px solid var(--trait);border-radius:14px;margin:.4em 0 .6em}
+.nom-client:focus{border-color:var(--rouge);outline:none}

@@ -33,6 +33,17 @@ try {
             if (!in_array($etat, ['en_cours', 'prete', 'servie', 'annulee'], true)) json_sortie(['erreur' => 'État inconnu.'], 400);
             db()->prepare('UPDATE commandes SET etat = ? WHERE id = ?')->execute([$etat, cmd_id($d)]);
             json_sortie(['ok' => true]);
+        case 'table':   // toute la commande d'une table (ajouts compris) depuis son installation
+            json_sortie(['commandes' => commandes_table(texte_court((string)($d['table'] ?? ''), 20))]);
+        case 'liberer':
+            liberer_table(texte_court((string)($d['table'] ?? ''), 20));
+            json_sortie(['ok' => true]);
+        case 'jours':
+            json_sortie(['jours' => jours_archives()]);
+        case 'archive':
+            json_sortie(['commandes' => commandes_jour((string)($d['jour'] ?? ''))]);
+        case 'clients':
+            json_sortie(['commandes' => commandes_client((string)($d['q'] ?? ''))]);
         case 'ticket':  // aperçu du ticket cuisine, tel que l'imprimante l'imprimerait
             json_sortie(['blocs' => ticket_blocs(commande(cmd_id($d)), 'commande')]);
         case 'reimprimer':
