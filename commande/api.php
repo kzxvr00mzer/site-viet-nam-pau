@@ -42,6 +42,8 @@ try {
         case 'deplacer':
             deplacer_table(texte_court((string)($d['de'] ?? ''), 20), texte_court((string)($d['vers'] ?? ''), 20));
             json_sortie(['ok' => true]);
+        case 'envoyer_suite':
+            json_sortie(['commande' => envoyer_suite(texte_court((string)($d['table'] ?? ''), 20), (string)($d['serveur'] ?? ''))]);
         case 'liberer':
             liberer_table(texte_court((string)($d['table'] ?? ''), 20));
             json_sortie(['ok' => true]);
