@@ -209,10 +209,15 @@ function lignes_valides(array $brutes, string $mode): array {
             'prix' => $plat['prix'] === null ? null : round((float)$plat['prix'] + $sup, 2),
             'rang' => $rang, 'cat' => $cat, 'boisson' => !empty($plat['boisson']),
         ];
+        // Envoi par étapes : plat « à suivre », lancé plus tard avec « Envoyer la suite » (boissons exclues).
+        if ($mode === 'place' && !empty($b['suivre']) && empty($plat['boisson'])) $lignes[count($lignes) - 1]['suivre'] = true;
     }
     usort($lignes, function ($a, $b) { return $a['rang'] <=> $b['rang']; });
     return $lignes;
 }
+
+/** Plat gardé « à suivre » : la cuisine le voit en attente mais ne le lance pas. */
+function est_a_suivre(array $l): bool { return !empty($l['suivre']); }
 
 /** Boissons et vins : enregistrés dans l'appli, jamais envoyés en cuisine. */
 function est_boisson(array $l): bool { return !empty($l['boisson']) || ($l['cat'] ?? '') === 'boissons'; }
@@ -371,8 +376,44 @@ function basculer_fait(int $id, int $i): array {
     sort($f);
     db()->prepare('UPDATE commandes SET faits = ? WHERE id = ?')->execute([json_encode($f), $id]);
     $a_faire = [];
-    foreach ($c['lignes'] as $k => $l) if (!est_boisson($l)) $a_faire[] = $k;
+    foreach ($c['lignes'] as $k => $l) if (!est_boisson($l) && !est_a_suivre($l)) $a_faire[] = $k;
     if ($c['etat'] === 'en_cours' && $a_faire && !array_diff($a_faire, $f)) changer_etat($id, 'prete');
+    return commande($id);
+}
+
+/** « Envoyer la suite » : les plats gardés de la table partent en cuisine, dans une nouvelle commande SUITE. */
+function envoyer_suite(string $table, string $serveur = ''): array {
+    $cmds = commandes_table($table);
+    $pdo = db();
+    $pdo->beginTransaction();
+    $lancees = [];
+    foreach ($cmds as $c) {
+        if ($c['etat'] === 'annulee') continue;
+        $garde = []; $carte = []; $faits = [];
+        foreach ($c['lignes'] as $k => $l) {
+            if (est_a_suivre($l)) { unset($l['suivre']); $lancees[] = $l; continue; }
+            if (in_array($k, $c['faits'], true)) $faits[] = count($garde);
+            $garde[] = $l;
+        }
+        if (count($garde) === count($c['lignes'])) continue;
+        $cuisine = 0;
+        foreach ($garde as $l) if (!est_boisson($l)) $cuisine = 1;
+        $pdo->prepare('UPDATE commandes SET lignes = ?, faits = ?, cuisine = ? WHERE id = ?')
+            ->execute([json_encode($garde, JSON_UNESCAPED_UNICODE), json_encode($faits), $cuisine, $c['id']]);
+    }
+    if (!$lancees) { $pdo->rollBack(); throw new InvalidArgumentException('Rien à envoyer : pas de plat en attente pour cette table.'); }
+    $c0 = $cmds[0];
+    $jour = date('Y-m-d');
+    $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM commandes WHERE jour = ?');
+    $st->execute([$jour]);
+    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service, cuisine, etat, seance, cle)
+                   VALUES (?, ?, ?, ?, ?, ?, "", ?, 1, "place", "", ?, 1, "en_cours", ?, "")')
+        ->execute([$jour, (int)$st->fetchColumn(), time(), $table, 0, texte_court($serveur, 20),
+                   json_encode($lancees, JSON_UNESCAPED_UNICODE), $c0['service'], $c0['seance']]);
+    $id = (int)$pdo->lastInsertId();
+    if (reglage('imprimante_active') === '1')
+        $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
+    $pdo->commit();
     return commande($id);
 }
 
@@ -444,12 +485,18 @@ function ticket_blocs(array $c, string $type): array {
     $ajoute($info, 1, false, true);
     if ($c['serveur'] !== '') $ajoute('Serveur : ' . $c['serveur'], 1, false, true);
     $trait();
-    $cat = null;
+    $attente = [];
     foreach ($c['lignes'] as $l) {
         if (est_boisson($l)) continue;  // les boissons ne vont pas en cuisine
+        if (est_a_suivre($l)) { $attente[] = $l; continue; }
         $ajoute($l['qte'] . ' x ' . $l['nom'], 2, true);
         foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
         if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
+    }
+    if ($attente) {  // pour prévoir, sans lancer : un ticket « SUITE » sortira quand le serveur l'enverra
+        $trait();
+        $ajoute(' À SUIVRE - NE PAS LANCER ', 1, true, true, true);
+        foreach ($attente as $l) $ajoute($l['qte'] . ' x ' . $l['nom'], 1, false, false, false, 1);
     }
     if ($c['note'] !== '') { $trait(); $ajoute('NOTE : ' . $c['note'], 1, true); }
     $trait();

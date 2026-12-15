@@ -300,3 +300,18 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .liste-epuises li{display:flex;justify-content:space-between;align-items:center;gap:.8em;padding:.5em 0;border-bottom:1px solid var(--trait)}
 .alerte.reseau{background:#2c2420;color:#fff;border-color:#2c2420}
 .feuille .tables .grille{margin-top:.6em}
+
+/* ---------- Lot 2 : envoi par étapes, statistiques ---------- */
+.tag-suivre{display:inline-block;background:#e8e1f5;color:#4b2a86;border-radius:6px;padding:.05em .45em;font-size:.78rem;font-weight:800;white-space:nowrap}
+.etapes{display:flex;align-items:center;gap:.6em;flex-wrap:wrap;background:#f3effa;border:1px solid #d9cdf0;border-radius:12px;padding:.6em .8em;margin:.4em 0 .6em;font-size:.9rem}
+.etapes span{flex:1;min-width:12em}
+.lignes li.suivre{background:#f8f5fd}
+.lignes .actions button.actif{background:#4b2a86;color:#fff;border-color:#4b2a86}
+.cmd li.attente{color:#6b5a8a;font-size:1rem;border-bottom-style:dashed;cursor:default}
+.btn.feu{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:800}
+.carte-table .tag-suivre{justify-self:start}
+.top{margin:.6em 0}
+.top h4{margin:.2em 0 .5em;font-size:.95rem}
+.barre-top{position:relative;padding:.25em .5em;margin:.2em 0;border-radius:6px;overflow:hidden;font-size:.92rem}
+.barre-top{isolation:isolate}
+.barre-top span{position:absolute;inset:0 auto 0 0;background:#f5e7c8;z-index:-1}
