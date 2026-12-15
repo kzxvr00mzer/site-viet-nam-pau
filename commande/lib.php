@@ -62,6 +62,10 @@ function db(): PDO {
     }
     // Version 4 : une commande uniquement de boissons ne part pas en cuisine.
     if (!in_array('cuisine', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN cuisine INTEGER DEFAULT 1');
+    // Version 5 : plats cochés un par un en cuisine, heure « prête », envoi sans réseau (clé anti-doublon).
+    if (!in_array('faits', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN faits TEXT DEFAULT "[]"');
+    if (!in_array('prete_a', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN prete_a INTEGER DEFAULT 0');
+    if (!in_array('cle', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN cle TEXT DEFAULT ""');
     if (!in_array('liberee', $cols, true)) {
         $pdo->exec('ALTER TABLE commandes ADD COLUMN liberee INTEGER DEFAULT 0');
         $pdo->exec('UPDATE commandes SET liberee = 1 WHERE etat IN ("servie", "annulee")');
@@ -220,8 +224,16 @@ function texte_court(string $s, int $max): string {
 
 function creer_commande(array $d): array {
     $mode = mode_valide($d['mode'] ?? '');
+    $cle = preg_match('/^[a-z0-9-]{8,40}$/', (string)($d['cle'] ?? '')) ? (string)$d['cle'] : '';
+    if ($cle !== '') {  // renvoi d'une commande déjà reçue (réseau coupé pendant la réponse) : pas de doublon
+        $st = db()->prepare('SELECT id FROM commandes WHERE cle = ? AND jour >= ?');
+        $st->execute([$cle, date('Y-m-d', time() - 86400)]);
+        if ($deja = (int)$st->fetchColumn()) return commande($deja);
+    }
     $lignes = lignes_valides((array)($d['lignes'] ?? []), $mode);
     if (!$lignes) throw new InvalidArgumentException('La commande est vide.');
+    $ep = epuises();
+    foreach ($lignes as $l) if (in_array($l['id'], $ep, true)) throw new InvalidArgumentException($l['nom'] . ' est épuisé : retirez-le de la commande.');
     $table = texte_court((string)($d['table'] ?? ''), 20);
     if ($mode === 'emporter' && $table === '') throw new InvalidArgumentException('Indiquez le nom du client.');
     if ($table === '') throw new InvalidArgumentException('Choisissez une table.');
@@ -247,12 +259,12 @@ function creer_commande(array $d): array {
     }
     $cuisine = 0;
     foreach ($lignes as $l) if (!est_boisson($l)) $cuisine = 1;
-    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service, cuisine, etat)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service, cuisine, etat, cle)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$jour, $numero, time(), $table, $mode === 'place' ? max(0, min(99, (int)($d['couverts'] ?? 0))) : 0,
                    texte_court((string)($d['serveur'] ?? ''), 20), texte_court((string)($d['note'] ?? ''), 200),
                    json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite, $mode, $retrait, $service,
-                   $cuisine, $cuisine ? 'en_cours' : 'servie']);
+                   $cuisine, $cuisine ? 'en_cours' : 'servie', $cle]);
     $id = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE commandes SET seance = ? WHERE id = ?')->execute([$seance ?: $id, $id]);
     if ($cuisine && reglage('imprimante_active') === '1')
@@ -270,6 +282,8 @@ function commande(int $id): ?array {
 
 function formater_commande(array $c): array {
     $c['lignes'] = json_decode($c['lignes'], true) ?: [];
+    $c['faits'] = array_values(array_map('intval', json_decode((string)($c['faits'] ?? '[]'), true) ?: []));
+    unset($c['cle']);
     $st = db()->prepare('SELECT etat, erreur, cree, envoye, fini FROM tickets WHERE commande_id = ? ORDER BY id DESC LIMIT 1');
     $st->execute([$c['id']]);
     $c['ticket'] = $st->fetch() ?: null;
@@ -277,7 +291,7 @@ function formater_commande(array $c): array {
     $c['mode'] = $c['mode'] ?? 'place';
     $c['retrait'] = (string)($c['retrait'] ?? '');
     $c['service'] = $c['service'] ?? service_de((int)$c['cree']);
-    foreach (['id', 'numero', 'cree', 'couverts', 'suite', 'liberee', 'seance', 'cuisine'] as $k) $c[$k] = (int)$c[$k];
+    foreach (['id', 'numero', 'cree', 'couverts', 'suite', 'liberee', 'seance', 'cuisine', 'prete_a'] as $k) $c[$k] = (int)$c[$k];
     return $c;
 }
 
@@ -325,6 +339,73 @@ function commandes_client(string $q): array {
     $st = db()->prepare('SELECT * FROM commandes WHERE mode = "emporter" AND etat != "annulee" AND table_nom LIKE ? ESCAPE "!" ORDER BY id DESC LIMIT 300');
     $st->execute(['%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%']);
     return array_map('formater_commande', $st->fetchAll());
+}
+
+/* ---------- Fonctions « pro » : épuisés, plats cochés, déplacement de table, populaires ---------- */
+
+/** Plats épuisés (ids de la carte), remis à zéro chaque jour. */
+function epuises(): array {
+    $e = json_decode((string)reglage('epuises', '{}'), true) ?: [];
+    return ($e['jour'] ?? '') === date('Y-m-d') ? array_values($e['ids'] ?? []) : [];
+}
+function set_epuise(array $quels, bool $oui): array {
+    $quels = array_values(array_filter(array_map(function ($x) { return texte_court((string)$x, 80); }, $quels)));
+    $ids = array_values(array_diff(epuises(), $quels));
+    if ($oui) $ids = array_values(array_unique(array_merge($ids, $quels)));
+    set_reglage('epuises', json_encode(['jour' => date('Y-m-d'), 'ids' => $ids]));
+    return $ids;
+}
+
+/** Change l'état d'une commande ; « prête » note l'heure (temps de préparation dans les archives). */
+function changer_etat(int $id, string $etat): void {
+    db()->prepare('UPDATE commandes SET etat = ?, prete_a = CASE WHEN ? = "prete" AND prete_a = 0 THEN ? ELSE prete_a END WHERE id = ?')
+        ->execute([$etat, $etat, time(), $id]);
+}
+
+/** Coche / décoche un plat en cuisine. Quand tous les plats sont faits, la commande passe « prête ». */
+function basculer_fait(int $id, int $i): array {
+    $c = commande($id);
+    if (!$c || !isset($c['lignes'][$i])) throw new InvalidArgumentException('Plat introuvable.');
+    $f = $c['faits'];
+    if (in_array($i, $f, true)) $f = array_values(array_diff($f, [$i])); else $f[] = $i;
+    sort($f);
+    db()->prepare('UPDATE commandes SET faits = ? WHERE id = ?')->execute([json_encode($f), $id]);
+    $a_faire = [];
+    foreach ($c['lignes'] as $k => $l) if (!est_boisson($l)) $a_faire[] = $k;
+    if ($c['etat'] === 'en_cours' && $a_faire && !array_diff($a_faire, $f)) changer_etat($id, 'prete');
+    return commande($id);
+}
+
+/** Déplace une table vers une autre ; si l'autre est déjà installée, les deux additions sont regroupées. */
+function deplacer_table(string $de, string $vers): void {
+    if ($de === '' || $vers === '' || $de === $vers) throw new InvalidArgumentException('Choisissez une autre table.');
+    $jour = date('Y-m-d'); $sv = service_de(time());
+    $pdo = db();
+    $pdo->beginTransaction();
+    $q = $pdo->prepare('SELECT seance FROM commandes WHERE jour = ? AND service = ? AND table_nom = ? AND mode = "place" AND liberee = 0 AND etat != "annulee" ORDER BY id LIMIT 1');
+    $q->execute([$jour, $sv, $de]); $s1 = (int)$q->fetchColumn();
+    if (!$s1) { $pdo->rollBack(); throw new InvalidArgumentException('Cette table n\'a pas de commande en cours.'); }
+    $q->execute([$jour, $sv, $vers]); $s2 = (int)$q->fetchColumn();
+    $pdo->prepare('UPDATE commandes SET table_nom = ?, seance = ? WHERE jour = ? AND service = ? AND table_nom = ? AND mode = "place" AND liberee = 0')
+        ->execute([$vers, $s2 ?: $s1, $jour, $sv, $de]);
+    $pdo->commit();
+}
+
+/** Les plats les plus commandés ces 30 derniers jours, par carte. */
+function populaires(int $n = 12): array {
+    $st = db()->prepare('SELECT mode, lignes FROM commandes WHERE jour >= ? AND etat != "annulee"');
+    $st->execute([date('Y-m-d', time() - 30 * 86400)]);
+    $compte = ['place' => [], 'emporter' => []];
+    foreach ($st->fetchAll() as $r) {
+        $m = $r['mode'] === 'emporter' ? 'emporter' : 'place';
+        foreach (json_decode($r['lignes'], true) ?: [] as $l) {
+            if (($l['id'] ?? '__perso') === '__perso') continue;
+            $compte[$m][$l['id']] = ($compte[$m][$l['id']] ?? 0) + (int)$l['qte'];
+        }
+    }
+    $out = [];
+    foreach ($compte as $m => $c) { arsort($c); $out[$m] = array_slice(array_keys($c), 0, $n); }
+    return $out;
 }
 
 function etat_imprimante(): array {

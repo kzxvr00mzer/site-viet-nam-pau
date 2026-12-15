@@ -63,6 +63,22 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Un bandeau jaune prévient si l'imprimante est hors ligne ou n'a pas imprimé.
    Les polices du ticket Star (DejaVu, licence libre) sont dans commande/polices/.
 
+4 bis. FONCTIONS DU SERVICE
+   - Plan des tables en couleurs : rouge = en préparation, vert clignotant =
+     prête à servir, doré = servie ; le chiffre en ′ = minutes depuis l'installation.
+   - ⛔ Épuisés (écran Commande ou Cuisine) : un plat épuisé est grisé partout et
+     ne peut plus être commandé. Tout redevient disponible le lendemain.
+   - Cuisine : toucher un plat le coche « fait » ; quand tout est coché, la
+     commande passe « Prête » et le serveur est prévenu. Le bandeau « À préparer »
+     additionne les plats de toutes les commandes. Carte jaune après 10 min,
+     orange après 20 min.
+   - Tables › une table › « Changer de table / regrouper » : vers une table libre
+     les clients changent de table ; vers une table occupée les additions sont réunies.
+   - ⭐ Populaires : les plats les plus commandés des 30 derniers jours.
+   - Sans réseau, la commande reste sur le téléphone et part toute seule au
+     retour du réseau (jamais en double).
+   - Archives : temps moyen en cuisine par service.
+
 5. CARTE
    Les deux cartes (sur place / à emporter) viennent de menu.json, généré par
    gen_commande_menu.py (dossier des sources) à partir de menu_data.py et
