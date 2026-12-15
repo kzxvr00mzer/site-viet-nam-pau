@@ -9,7 +9,7 @@ mb_internal_encoding('UTF-8');
 
 const COOKIE_NAME = 'vnp_commande';
 const COOKIE_DAYS = 90;
-const NB_TABLES = 20;              // nombre de boutons « Table » affichés
+const NB_TABLES = 45;              // nombre de boutons « Table » affichés
 const RENVOI_SECONDES = 90;        // ticket envoyé mais non confirmé : renvoyé après ce délai
 const IMPRIMANTE_HORS_LIGNE = 45;  // secondes sans nouvelle de l'imprimante avant l'alerte
 
