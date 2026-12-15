@@ -33,6 +33,8 @@ try {
             if (!in_array($etat, ['en_cours', 'prete', 'servie', 'annulee'], true)) json_sortie(['erreur' => 'État inconnu.'], 400);
             db()->prepare('UPDATE commandes SET etat = ? WHERE id = ?')->execute([$etat, cmd_id($d)]);
             json_sortie(['ok' => true]);
+        case 'ticket':  // aperçu du ticket cuisine, tel que l'imprimante l'imprimerait
+            json_sortie(['blocs' => ticket_blocs(commande(cmd_id($d)), 'commande')]);
         case 'reimprimer':
             db()->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "reimpression", ?)')->execute([cmd_id($d), time()]);
             json_sortie(['ok' => true]);

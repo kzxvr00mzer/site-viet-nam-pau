@@ -135,6 +135,7 @@ function vueNouvelle() {
     return `<section class="accueil">
       <button class="grand-choix place" data-a="mode" data-m="place"><span class="ico">🍽</span><b>Sur place</b><small>Choisir la table</small></button>
       <button class="grand-choix emporter" data-a="mode" data-m="emporter"><span class="ico">🥡</span><b>À emporter</b><small>Carte à emporter</small></button>
+      ${S.derniere ? `<button class="btn" data-a="apercu" data-id="${S.derniere}">🧾 Voir le ticket de la dernière commande</button>` : ''}
       ${enCours ? `<button class="btn lien" data-a="vue" data-v="cuisine">${enCours} commande${enCours > 1 ? 's' : ''} en cours en cuisine</button>` : ''}
     </section>`;
   }
@@ -274,6 +275,9 @@ function feuille() {
       <input type="text" class="note-libre" maxlength="120" data-champ="note" value="${esc(f.note)}" placeholder="Autre remarque…"></fieldset>
       <button class="btn principal large" data-a="valider-note">OK</button>
       <button class="btn lien" data-a="supprimer-ligne">Retirer ce plat</button>`;
+  } else if (f.type === 'apercu') {
+    contenu = `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande.</p>
+      ${f.blocs ? ticketHtml(f.blocs) : '<p class="vide petit">Chargement…</p>'}`;
   } else if (f.type === 'actions') {
     const c = S.commandes.find(x => x.id === f.id);
     if (!c) return '';
@@ -286,6 +290,13 @@ function feuille() {
   }
   return `<div class="voile" data-a="fermer"></div><section class="feuille" role="dialog" aria-modal="true">
     <button class="fermer" data-a="fermer" aria-label="Fermer">×</button>${contenu}</section>`;
+}
+
+/* Aperçu fidèle du ticket : mêmes lignes que celles envoyées à l'imprimante (80 mm). */
+function ticketHtml(blocs) {
+  return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' :
+    `<p class="t${b.taille}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`).join('')}
+    </div></div>`;
 }
 
 /* ---------- écran cuisine ---------- */
@@ -308,6 +319,7 @@ function carteCommande(c) {
     <footer>
       ${c.etat === 'en_cours' ? `<button class="btn principal" data-a="statut" data-id="${c.id}" data-e="prete">Prête</button>` : ''}
       ${c.etat === 'prete' ? `<button class="btn" data-a="statut" data-id="${c.id}" data-e="servie">${emp ? 'Remise' : 'Servie'}</button>` : ''}
+      <button class="btn" data-a="apercu" data-id="${c.id}">🧾 Ticket</button>
       <button class="btn" data-a="actions" data-id="${c.id}" aria-label="Plus d'actions">⋯</button>
       ${tk ? `<small class="tk tk-${c.ticket.etat}">${tk}</small>` : ''}
     </footer>
@@ -490,6 +502,7 @@ const actions = {
       S.brouillon = vide(); sauver();
       S.feuille = null; S.cat = null; S.recherche = '';
       toast(`Envoyée en cuisine : ${nomCmd(j.commande)} (n° ${j.commande.numero})`, 'ok');
+      S.derniere = j.commande.id;
       rafraichir();
     } catch (e) { toast(e.message + ' La commande est gardée, réessayez.', 'alerte'); }
     S.envoi = false; rendre(); window.scrollTo(0, 0);
@@ -502,6 +515,12 @@ const actions = {
     S.feuille = null; rendre();
     try { await api('statut', { id, etat: e }); } catch (err) { toast(err.message, 'alerte'); }
     rafraichir();
+  },
+  async apercu(el) {
+    const id = +el.dataset.id;
+    S.feuille = { type: 'apercu', id, blocs: null }; rendre();
+    try { const j = await api('ticket', { id }); if (S.feuille && S.feuille.id === id) { S.feuille.blocs = j.blocs; rendre(); } }
+    catch (e) { toast(e.message, 'alerte'); }
   },
   actions(el) { S.feuille = { type: 'actions', id: +el.dataset.id }; rendre(); },
   async reimprimer(el) { try { await api('reimprimer', { id: +el.dataset.id }); toast('Ticket renvoyé à l\'imprimante.'); } catch (e) { toast(e.message, 'alerte'); } S.feuille = null; rafraichir(); },
