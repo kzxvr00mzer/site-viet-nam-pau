@@ -19,7 +19,7 @@ function cmd_id(array $d): int {
 try {
     switch ($action) {
         case 'carte':
-            json_sortie(carte() + ['tables' => NB_TABLES, 'populaires' => populaires()]);
+            json_sortie(carte() + ['tables' => NB_TABLES]);
         case 'commander':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
             json_sortie(['commande' => creer_commande($d)]);

@@ -140,9 +140,6 @@ function carteActive() {
     const formules = c.plats.some(p => p.service);
     return Object.assign({}, c, { plats, nom: formules ? c.nom + (sv === 'midi' ? ' du midi' : ' du soir') : c.nom });
   }).filter(c => c.plats.length) };
-  const tous = new Map(); carte.categories.forEach(c => c.plats.forEach(p => tous.set(p.id, p)));
-  const pop = ((S.carte.populaires || {})[S.brouillon.mode] || []).map(id => tous.get(id)).filter(Boolean);
-  if (pop.length >= 4) carte.categories.unshift({ id: '__pop', nom: '⭐ Populaires', plats: pop });
   carteActive.memo = { mode: S.brouillon.mode, sv, carte };
   return carte;
 }
