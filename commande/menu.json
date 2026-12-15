@@ -10,6 +10,7 @@
       "id": "menu-midi",
       "nom": "Menu du midi",
       "prix": 15.5,
+      "service": "midi",
       "choix": [
        {
         "label": "Entrée",
@@ -49,8 +50,9 @@
      },
      {
       "id": "menu-plateau",
-      "nom": "Plateau tournant (2 pers.)",
+      "nom": "Menu du soir · plateau tournant (2 pers.)",
       "prix": 50,
+      "service": "soir",
       "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature"
      },
      {
@@ -1255,7 +1257,8 @@
          }
         ]
        }
-      ]
+      ],
+      "service": "midi"
      },
      {
       "id": "f-menu-du-soir",
@@ -1330,7 +1333,8 @@
          }
         ]
        }
-      ]
+      ],
+      "service": "soir"
      }
     ]
    },

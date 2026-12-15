@@ -122,7 +122,19 @@ function alerteImprimante() {
 const NOTES_RAPIDES = ['Sans piment', 'Pimenté', 'Sans oignons', 'Sans coriandre', 'Sans cacahuètes', 'Sans gluten', 'Bien cuit', 'Sauce à part'];
 const vide = () => ({ mode: '', table: '', client: '', retrait: '', couverts: 0, lignes: [], note: '' });
 const enCommande = () => S.carte && S.brouillon.mode && (S.brouillon.mode === 'emporter' || S.brouillon.table);
-const carteActive = () => S.carte[S.brouillon.mode];
+/* Carte du moment : les formules du midi jusqu'à 17 h, celles du soir ensuite. */
+function carteActive() {
+  const sv = new Date().getHours() < 17 ? 'midi' : 'soir';
+  if (carteActive.memo && carteActive.memo.mode === S.brouillon.mode && carteActive.memo.sv === sv) return carteActive.memo.carte;
+  const brute = S.carte[S.brouillon.mode];
+  const carte = { nom: brute.nom, categories: brute.categories.map(c => {
+    const plats = c.plats.filter(p => !p.service || p.service === sv);
+    const formules = c.plats.some(p => p.service);
+    return Object.assign({}, c, { plats, nom: formules ? c.nom + (sv === 'midi' ? ' du midi' : ' du soir') : c.nom });
+  }).filter(c => c.plats.length) };
+  carteActive.memo = { mode: S.brouillon.mode, sv, carte };
+  return carte;
+}
 const nomCmd = c => c.mode === 'emporter' ? 'Emporter · ' + c.table_nom : nomTable(c.table_nom);
 function plat(id) {
   for (const c of carteActive().categories) for (const p of c.plats) if (p.id === id) return p;
@@ -320,7 +332,7 @@ function ticketHtml(blocs) {
 }
 
 /* ---------- tables et archives ---------- */
-const serviceActuel = () => new Date().getHours() < 16 ? 'midi' : 'soir';
+const serviceActuel = () => new Date().getHours() < 17 ? 'midi' : 'soir';  // carte du soir à partir de 17 h
 const tableOccupee = t => S.commandes.some(c => c.mode !== 'emporter' && c.table_nom === t && !c.liberee && c.etat !== 'annulee' && c.service === serviceActuel());
 const etatTxt = c => ({ en_cours: 'en préparation', prete: 'prête', servie: c.mode === 'emporter' ? 'remise' : 'servie', annulee: 'annulée' }[c.etat] || '');
 const totalCmds = cmds => cmds.reduce((s, c) => s + c.lignes.reduce((t, l) => t + (l.prix || 0) * l.qte, 0), 0);

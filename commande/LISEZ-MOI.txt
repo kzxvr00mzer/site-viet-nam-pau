@@ -16,6 +16,8 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Touchez une tuile pour ajouter le plat (le chiffre rouge = quantité, « − » pour
    enlever). Les plats avec un choix (accompagnement, formule, boisson) ouvrent une
    fenêtre de choix. Remarques en un geste : « Sans piment », « Sans oignons »…
+   Les formules changent toutes seules : menus du midi jusqu'à 17 h, menus du
+   soir (plateau tournant, menu du soir à emporter) à partir de 17 h.
    « + Créer un plat » : pour une demande spéciale (nom, détail, prix facultatif).
    À emporter : nom du client et heure de retrait dans le panier.
    Le téléphone sonne quand la cuisine marque la commande « Prête ».
@@ -33,7 +35,7 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    toute leur commande (tous les envois regroupés) et le total indicatif.
    « + Ajouter des plats » ajoute un envoi (« SUITE » en cuisine).
    « Libérer la table » quand le client est parti : la prochaine commande à
-   cette table repart de zéro. Service du midi avant 16 h, du soir ensuite.
+   cette table repart de zéro. Service du midi avant 17 h, du soir ensuite.
    Onglet 🗂 Archives : chaque jour, séparé en service du midi / du soir
    (tables, couverts, à emporter, total, plats commandés). Champ de recherche :
    retrouver toutes les commandes à emporter d'un client par son nom
