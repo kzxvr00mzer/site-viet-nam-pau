@@ -1,0 +1,54 @@
+APPLI DE COMMANDES VERS LA CUISINE — Le Vietnam Pau
+====================================================
+
+Adresse : https://viet-nam-pau.fr/commande/
+Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le site.
+
+1. PREMIÈRE OUVERTURE
+   Ouvrez l'adresse juste après la mise en ligne : la page demande de CHOISIR le
+   mot de passe de l'équipe (8 caractères minimum). Ensuite, chaque téléphone ou
+   tablette le saisit une fois et reste connecté 90 jours.
+   Réglages ⚙ › « Déconnecter tous les appareils » si un téléphone est perdu.
+
+2. TÉLÉPHONES DES SERVEURS
+   « Nouvelle commande » › numéro de table › plats (accompagnement au choix pour
+   la terre et la mer, remarque type « sans piment ») › « Envoyer en cuisine ».
+   Le téléphone sonne quand la cuisine marque la commande « Prête ».
+   Astuce : « Ajouter à l'écran d'accueil » depuis Safari / Chrome.
+
+3. TABLETTE EN CUISINE
+   Réglages ⚙ › cocher « Tablette de la cuisine ». Elle s'ouvre sur l'écran
+   Cuisine, sonne à chaque nouvelle commande et garde l'écran allumé.
+   Touchez l'écran une fois après l'ouverture (les navigateurs bloquent le son
+   tant qu'on n'a pas touché la page). Bouton « Prête » puis « Servie ».
+
+4. IMPRIMANTE (FACULTATIF)
+   Deux familles d'imprimantes savent aller chercher les tickets sur le site
+   toutes seules, sans ordinateur ni abonnement :
+
+   a) STAR « CloudPRNT » (ex. TSP143IV Ethernet, mC-Print3) — conseillée
+   - Brancher l'imprimante au réseau du restaurant (câble Ethernet), la configurer
+     avec l'appli Star Quick Setup Utility ou via son adresse IP dans un navigateur.
+   - Rubrique Star CloudPRNT : activer, URL du serveur = celle affichée dans
+     Réglages ⚙ de l'appli (…/commande/star.php?cle=…), intervalle 3 s.
+   - Le ticket est envoyé en image : accents et gros caractères garantis.
+
+   b) EPSON « Server Direct Print » (ex. TM-m30III Wi-Fi/Ethernet)
+   - Adresse IP de l'imprimante dans un navigateur › Advanced Settings ›
+     Administrator Login (mot de passe au dos) › TM-i Settings › Services ›
+     Server Direct Print : Enable, URL et ID affichés dans Réglages ⚙, 3 s.
+     Device ID de l'imprimante : local_printer.
+
+   Dans l'appli : Réglages ⚙ › choisir Star ou Epson, cocher « Imprimer un ticket
+   pour chaque commande », puis « Imprimer un ticket de test ».
+   Un bandeau jaune prévient si l'imprimante est hors ligne ou n'a pas imprimé.
+   Les polices du ticket Star (DejaVu, licence libre) sont dans commande/polices/.
+
+5. CARTE
+   La carte vient de menu.json, généré par gen_commande_menu.py (dossier des
+   sources) à partir de menu_data.py. On peut aussi modifier menu.json à la main.
+
+6. DONNÉES
+   Les commandes sont dans une petite base SQLite rangée hors du site
+   (dossier « commande-data » à côté de www/), ou à défaut dans commande/data/
+   (bloqué depuis le web). Rien n'est envoyé ailleurs.

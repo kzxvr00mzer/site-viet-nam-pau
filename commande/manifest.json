@@ -1,0 +1,10 @@
+{
+  "name": "Commandes · Le Vietnam Pau",
+  "short_name": "Commandes",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf7f0",
+  "theme_color": "#9e1b1b",
+  "icons": [{ "src": "../images/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

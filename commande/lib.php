@@ -1,0 +1,404 @@
+<?php
+// Le Vietnam Pau — appli de commandes vers la cuisine : fonctions communes.
+// Aucune donnée secrète ici : le mot de passe (haché) et l'identifiant de
+// l'imprimante sont créés au premier lancement et rangés dans le dossier de données.
+
+declare(strict_types=1);
+date_default_timezone_set('Europe/Paris');
+mb_internal_encoding('UTF-8');
+
+const COOKIE_NAME = 'vnp_commande';
+const COOKIE_DAYS = 90;
+const NB_TABLES = 20;              // nombre de boutons « Table » affichés
+const RENVOI_SECONDES = 90;        // ticket envoyé mais non confirmé : renvoyé après ce délai
+const IMPRIMANTE_HORS_LIGNE = 45;  // secondes sans nouvelle de l'imprimante avant l'alerte
+
+/** Dossier des données : à côté de www/ (hors du site) si possible, sinon commande/data/. */
+function data_dir(): string {
+    static $dir = null;
+    if ($dir !== null) return $dir;
+    $candidats = [];
+    $root = $_SERVER['DOCUMENT_ROOT'] ?? '';
+    if ($root !== '') $candidats[] = dirname(rtrim($root, '/')) . '/commande-data';
+    $candidats[] = __DIR__ . '/data';
+    foreach ($candidats as $c) {
+        if (is_dir($c) && is_writable($c)) return $dir = $c;
+        if (!file_exists($c) && @mkdir($c, 0700, true)) return $dir = $c;
+    }
+    http_response_code(500);
+    exit('Impossible de créer le dossier de données.');
+}
+
+function db(): PDO {
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $pdo = new PDO('sqlite:' . data_dir() . '/commandes.sqlite');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $pdo->exec('PRAGMA busy_timeout = 5000');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS jetons (hash TEXT PRIMARY KEY, expire INTEGER)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS essais (ip TEXT, t INTEGER)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS commandes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, jour TEXT, numero INTEGER, cree INTEGER,
+        table_nom TEXT, couverts INTEGER, serveur TEXT, note TEXT, lignes TEXT,
+        suite INTEGER DEFAULT 0, etat TEXT DEFAULT "en_cours")');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS tickets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, commande_id INTEGER, type TEXT, cree INTEGER,
+        etat TEXT DEFAULT "attente", envoye INTEGER, fini INTEGER, erreur TEXT)');
+    return $pdo;
+}
+
+function reglage(string $cle, ?string $defaut = null): ?string {
+    $st = db()->prepare('SELECT valeur FROM reglages WHERE cle = ?');
+    $st->execute([$cle]);
+    $v = $st->fetchColumn();
+    return $v === false ? $defaut : $v;
+}
+function set_reglage(string $cle, string $valeur): void {
+    db()->prepare('INSERT INTO reglages (cle, valeur) VALUES (?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur')
+        ->execute([$cle, $valeur]);
+}
+
+function est_installe(): bool { return reglage('mot_de_passe') !== null; }
+
+function installer(string $mdp): void {
+    set_reglage('mot_de_passe', password_hash($mdp, PASSWORD_DEFAULT));
+    if (reglage('imprimante_id') === null) set_reglage('imprimante_id', bin2hex(random_bytes(12)));
+}
+
+function https(): bool {
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+}
+
+function ip(): string { return $_SERVER['REMOTE_ADDR'] ?? '?'; }
+
+function trop_d_essais(): bool {
+    db()->prepare('DELETE FROM essais WHERE t < ?')->execute([time() - 900]);
+    $st = db()->prepare('SELECT COUNT(*) FROM essais WHERE ip = ?');
+    $st->execute([ip()]);
+    return (int)$st->fetchColumn() >= 10;
+}
+
+function connecter(string $mdp): bool {
+    if (trop_d_essais()) return false;
+    $hash = reglage('mot_de_passe');
+    if (!$hash || !password_verify($mdp, $hash)) {
+        db()->prepare('INSERT INTO essais (ip, t) VALUES (?, ?)')->execute([ip(), time()]);
+        usleep(400000);
+        return false;
+    }
+    $jeton = bin2hex(random_bytes(32));
+    db()->prepare('INSERT INTO jetons (hash, expire) VALUES (?, ?)')
+        ->execute([hash('sha256', $jeton), time() + COOKIE_DAYS * 86400]);
+    poser_cookie($jeton, time() + COOKIE_DAYS * 86400);
+    return true;
+}
+
+function poser_cookie(string $valeur, int $expire): void {
+    setcookie(COOKIE_NAME, $valeur, [
+        'expires' => $expire, 'path' => chemin_appli(), 'secure' => https(),
+        'httponly' => true, 'samesite' => 'Strict',
+    ]);
+}
+
+function chemin_appli(): string {
+    $d = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/commande/x')), '/');
+    return $d . '/';
+}
+
+function est_connecte(): bool {
+    $j = $_COOKIE[COOKIE_NAME] ?? '';
+    if ($j === '' || !est_installe()) return false;
+    db()->prepare('DELETE FROM jetons WHERE expire < ?')->execute([time()]);
+    $st = db()->prepare('SELECT 1 FROM jetons WHERE hash = ?');
+    $st->execute([hash('sha256', $j)]);
+    return (bool)$st->fetchColumn();
+}
+
+function deconnecter(bool $partout = false): void {
+    if ($partout) db()->exec('DELETE FROM jetons');
+    else db()->prepare('DELETE FROM jetons WHERE hash = ?')->execute([hash('sha256', $_COOKIE[COOKIE_NAME] ?? '')]);
+    poser_cookie('', time() - 3600);
+}
+
+function en_tetes_prives(): void {
+    header('X-Robots-Tag: noindex, nofollow');
+    header('Cache-Control: no-store');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: no-referrer');
+}
+
+function carte(): array {
+    static $c = null;
+    if ($c === null) $c = json_decode((string)file_get_contents(__DIR__ . '/menu.json'), true);
+    return $c;
+}
+
+/** Index des plats : id => [plat, rang de la catégorie, id catégorie]. */
+function plats_index(): array {
+    static $idx = null;
+    if ($idx !== null) return $idx;
+    $idx = [];
+    foreach (carte()['categories'] as $rang => $cat)
+        foreach ($cat['plats'] as $p) $idx[$p['id']] = [$p, $rang, $cat['id']];
+    return $idx;
+}
+
+/** Vérifie les lignes envoyées par le téléphone et les reconstruit d'après la carte. */
+function lignes_valides(array $brutes): array {
+    $idx = plats_index();
+    $lignes = [];
+    foreach ($brutes as $b) {
+        if (!is_array($b)) continue;
+        $id = (string)($b['id'] ?? '');
+        if ($id === '__libre') {
+            $nom = texte_court((string)($b['nom'] ?? ''), 60);
+            if ($nom === '') continue;
+            $plat = ['nom' => $nom, 'prix' => null, 'choix' => []]; $rang = 98; $cat = 'libre';
+        } elseif (isset($idx[$id])) {
+            [$plat, $rang, $cat] = $idx[$id];
+        } else continue;
+        $qte = max(1, min(99, (int)($b['qte'] ?? 1)));
+        $options = []; $sup = 0.0;
+        foreach (($plat['choix'] ?? []) as $i => $ch) {
+            $k = $b['choix'][$i] ?? null;
+            if ($k === null || !isset($ch['options'][(int)$k])) continue;
+            $o = $ch['options'][(int)$k];
+            $options[] = $o['n'];
+            $sup += (float)($o['p'] ?? 0);
+        }
+        $lignes[] = [
+            'id' => $id, 'nom' => $plat['nom'], 'qte' => $qte, 'options' => $options,
+            'note' => texte_court((string)($b['note'] ?? ''), 120),
+            'prix' => $plat['prix'] === null ? null : round((float)$plat['prix'] + $sup, 2),
+            'rang' => $rang, 'cat' => $cat,
+        ];
+    }
+    usort($lignes, fn($a, $b) => $a['rang'] <=> $b['rang']);
+    return $lignes;
+}
+
+function texte_court(string $s, int $max): string {
+    $s = trim(preg_replace('/\s+/u', ' ', $s) ?? '');
+    return mb_substr($s, 0, $max);
+}
+
+function creer_commande(array $d): array {
+    $lignes = lignes_valides((array)($d['lignes'] ?? []));
+    if (!$lignes) throw new InvalidArgumentException('La commande est vide.');
+    $table = texte_court((string)($d['table'] ?? ''), 20);
+    if ($table === '') throw new InvalidArgumentException('Choisissez une table.');
+    $jour = date('Y-m-d');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM commandes WHERE jour = ?');
+    $st->execute([$jour]);
+    $numero = (int)$st->fetchColumn();
+    $st = $pdo->prepare('SELECT COUNT(*) FROM commandes WHERE jour = ? AND table_nom = ? AND etat = "en_cours"');
+    $st->execute([$jour, $table]);
+    $suite = (int)$st->fetchColumn() > 0 ? 1 : 0;
+    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$jour, $numero, time(), $table, max(0, min(99, (int)($d['couverts'] ?? 0))),
+                   texte_court((string)($d['serveur'] ?? ''), 20), texte_court((string)($d['note'] ?? ''), 200),
+                   json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite]);
+    $id = (int)$pdo->lastInsertId();
+    if (reglage('imprimante_active') === '1')
+        $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
+    $pdo->commit();
+    return commande($id);
+}
+
+function commande(int $id): ?array {
+    $st = db()->prepare('SELECT * FROM commandes WHERE id = ?');
+    $st->execute([$id]);
+    $c = $st->fetch();
+    return $c ? formater_commande($c) : null;
+}
+
+function formater_commande(array $c): array {
+    $c['lignes'] = json_decode($c['lignes'], true) ?: [];
+    $st = db()->prepare('SELECT etat, erreur, cree, envoye, fini FROM tickets WHERE commande_id = ? ORDER BY id DESC LIMIT 1');
+    $st->execute([$c['id']]);
+    $c['ticket'] = $st->fetch() ?: null;
+    $c['heure'] = date('H:i', (int)$c['cree']);
+    foreach (['id', 'numero', 'cree', 'couverts', 'suite'] as $k) $c[$k] = (int)$c[$k];
+    return $c;
+}
+
+function commandes_du_jour(): array {
+    $st = db()->prepare('SELECT * FROM commandes WHERE jour = ? ORDER BY id DESC');
+    $st->execute([date('Y-m-d')]);
+    return array_map('formater_commande', $st->fetchAll());
+}
+
+function etat_imprimante(): array {
+    $vu = (int)reglage('imprimante_vue', '0');
+    return [
+        'derniere_visite' => $vu ?: null,
+        'en_ligne' => $vu > 0 && time() - $vu < IMPRIMANTE_HORS_LIGNE,
+        'jamais_vue' => $vu === 0,
+    ];
+}
+
+/* ---------- Ticket cuisine ---------- */
+/* Le contenu du ticket est décrit une seule fois (ticket_blocs), puis rendu soit en
+   ePOS-Print XML pour les Epson, soit en image PNG pour les Star (CloudPRNT). */
+
+/** Liste de blocs : [texte, taille (1 normal, 2 haut, 3 grand), gras, centré, inversé, retrait]. */
+function ticket_blocs(array $c, string $type): array {
+    $b = [];
+    $ajoute = function (string $t, int $taille = 1, bool $gras = false, bool $centre = false, bool $inverse = false, int $retrait = 0) use (&$b) {
+        $b[] = compact('t', 'taille', 'gras', 'centre', 'inverse', 'retrait');
+    };
+    $trait = fn() => $ajoute('---');
+    if ($type === 'test') {
+        $ajoute('TEST OK', 3, true, true);
+        $ajoute('Le Vietnam Pau - appli commandes', 1, false, true);
+        $ajoute(date('d/m/Y H:i'), 1, false, true);
+        return $b;
+    }
+    if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
+    if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
+    $ajoute(preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 3, true, true);
+    $info = 'N° ' . $c['numero'] . '  -  ' . $c['heure'];
+    if ($c['couverts']) $info .= '  -  ' . $c['couverts'] . ' couv.';
+    $ajoute($info, 1, false, true);
+    if ($c['serveur'] !== '') $ajoute('Serveur : ' . $c['serveur'], 1, false, true);
+    $trait();
+    $cat = null;
+    foreach ($c['lignes'] as $l) {
+        if ($l['cat'] === 'boissons' && $cat !== 'boissons') $ajoute('BOISSONS', 1, true);
+        $cat = $l['cat'];
+        $ajoute($l['qte'] . ' x ' . $l['nom'], 2, true);
+        foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
+        if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
+    }
+    if ($c['note'] !== '') { $trait(); $ajoute('NOTE : ' . $c['note'], 1, true); }
+    $trait();
+    return $b;
+}
+
+function x(string $s): string {
+    return htmlspecialchars(texte_imprimable($s), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+}
+
+/** Garde les lettres accentuées usuelles en français, remplace le reste par de l'ASCII (Epson). */
+function texte_imprimable(string $s): string {
+    $s = strtr($s, ['œ' => 'oe', 'Œ' => 'OE', 'æ' => 'ae', '’' => "'", '‘' => "'", '“' => '"', '”' => '"',
+                    '…' => '...', '–' => '-', '—' => '-', '€' => 'EUR', 'ơ' => 'o', 'ở' => 'o', '·' => '-']);
+    if (reglage('ticket_sans_accents') === '1') {
+        $s = strtr($s, ['é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','à'=>'a','â'=>'a','ä'=>'a','î'=>'i','ï'=>'i','ô'=>'o','ö'=>'o',
+                        'ù'=>'u','û'=>'u','ü'=>'u','ç'=>'c','É'=>'E','È'=>'E','Ê'=>'E','À'=>'A','Ç'=>'C','«'=>'"','»'=>'"']);
+    }
+    return preg_replace('/[^\x{0020}-\x{00FF}\n]/u', '?', $s) ?? $s;
+}
+
+/** Epson : ePOS-Print XML (80 mm, 42 caractères par ligne en police A). */
+function ticket_xml(array $c, string $type): string {
+    $x = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en" smooth="true"/>';
+    foreach (ticket_blocs($c, $type) as $b) {
+        if ($b['t'] === '---') { $x .= '<text align="left" dw="false" dh="false" em="false" reverse="false">' . str_repeat('-', 42) . '&#10;</text>'; continue; }
+        $x .= sprintf('<text align="%s" dw="%s" dh="%s" em="%s" reverse="%s">%s&#10;</text>',
+            $b['centre'] ? 'center' : 'left', $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false',
+            $b['gras'] ? 'true' : 'false', $b['inverse'] ? 'true' : 'false',
+            x(str_repeat('    ', $b['retrait']) . $b['t']));
+    }
+    return $x . '<feed line="3"/><cut type="feed"/></epos-print>';
+}
+
+/** Star : image PNG noir et blanc de 576 points de large (72 mm à 203 dpi, TSP143IV). */
+function ticket_png(array $c, string $type, int $largeur = 576): string {
+    $police = [false => __DIR__ . '/polices/DejaVuSans.ttf', true => __DIR__ . '/polices/DejaVuSans-Bold.ttf'];
+    $tailles = [1 => 22, 2 => 30, 3 => 46];
+    $marge = 8;
+    // 1. Découpe en lignes qui tiennent dans la largeur.
+    $rangs = [];
+    foreach (ticket_blocs($c, $type) as $b) {
+        if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
+        $pt = $tailles[$b['taille']]; $f = $police[$b['gras']];
+        $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
+        $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = '';
+        $lignes = [];
+        foreach ($mots as $m) {
+            $essai = $ligne === '' ? $m : $ligne . ' ' . $m;
+            $bb = imagettfbbox($pt, 0, $f, $essai);
+            if ($ligne !== '' && $bb[2] - $bb[0] > $dispo) { $lignes[] = $ligne; $ligne = $m; } else $ligne = $essai;
+        }
+        $lignes[] = $ligne;
+        foreach ($lignes as $l) $rangs[] = $b + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round($pt * 1.55)];
+    }
+    // 2. Dessin.
+    $hauteur = array_sum(array_column($rangs, 'h')) + 40;
+    $im = imagecreate($largeur, $hauteur);
+    $blanc = imagecolorallocate($im, 255, 255, 255);
+    $noir = imagecolorallocate($im, 0, 0, 0);
+    $y = 10;
+    foreach ($rangs as $r) {
+        if (!empty($r['trait'])) {
+            for ($xx = $marge; $xx < $largeur - $marge; $xx += 12) imagefilledrectangle($im, $xx, $y + 10, $xx + 6, $y + 11, $noir);
+            $y += $r['h']; continue;
+        }
+        $bb = imagettfbbox($r['pt'], 0, $r['f'], $r['l']);
+        $w = $bb[2] - $bb[0];
+        $x = $r['centre'] ? (int)(($largeur - $w) / 2) : $marge + $r['retrait'] * 36;
+        $base = $y + (int)round($r['pt'] * 1.2);
+        $encre = $noir;
+        if ($r['inverse']) { imagefilledrectangle($im, $x - 10, $y + 2, $x + $w + 10, $y + $r['h'] - 2, $noir); $encre = $blanc; }
+        imagettftext($im, $r['pt'], 0, $x, $base, $encre, $r['f'], $r['l']);
+        $y += $r['h'];
+    }
+    ob_start();
+    imagepng($im, null, 9);
+    imagedestroy($im);
+    return (string)ob_get_clean();
+}
+
+/* ---------- File d'attente des tickets (commune aux imprimantes Epson et Star) ---------- */
+
+/** Prend jusqu'à $max tickets à imprimer et les marque « envoyé ». */
+function prendre_tickets(int $max): array {
+    $pdo = db();
+    $pdo->beginTransaction();
+    // Imprimante éteinte longtemps : on ne sort pas d'un coup les vieux tickets en cuisine.
+    $pdo->prepare('UPDATE tickets SET etat = "expire" WHERE etat IN ("attente", "envoye") AND cree < ?')->execute([time() - 1800]);
+    $st = $pdo->prepare('SELECT * FROM tickets WHERE etat = "attente" OR (etat = "envoye" AND envoye < ?) ORDER BY id LIMIT ' . (int)$max);
+    $st->execute([time() - RENVOI_SECONDES]);
+    $tickets = [];
+    foreach ($st->fetchAll() as $t) {
+        $c = $t['type'] === 'test' ? ['suite' => 0] : commande((int)$t['commande_id']);
+        if (!$c) { $pdo->prepare('UPDATE tickets SET etat = "erreur", erreur = "commande introuvable" WHERE id = ?')->execute([$t['id']]); continue; }
+        $pdo->prepare('UPDATE tickets SET etat = "envoye", envoye = ? WHERE id = ?')->execute([time(), $t['id']]);
+        $tickets[] = ['ticket' => $t, 'commande' => $c];
+    }
+    $pdo->commit();
+    return $tickets;
+}
+
+function ticket_par_id(int $id): ?array {
+    $st = db()->prepare('SELECT * FROM tickets WHERE id = ?');
+    $st->execute([$id]);
+    $t = $st->fetch();
+    if (!$t) return null;
+    $c = $t['type'] === 'test' ? ['suite' => 0] : commande((int)$t['commande_id']);
+    return $c ? ['ticket' => $t, 'commande' => $c] : null;
+}
+
+function marquer_ticket(int $id, bool $ok, ?string $erreur = null): void {
+    db()->prepare('UPDATE tickets SET etat = ?, fini = ?, erreur = ? WHERE id = ?')
+        ->execute([$ok ? 'imprime' : 'erreur', time(), $ok ? null : ($erreur ?: 'erreur'), $id]);
+}
+
+function imprimante_autorisee(string $cle): bool {
+    $attendu = reglage('imprimante_id');
+    return est_installe() && $attendu !== null && $cle !== '' && hash_equals($attendu, $cle);
+}
+
+function json_sortie($data, int $code = 200): void {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
