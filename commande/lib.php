@@ -9,7 +9,7 @@ mb_internal_encoding('UTF-8');
 
 const COOKIE_NAME = 'vnp_commande';
 const COOKIE_DAYS = 90;
-const NB_TABLES = 20;              // nombre de boutons « Table » affichés
+const NB_TABLES = 45;              // nombre de boutons « Table » affichés
 const RENVOI_SECONDES = 90;        // ticket envoyé mais non confirmé : renvoyé après ce délai
 const IMPRIMANTE_HORS_LIGNE = 45;  // secondes sans nouvelle de l'imprimante avant l'alerte
 
@@ -70,8 +70,8 @@ function db(): PDO {
     return $pdo;
 }
 
-/** Service du midi avant 16 h, service du soir ensuite. */
-function service_de(int $ts): string { return (int)date('G', $ts) < 16 ? 'midi' : 'soir'; }
+/** Service du midi avant 17 h, service du soir ensuite (comme la carte de l'appli). */
+function service_de(int $ts): string { return (int)date('G', $ts) < 17 ? 'midi' : 'soir'; }
 
 function reglage(string $cle, ?string $defaut = null): ?string {
     $st = db()->prepare('SELECT valeur FROM reglages WHERE cle = ?');
