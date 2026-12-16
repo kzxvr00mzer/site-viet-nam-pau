@@ -38,7 +38,7 @@ try {
         case 'fait':    // cuisine : un plat coché comme fait
             json_sortie(['commande' => basculer_fait(cmd_id($d), (int)($d['i'] ?? -1))]);
         case 'retirer_ligne':  // serveur : article retiré (reste visible, barré)
-            json_sortie(['commande' => retirer_ligne(cmd_id($d), (int)($d['i'] ?? -1), (string)($d['serveur'] ?? ''))]);
+            json_sortie(['commande' => retirer_ligne(cmd_id($d), (int)($d['i'] ?? -1), (string)($d['serveur'] ?? ''), !empty($d['annuler']))]);
         case 'epuise':
             json_sortie(['epuises' => set_epuise(array_slice((array)($d['ids'] ?? []), 0, 20), !empty($d['epuise']))]);
         case 'deplacer':

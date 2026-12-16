@@ -486,10 +486,19 @@ function basculer_fait(int $id, int $i): array {
 }
 
 /** Le serveur retire un article déjà envoyé : il reste affiché, barré, « retiré par … ». */
-function retirer_ligne(int $id, int $i, string $serveur = ''): array {
+function retirer_ligne(int $id, int $i, string $serveur = '', bool $annuler = false): array {
     $c = commande($id);
     if (!$c || !isset($c['lignes'][$i])) throw new InvalidArgumentException('Article introuvable.');
     $lignes = $c['lignes'];
+    if ($annuler) {   // « Remettre » : l'article retiré par erreur revient
+        if (empty($lignes[$i]['retire'])) return $c;
+        unset($lignes[$i]['retire'], $lignes[$i]['retire_par'], $lignes[$i]['retire_a']);
+        $cuisine = 0;
+        foreach ($lignes as $l) if (!est_boisson($l)) $cuisine = 1;
+        db()->prepare('UPDATE commandes SET lignes = ?, cuisine = ? WHERE id = ?')
+            ->execute([json_encode($lignes, JSON_UNESCAPED_UNICODE), max($cuisine, (int)$c['cuisine']), $id]);
+        return commande($id);
+    }
     if (!empty($lignes[$i]['retire'])) return $c;
     $lignes[$i]['retire'] = 1;
     $lignes[$i]['retire_par'] = texte_court($serveur, 20);
