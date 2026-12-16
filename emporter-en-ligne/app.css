@@ -178,3 +178,5 @@ body.blanc #app { max-width: none; padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .recap b, .lignes .prix { white-space: nowrap; }
 .co-lignes li > span:last-child { white-space: nowrap; }
+.creneau:disabled { opacity: .35; text-decoration: line-through; }
+.info { background: #fbe7c2; color: #7a4b05; border-radius: 12px; padding: .6rem .9rem; font-size: .88rem; margin: .8rem 0 0; }
