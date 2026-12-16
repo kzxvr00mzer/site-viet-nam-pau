@@ -234,7 +234,7 @@ function lignes_valides(array $brutes, string $mode): array {
 function parts_menu(array $plat): array {
     $parts = [];
     foreach (($plat['choix'] ?? []) as $i => $ch) {
-        if ($parts && in_array($ch['label'], ['Accompagnement', 'Garniture'], true)) $parts[count($parts) - 1][] = $i;
+        if ($parts && empty($ch['seul']) && in_array($ch['label'], ['Accompagnement', 'Garniture'], true)) $parts[count($parts) - 1][] = $i;
         else $parts[] = [$i];
     }
     return $parts;
@@ -265,7 +265,7 @@ function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, strin
         'note' => texte_court((string)($b['note'] ?? ''), 120),
         'prix' => $k === 0 && $plat['prix'] !== null ? round((float)$plat['prix'] + $sup, 2) : 0.0,
         'rang' => $rang, 'cat' => $cat, 'boisson' => $label === 'Boisson', 'hors_cuisine' => !empty($o0['hc']) || $plus_tard, 'a_demander' => $plus_tard,
-        'menu' => $plat['nom'], 'part' => $k, 'groupe' => texte_court((string)($b['groupe'] ?? ''), 24),
+        'menu' => $plat['court'] ?? $plat['nom'], 'part' => $k, 'groupe' => texte_court((string)($b['groupe'] ?? ''), 24),
         'suivre' => !empty($b['suivre']) && $label !== 'Boisson' && empty($o0['hc']) && !$plus_tard,
     ];
 }

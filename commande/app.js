@@ -273,7 +273,7 @@ function horsLigne(l) { return l.menu ? !!l.hc : horsCuisinePlat(plat(l.id)); }
 /** Sur place, un menu est éclaté en une ligne par plat (même « groupe »), pour pouvoir envoyer chaque plat à son moment. */
 function partsMenu(p) {
   const parts = [];
-  p.choix.forEach((ch, i) => { if (parts.length && ['Accompagnement', 'Garniture'].includes(ch.label)) parts[parts.length - 1].push(i); else parts.push([i]); });
+  p.choix.forEach((ch, i) => { if (parts.length && !ch.seul && ['Accompagnement', 'Garniture'].includes(ch.label)) parts[parts.length - 1].push(i); else parts.push([i]); });
   return parts;
 }
 /** Menus du midi pris avec « Choix plus tard » : desserts encore à demander pour une table. */
@@ -998,7 +998,11 @@ const actions = {
     const p = plat(el.dataset.id);
     if (!p) return;
     if (estEpuise(p.id)) { toast(p.nom + ' est épuisé aujourd\'hui.', 'alerte'); return; }
-    if (p.choix) { S.feuille = { type: 'choix', id: p.id, choix: p.choix.map(ch => ch.options.length === 1 ? 0 : -1), libres: [], note: '', qte: 1 }; rendre(); return; }
+    if (p.choix) {
+      S.feuille = { type: 'choix', id: p.id, choix: p.choix.map(ch => ch.options.length === 1 ? 0 : -1), libres: [], note: '', qte: 1 };
+      if (p.choix.every(ch => ch.options.length === 1)) { actions['valider-choix'](); if (navigator.vibrate) navigator.vibrate(15); return; }  // rien à choisir (plateau)
+      rendre(); return;
+    }
     ajouterLigne({ id: p.id, nom: p.nom, qte: 1, choix: [], options: [], note: '', prix: p.prix });
     if (navigator.vibrate) navigator.vibrate(15);
     rendre();
@@ -1029,7 +1033,7 @@ const actions = {
         // Le dessert d'un menu attend toujours sous la barre « À envoyer après » (déplaçable).
         const dessertApres = p.choix[idx[0]].label === 'Dessert' && !o.hc && !o.plus_tard;
         ajouterLigne({ ...(dessertApres ? { suivre: true } : {}), id: p.id, nom: noms[idx[0]], qte: f.qte, choix: f.choix.slice(), libres, options: idx.slice(1).map(i => noms[i]),
-        note: k === 0 ? f.note.trim() : '', prix: k === 0 ? prixAvecChoix(p, f.choix) : 0, menu: p.nom, part: k, groupe, etape: p.choix[idx[0]].label,
+        note: k === 0 ? f.note.trim() : '', prix: k === 0 ? prixAvecChoix(p, f.choix) : 0, menu: p.court || p.nom, part: k, groupe, etape: p.choix[idx[0]].label,
         hc: !!p.choix[idx[0]].options[f.choix[idx[0]]].hc || !!p.choix[idx[0]].options[f.choix[idx[0]]].plus_tard,
         ...(p.choix[idx[0]].options[f.choix[idx[0]]].plus_tard ? { nom: 'Dessert à demander', a_demander: true } : {}) }); });
     } else ajouterLigne({ id: p.id, nom: p.nom, qte: f.qte, choix: f.choix.slice(), libres, options: noms, note: f.note.trim(), prix: prixAvecChoix(p, f.choix) });
