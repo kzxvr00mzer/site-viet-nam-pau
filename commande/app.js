@@ -252,7 +252,7 @@ function panierLateral() {
 }
 
 /* Envoi par étapes : catégories servies après les entrées (proposées « à suivre »). */
-const CATS_SUITE = ['mer', 'terre', 'accompagnements', 'glaces', 'desserts'];
+const CATS_SUITE = ['mer', 'terre', 'accompagnements', 'desserts'];
 function catDe(id) {
   for (const c of S.carte.place.categories) if (c.plats.some(p => p.id === id)) return c.id;
   return '';
@@ -274,7 +274,7 @@ function contenuPanier(dansFeuille) {
     ${b.mode === 'place' ? etapes() : ''}
     <ul class="lignes">${b.lignes.map((l, i) => `<li class="${l.suivre ? 'suivre' : ''}">
       <button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>
-      <span class="actions">${b.mode === 'place' && !(plat(l.id) || {}).boisson ? `<button data-a="lsuivre" data-i="${i}" class="${l.suivre ? 'actif' : ''}" aria-label="${l.suivre ? 'Envoyer tout de suite' : 'Garder à suivre'}" title="À suivre">⏸</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
+      <span class="actions">${b.mode === 'place' && !horsCuisinePlat(plat(l.id)) ? `<button data-a="lsuivre" data-i="${i}" class="${l.suivre ? 'actif' : ''}" aria-label="${l.suivre ? 'Envoyer tout de suite' : 'Garder à suivre'}" title="À suivre">⏸</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
     </li>`).join('')}</ul>
     ${b.mode === 'emporter' ? `
       <label class="champ">Nom du client (obligatoire)<input type="text" maxlength="20" data-champ="client" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off"></label>
@@ -286,7 +286,7 @@ function contenuPanier(dansFeuille) {
       </div></div>` : ''}
     <label class="champ">Note pour la cuisine<input type="text" maxlength="200" data-champ="note-cmd" value="${esc(b.note)}" placeholder="allergie, enfant, servir les entrées d'abord…"></label>
     <p class="total">Total indicatif <b>${euro(total())}</b></p>
-    <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(l => { const p = plat(l.id); return p && p.boisson; }) ? 'Enregistrer (boissons, pas en cuisine)' : 'Envoyer en cuisine'}</button>
+    <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(l => { const p = plat(l.id); return horsCuisinePlat(p); }) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
     <button class="btn lien" data-a="vider">Vider la commande</button>`;
 }
 
@@ -294,7 +294,7 @@ function contenuPanier(dansFeuille) {
 function etapes() {
   const b = S.brouillon;
   const nb = b.lignes.filter(l => l.suivre).length;
-  const possible = b.lignes.some(l => CATS_SUITE.includes(catDe(l.id))) && b.lignes.some(l => { const c = catDe(l.id); return c && !CATS_SUITE.includes(c) && c !== 'boissons'; });
+  const possible = b.lignes.some(l => CATS_SUITE.includes(catDe(l.id))) && b.lignes.some(l => { const c = catDe(l.id); return c && !CATS_SUITE.includes(c) && c !== 'boissons' && !horsCuisinePlat(plat(l.id)); });
   if (!nb && !possible) return '';
   return `<div class="etapes">${nb
     ? `<span>⏸ <b>${nb}</b> plat${nb > 1 ? 's' : ''} à suivre : ${nb > 1 ? 'ils partiront' : 'il partira'} en cuisine avec « Envoyer la suite » (onglet Tables).</span><button class="btn petit" data-a="etapes" data-v="0">Tout envoyer</button>`
@@ -341,7 +341,7 @@ function feuille() {
       <button class="btn lien" data-a="supprimer-ligne">Retirer ce plat</button>`;
   } else if (f.type === 'apercu') {
     const cmdA = S.commandes.find(x => x.id === f.id);
-    contenu = cmdA && cmdA.cuisine === 0 ? `<h3>Ticket cuisine</h3><p class="aide">Boissons uniquement : rien n'est envoyé en cuisine ni imprimé.</p>` : `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande (sans les boissons).</p>
+    contenu = cmdA && cmdA.cuisine === 0 ? `<h3>Ticket cuisine</h3><p class="aide">Rien pour la cuisine (boissons, glaces) : rien n'est envoyé ni imprimé.</p>` : `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande (sans les boissons ni les glaces).</p>
       ${f.blocs ? ticketHtml(f.blocs) : '<p class="vide petit">Chargement…</p>'}`;
   } else if (f.type === 'table') {
     const cmds = (f.commandes || []).filter(c => c.etat !== 'annulee');
@@ -556,8 +556,11 @@ function majRoue() {
 /* ---------- écran cuisine ---------- */
 /* Boissons, cocktails, vins, café, thé : la cuisine ne les prépare pas, ils restent sur l'appli (table, archives). */
 const estBoisson = l => !!l.boisson || l.cat === 'boissons';
+/** Ne part pas en cuisine : boissons, glaces, nougat (servis en salle). */
+const horsCuisine = l => estBoisson(l) || !!l.hors_cuisine;
+const horsCuisinePlat = p => !!p && (!!p.boisson || !!p.hors_cuisine);
 const pourCuisine = c => c.cuisine !== 0;
-const lignesCuisine = c => c.lignes.filter(l => !estBoisson(l) && !l.suivre);
+const lignesCuisine = c => c.lignes.filter(l => !horsCuisine(l) && !l.suivre);
 
 function minutes(c) { return Math.max(0, Math.floor((Date.now() / 1000 - c.cree) / 60)); }
 
@@ -573,7 +576,7 @@ function carteCommande(c) {
       <span class="depuis">${c.etat === 'en_cours' ? (m ? m + ' min' : 'à l\'instant') : c.etat === 'prete' ? 'prête' : c.etat === 'servie' ? (emp ? 'remise' : 'servie') : 'annulée'}</span>
     </header>
     ${emp && c.retrait ? `<p class="retrait">Retrait à ${c.retrait.replace(':', 'h')}</p>` : ''}
-    <ul>${c.lignes.map((l, i) => estBoisson(l) ? '' : l.suivre ? `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}</li>` : `<li class="${l.id === '__perso' ? 'perso' : ''} ${(c.faits || []).includes(i) ? 'fait' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}"><b>${l.qte}×</b> ${esc(l.nom)}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
+    <ul>${c.lignes.map((l, i) => horsCuisine(l) ? '' : l.suivre ? `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}</li>` : `<li class="${l.id === '__perso' ? 'perso' : ''} ${(c.faits || []).includes(i) ? 'fait' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}"><b>${l.qte}×</b> ${esc(l.nom)}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
     ${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}
     <footer>
       ${c.etat === 'en_cours' ? `<button class="btn principal" data-a="statut" data-id="${c.id}" data-e="prete">Prête</button>` : ''}
@@ -611,7 +614,7 @@ function vueCuisine() {
 function aPreparer(cmds) {
   const m = new Map();
   cmds.filter(c => c.etat === 'en_cours').forEach(c => c.lignes.forEach((l, i) => {
-    if (estBoisson(l) || l.suivre || (c.faits || []).includes(i)) return;
+    if (horsCuisine(l) || l.suivre || (c.faits || []).includes(i)) return;
     m.set(l.nom, (m.get(l.nom) || 0) + l.qte);
   }));
   if (m.size < 2) return '';

@@ -208,9 +208,10 @@ function lignes_valides(array $brutes, string $mode): array {
             'note' => texte_court((string)($b['note'] ?? ''), 120),
             'prix' => $plat['prix'] === null ? null : round((float)$plat['prix'] + $sup, 2),
             'rang' => $rang, 'cat' => $cat, 'boisson' => !empty($plat['boisson']),
+            'hors_cuisine' => !empty($plat['hors_cuisine']),
         ];
         // Envoi par étapes : plat « à suivre », lancé plus tard avec « Envoyer la suite » (boissons exclues).
-        if ($mode === 'place' && !empty($b['suivre']) && empty($plat['boisson'])) $lignes[count($lignes) - 1]['suivre'] = true;
+        if ($mode === 'place' && !empty($b['suivre']) && empty($plat['boisson']) && empty($plat['hors_cuisine'])) $lignes[count($lignes) - 1]['suivre'] = true;
     }
     usort($lignes, function ($a, $b) { return $a['rang'] <=> $b['rang']; });
     return $lignes;
@@ -220,7 +221,8 @@ function lignes_valides(array $brutes, string $mode): array {
 function est_a_suivre(array $l): bool { return !empty($l['suivre']); }
 
 /** Boissons et vins : enregistrés dans l'appli, jamais envoyés en cuisine. */
-function est_boisson(array $l): bool { return !empty($l['boisson']) || ($l['cat'] ?? '') === 'boissons'; }
+// Boissons et plats servis en salle (glaces, nougat) : jamais envoyés en cuisine.
+function est_boisson(array $l): bool { return !empty($l['boisson']) || !empty($l['hors_cuisine']) || ($l['cat'] ?? '') === 'boissons'; }
 
 function texte_court(string $s, int $max): string {
     $s = trim(preg_replace('/\s+/u', ' ', $s) ?? '');
