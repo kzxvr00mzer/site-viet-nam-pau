@@ -553,3 +553,18 @@ a.perk:hover { background: rgba(226, 181, 82, .24); }
 .item-group { grid-column: 1 / -1; list-style: none; padding: 1.6rem 0 .2rem; }
 .item-group:first-child { padding-top: 0; }
 .item-group h4 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: var(--step-0, 1rem); letter-spacing: .12em; text-transform: uppercase; color: var(--c-accent, var(--lacquer)); }
+
+/* Menu du midi sur place : options du dessert en liste (comme la carte papier) */
+.formule .choix-liste { list-style: none; margin: .25rem 0 0; padding: 0; color: var(--c-soft); font-size: var(--step--1); line-height: 1.55; }
+.formule .choix-liste li { counter-increment: none; display: block; position: relative; padding-left: 1em; }
+.formule .choix-liste li::before { content: ""; position: absolute; left: .1em; top: .62em; width: .38em; height: .38em; border-radius: 50%; background: var(--gold); }
+
+/* Menu enfant : étapes claires comme le menu du midi */
+.enfant-etapes { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: .9rem 1.2rem; counter-reset: etape; }
+.enfant-etapes > li { counter-increment: etape; display: grid; grid-template-columns: 1.9rem 1fr; column-gap: .5rem; align-content: start; }
+.enfant-etapes > li::before { content: counter(etape); grid-row: span 2; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--gold); font-weight: 600; font-size: .8rem; }
+.enfant-etapes h4 { margin: 0; font-family: var(--f-body); font-size: var(--step--1); font-weight: 700; }
+.enfant .choix-liste { list-style: none; margin: .2rem 0 0; padding: 0; font-size: var(--step--1); line-height: 1.5; }
+.enfant .choix-liste li { position: relative; padding-left: 1em; }
+.enfant .choix-liste li::before { content: ""; position: absolute; left: .1em; top: .6em; width: .36em; height: .36em; border-radius: 50%; background: var(--ink); }
+@media (min-width: 700px) { .enfant-etapes { grid-template-columns: repeat(2, 1fr); } }
