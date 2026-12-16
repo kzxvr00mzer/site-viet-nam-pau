@@ -610,7 +610,7 @@ function vueRoue() {
   return `<h2>Gains de la roue</h2>
     ${d.pin ? '' : `<p class="alerte">Choisissez le code PIN du personnel (Réglages ⚙) pour valider aussi les gains sur le téléphone du client.</p>`}
     <p class="chiffres"><span><b>${st.aujourdhui}</b> aujourd'hui</span><span><b>${st.total}</b> au total</span><span><b>${st.utilises}</b> remis</span></p>
-    <details><summary>La roue : ${d.lots.length} lots</summary><ul class="lots-roue">${d.lots.map(l => `<li><b>${String(l.pct).replace('.', ',')} %</b> ${esc(l.nom)}</li>`).join('')}</ul>
+    <details class="roue-voir"${r.voir ? ' open' : ''}><summary>La roue : ${d.lots.length} lots</summary>${apercuRoue()}<ul class="lots-roue">${d.lots.map(l => `<li><b>${String(l.pct).replace('.', ',')} %</b> ${esc(l.nom)}</li>`).join('')}</ul>
       <button class="btn" data-a="roue-modifier">✏️ Modifier les lots et les pourcentages</button></details>
     ${st.total ? `<details><summary>Lots tirés</summary><ul class="lots-roue">${Object.entries(st.parlot).map(([n, k]) => `<li><b>${k}</b> ${esc(n)}</li>`).join('')}</ul></details>` : ''}
     ${recherche}
@@ -623,6 +623,7 @@ function vueRoueLots() {
   const e = S.roue.edit, d = S.roue.data, t = totalRoue();
   const champ = (i, k, label, max, extra = '') => `<label class="champ">${label}<input data-champ="lot" data-i="${i}" data-k="${k}" maxlength="${max}" value="${esc(e[i][k])}" ${extra}></label>`;
   return `<div class="titre-etape"><button class="retour" data-a="roue-annuler" aria-label="Retour">‹</button><h2>Lots de la roue</h2></div>
+    ${apercuRoue()}
     <p class="aide">Chaque lot occupe une part égale de la roue ; c'est le pourcentage qui décide de sa chance de tomber. Le total doit faire 100 %. Les tickets déjà gagnés ne changent pas.</p>
     ${e.map((l, i) => `<section class="lot-edit">
       <div class="lot-tete"><b>Lot ${i + 1}</b>
@@ -637,6 +638,22 @@ function vueRoueLots() {
     <button class="btn large principal" data-a="roue-enregistrer">Enregistrer la roue</button>
     <button class="btn lien" data-a="roue-annuler">Annuler</button>`;
 }
+/* Aperçu : la vraie page /jeu, en mode « roue seule », dans un cadre ; on lui envoie les lots affichés. */
+const apercuRoue = () => `<div class="apercu-roue"><iframe src="/jeu/?apercu=1" title="Aperçu de la roue" loading="lazy"></iframe>
+  <p class="aide">Aperçu de la roue telle que les clients la verront${S.roue.edit ? ' (mis à jour pendant la saisie, avant d\'enregistrer)' : ''}. Touchez-la pour un tour d'essai.</p></div>`;
+function lotsApercu() {
+  const lots = (S.roue.edit || (S.roue.data && S.roue.data.lots) || []).map(l => ({ nom: l.nom, detail: l.detail,
+    roue1: l.roue1 || String(l.nom || '').slice(0, 16), roue2: l.roue2 || '', pct: parseFloat(String(l.pct).replace(',', '.')) || 0 }));
+  const pcts = lots.map(l => l.pct), min = Math.min(...pcts);
+  const rare = lots.length >= 3 && pcts.filter(p => p === min).length === 1;  // même règle que le serveur : le plus rare en or
+  return lots.map(l => Object.assign(l, { rare: rare && l.pct === min }));
+}
+function envoyerApercu() {
+  const f = $app.querySelector('.apercu-roue iframe');
+  if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'vnp-roue-lots', lots: lotsApercu() }, location.origin);
+}
+$app.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('roue-voir')) S.roue.voir = e.target.open; }, true);
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.type === 'vnp-apercu-pret') envoyerApercu(); });
 function majTotalRoue() {
   const el = $app.querySelector('#total-roue'); if (!el) return;
   const t = totalRoue(), ok = Math.abs(t - 100) < 0.05;
@@ -645,7 +662,14 @@ function majTotalRoue() {
 }
 async function chargerRoue() {
   const q = S.roue.q.trim();
-  try { const j = await api('roue', { q }); if (S.roue.q.trim() === q) { S.roue.data = j; if (S.vue === 'roue' && !saisieEnCours()) rendre(); else majRoue(); } } catch (e) { toast(e.message, 'alerte'); }
+  try {
+    const j = await api('roue', { q });
+    if (S.roue.q.trim() !== q) return;
+    const pareil = JSON.stringify(j) === JSON.stringify(S.roue.data);  // rien de neuf : on ne redessine pas (l'aperçu ne clignote pas)
+    S.roue.data = j;
+    if (pareil || S.roue.edit) return;
+    if (S.vue === 'roue' && !saisieEnCours()) rendre(); else majRoue();
+  } catch (e) { toast(e.message, 'alerte'); }
 }
 /* Met à jour la liste sans faire perdre le curseur du champ de recherche. */
 function majRoue() {
@@ -1081,7 +1105,7 @@ $app.addEventListener('input', e => {
     S.archives.q = el.value; S.archives.clients = null; S.focus = '[data-champ="client-archive"]'; rendre();
     clearTimeout(chercherClient.t); chercherClient.t = setTimeout(chercherClient, 300);
   }
-  else if (c === 'lot' && S.roue.edit) { S.roue.edit[+el.dataset.i][el.dataset.k] = el.value; if (el.dataset.k === 'pct') majTotalRoue(); }
+  else if (c === 'lot' && S.roue.edit) { S.roue.edit[+el.dataset.i][el.dataset.k] = el.value; if (el.dataset.k === 'pct') majTotalRoue(); clearTimeout(envoyerApercu.t); envoyerApercu.t = setTimeout(envoyerApercu, 250); }
   else if (c === 'q-roue') { S.roue.q = el.value; clearTimeout(chargerRoue.t); chargerRoue.t = setTimeout(chargerRoue, 300); }
   else if (c === 'recherche') { S.recherche = el.value; S.focus = '[data-champ="recherche"]'; rendre(); }
   else if (c === 'q-epuise') { S.feuille.q = el.value; S.focus = '[data-champ="q-epuise"]'; rendre(); }
