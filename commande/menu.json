@@ -16,10 +16,22 @@
         "label": "Entrée",
         "options": [
          {
-          "n": "Nems au porc"
+          "n": "Nems au porc (4 pcs)"
          },
          {
-          "n": "Raviolis crevettes frits"
+          "n": "Raviolis aux crevettes frits (4 pcs)"
+         },
+         {
+          "n": "Autre entrée",
+          "libre": true
+         }
+        ]
+       },
+       {
+        "label": "Plat",
+        "options": [
+         {
+          "n": "Nouilles de porc aux légumes"
          }
         ]
        },
@@ -36,7 +48,7 @@
           "n": "Profiteroles"
          },
          {
-          "n": "Bananes coco"
+          "n": "Bananes au lait de coco"
          },
          {
           "n": "Café"
@@ -1570,6 +1582,10 @@
          },
          {
           "n": "Nems aux légumes (4 pcs)"
+         },
+         {
+          "n": "Autre entrée",
+          "libre": true
          }
         ]
        },
@@ -1643,6 +1659,10 @@
          },
          {
           "n": "Raviolis au porc (4 pcs)"
+         },
+         {
+          "n": "Autre entrée",
+          "libre": true
          }
         ]
        },
