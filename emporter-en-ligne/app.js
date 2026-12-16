@@ -1,0 +1,346 @@
+/* Le Vietnam Pau — commande à emporter en ligne (PROTOTYPE caché, paiement FICTIF façon Stripe). */
+'use strict';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const euro = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('vnpweb_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('vnpweb_' + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+const S = {
+  carte: null, epuises: [], jours: [], test: null,
+  panier: LS.get('panier', []),
+  etape: 'carte', cat: null,
+  jour: '', retrait: '', nom: LS.get('nom', ''), tel: LS.get('tel', ''),
+  feuille: null,       // plat en cours de choix : { plat, choix: [], qte }
+  panierOuvert: false,
+  carteBancaire: { email: '', numero: '', expiration: '', cvc: '', titulaire: '' },
+  paiement: { enCours: false, erreur: '', champ: '' },
+  commande: null, suiviTimer: null,
+  erreur: '', champ: '',
+};
+
+async function api(a, corps, params = '') {
+  const r = await fetch('api.php?a=' + a + params, {
+    method: corps ? 'POST' : 'GET', credentials: 'same-origin',
+    headers: { 'X-Requested-With': 'vnp-web', 'Content-Type': 'application/json' },
+    body: corps ? JSON.stringify(corps) : undefined,
+  });
+  const d = await r.json().catch(() => ({ erreur: 'Réponse illisible du serveur.' }));
+  if (d.deconnecte) { location.reload(); throw new Error('déconnecté'); }
+  return Object.assign(d, { _ok: r.ok });
+}
+
+/* ---------- carte ---------- */
+function plat(id) {
+  for (const c of S.carte.categories) for (const p of c.plats) if (p.id === id) return p;
+  return null;
+}
+const options = ch => ch.options.map((o, k) => Object.assign({ k }, o)).filter(o => !o.cache);
+function prixLigne(l) {
+  const p = plat(l.id); if (!p) return 0;
+  let s = p.prix;
+  (p.choix || []).forEach((ch, i) => { const o = ch.options[l.choix[i]]; if (o && o.p) s += o.p; });
+  return s;
+}
+function texteChoix(l) {
+  const p = plat(l.id); if (!p) return [];
+  return (p.choix || []).map((ch, i) => ch.options[l.choix[i]]?.n).filter(Boolean);
+}
+const nbArticles = () => S.panier.reduce((s, l) => s + l.qte, 0);
+const total = () => S.panier.reduce((s, l) => s + prixLigne(l) * l.qte, 0);
+const sauver = () => { LS.set('panier', S.panier); };
+
+function ajouter(id, choix, qte) {
+  const cle = id + '|' + choix.join(',');
+  const deja = S.panier.find(l => l.cle === cle);
+  if (deja) deja.qte = Math.min(99, deja.qte + qte); else S.panier.push({ cle, id, choix, qte });
+  sauver();
+  toast(qte + ' × ' + plat(id).nom + ' ajouté');
+}
+
+let toastT;
+function toast(t) {
+  let el = $('#toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = t; el.classList.add('vu');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('vu'), 1800);
+}
+
+/* ---------- créneaux ---------- */
+function creneauChoisi() {
+  if (S.jour === 'test') return S.test && S.retrait === S.test.h ? Object.assign({}, S.test, { test: true }) : null;
+  const j = S.jours.find(x => x.jour === S.jour);
+  const c = j && j.creneaux.find(x => x.h === S.retrait);
+  return c ? Object.assign({ jour: j.jour, libelle: j.libelle }, c) : null;
+}
+const hFr = h => h.replace(':', 'h');
+function conflitsFormules(cr) {
+  if (!cr || cr.test) return [];
+  return S.panier.map(l => plat(l.id)).filter(p => p && p.service && p.service !== cr.service);
+}
+
+/* ---------- rendu ---------- */
+const bandeau = () => `<div class="bandeau-test">🧪 Prototype privé · paiement fictif, aucune somme débitée</div>`;
+const entete = (retour) => `<header class="entete">
+  ${retour ? `<button class="retour" data-a="${retour}" aria-label="Retour">‹</button>` : `<img src="/images/favicon.svg" alt="" width="40" height="40">`}
+  <div><p class="sur-titre">Le Vietnam Pau</p><h1>${S.etape === 'retrait' ? 'Retrait & coordonnées' : 'Commander à emporter'}</h1></div>
+</header>`;
+
+function vueCarte() {
+  const cats = S.carte.categories;
+  const cat = S.cat || cats[0].id;
+  return `${bandeau()}${entete()}
+  <p class="intro">Commandez, payez en ligne, passez récupérer votre commande à l’heure choisie au <b>168 avenue Jean-Mermoz, Pau</b>.</p>
+  <nav class="cats" aria-label="Catégories">${cats.map(c => `<button class="cat ${c.id === cat ? 'on' : ''}" data-a="cat" data-c="${c.id}">${esc(c.nom)}</button>`).join('')}</nav>
+  <main class="plats">${cats.map(c => `<section id="cat-${c.id}" class="bloc-cat"><h2>${esc(c.nom)}</h2>
+    ${c.plats.map(p => {
+      const ep = S.epuises.includes(p.id);
+      const dans = S.panier.filter(l => l.id === p.id).reduce((s, l) => s + l.qte, 0);
+      return `<button class="plat ${ep ? 'epuise' : ''}" data-a="plat" data-id="${p.id}" ${ep ? 'disabled' : ''}>
+        <span class="txt"><b>${esc(p.nom)}</b>${p.service ? `<span class="pastille">${p.service === 'midi' ? 'Midi uniquement' : 'Soir uniquement'}</span>` : ''}
+        ${p.desc ? `<small>${esc(p.desc)}</small>` : ''}
+        ${p.choix ? `<small class="choix-txt">${p.choix.map(ch => esc(ch.label === 'Lequel ?' ? 'Au choix' : ch.label)).join(' · ')}</small>` : ''}
+        ${ep ? '<small class="ep">Épuisé aujourd’hui</small>' : ''}</span>
+        <span class="prix">${euro(p.prix)}</span>
+        <span class="plus" aria-hidden="true">${dans ? dans : '+'}</span>
+      </button>`;
+    }).join('')}</section>`).join('')}
+  </main>
+  ${S.panier.length ? `<div class="barre-bas"><button class="btn principal large" data-a="ouvrir-panier"><span class="nb">${nbArticles()}</span> Voir le panier <span class="tot">${euro(total())}</span></button></div>` : ''}
+  ${S.panierOuvert ? vuePanier() : ''}
+  ${S.feuille ? vueFeuille() : ''}`;
+}
+
+function vuePanier() {
+  return `<div class="voile" data-a="fermer"></div><aside class="feuille" role="dialog" aria-label="Panier">
+    <div class="poignee"></div><h2>Votre panier</h2>
+    ${S.panier.length ? `<ul class="lignes">${S.panier.map((l, i) => `<li>
+      <div class="qte"><button data-a="moins" data-i="${i}" aria-label="Retirer un">−</button><b>${l.qte}</b><button data-a="plusl" data-i="${i}" aria-label="Ajouter un">+</button></div>
+      <div class="txt"><b>${esc(plat(l.id)?.nom)}</b>${texteChoix(l).length ? `<small>${texteChoix(l).map(esc).join(' · ')}</small>` : ''}</div>
+      <span class="prix">${euro(prixLigne(l) * l.qte)}</span></li>`).join('')}</ul>
+      <p class="total-ligne"><span>Total</span><b>${euro(total())}</b></p>
+      <button class="btn principal large" data-a="vers-retrait">Choisir l’heure de retrait</button>` : '<p class="vide">Votre panier est vide.</p>'}
+    <button class="btn lien" data-a="fermer">Continuer mes achats</button>
+  </aside>`;
+}
+
+function vueFeuille() {
+  const f = S.feuille, p = f.plat;
+  let prix = p.prix;
+  (p.choix || []).forEach((ch, i) => { const o = ch.options[f.choix[i]]; if (o && o.p) prix += o.p; });
+  const complet = (p.choix || []).every((ch, i) => f.choix[i] !== undefined && f.choix[i] !== null);
+  return `<div class="voile" data-a="fermer"></div><aside class="feuille" role="dialog" aria-label="${esc(p.nom)}">
+    <div class="poignee"></div><h2>${esc(p.nom)}</h2>${p.desc ? `<p class="discret">${esc(p.desc)}</p>` : ''}
+    ${(p.choix || []).map((ch, i) => `<fieldset><legend>${esc(ch.label === 'Lequel ?' ? 'Votre choix' : ch.label)} <small>obligatoire</small></legend>
+      <div class="options">${options(ch).map(o => `<button class="opt ${f.choix[i] === o.k ? 'on' : ''}" data-a="opt" data-i="${i}" data-k="${o.k}">${esc(o.n)}${o.p ? ` <small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div></fieldset>`).join('')}
+    <div class="qte grande"><button data-a="fq" data-d="-1" aria-label="Moins">−</button><b>${f.qte}</b><button data-a="fq" data-d="1" aria-label="Plus">+</button></div>
+    <button class="btn principal large" data-a="ajouter" ${complet ? '' : 'disabled'}>${complet ? 'Ajouter · ' + euro(prix * f.qte) : 'Faites vos choix'}</button>
+  </aside>`;
+}
+
+function vueRetrait() {
+  const cr = creneauChoisi();
+  const conflits = conflitsFormules(cr);
+  const jour = S.jours.find(j => j.jour === S.jour);
+  const slots = jour ? jour.creneaux : [];
+  const groupe = sv => slots.filter(c => c.service === sv);
+  const ok = cr && !conflits.length && S.nom.trim().length >= 2 && /^(\+33|0)[1-9]\d{8}$/.test(S.tel.replace(/[^\d+]/g, ''));
+  return `${bandeau()}${entete('vers-carte')}
+  <main class="etape">
+    <h2>Quand passez-vous ?</h2>
+    ${S.jours.length ? `<div class="jours">${S.jours.map(j => `<button class="jour ${S.jour === j.jour ? 'on' : ''}" data-a="jour" data-j="${j.jour}">${esc(j.libelle)}</button>`).join('')}</div>` : '<p class="discret">Aucun créneau dans les 10 prochains jours (fermeture).</p>'}
+    ${S.test ? `<button class="jour test ${S.jour === 'test' ? 'on' : ''}" data-a="jour" data-j="test">🧪 Test : aujourd’hui à ${hFr(S.test.h)} <small>hors horaires, pour voir la commande arriver en cuisine</small></button>` : ''}
+    ${jour ? ['midi', 'soir'].filter(sv => groupe(sv).length).map(sv => `<h3>${sv === 'midi' ? 'Midi' : 'Soir'}</h3>
+      <div class="creneaux">${groupe(sv).map(c => `<button class="creneau ${S.retrait === c.h ? 'on' : ''}" data-a="h" data-h="${c.h}">${hFr(c.h)}</button>`).join('')}</div>`).join('') : ''}
+    ${conflits.length ? `<p class="alerte">${conflits.map(p => `Le ${esc(p.nom)} est servi ${p.service === 'midi' ? 'le midi' : 'le soir'} uniquement.`).join(' ')} Changez de créneau ou retirez-le du panier.</p>` : ''}
+    <h2>Vos coordonnées</h2>
+    <label class="champ ${S.champ === 'nom' ? 'faux' : ''}">Nom (pour le retrait)<input type="text" data-champ="nom" value="${esc(S.nom)}" maxlength="20" autocomplete="name" placeholder="ex. : Martin"></label>
+    <label class="champ ${S.champ === 'tel' ? 'faux' : ''}">Téléphone<input type="tel" data-champ="tel" value="${esc(S.tel)}" maxlength="16" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78"></label>
+    <h2>Récapitulatif</h2>
+    <ul class="recap">${S.panier.map(l => `<li><span>${l.qte} × ${esc(plat(l.id)?.nom)}${texteChoix(l).length ? `<small>${texteChoix(l).map(esc).join(' · ')}</small>` : ''}</span><b>${euro(prixLigne(l) * l.qte)}</b></li>`).join('')}</ul>
+    <p class="total-ligne"><span>Total</span><b>${euro(total())}</b></p>
+    ${S.erreur ? `<p class="alerte">${esc(S.erreur)}</p>` : ''}
+  </main>
+  <div class="barre-bas"><button class="btn principal large" data-a="vers-paiement" ${ok ? '' : 'disabled'}>${!cr ? 'Choisissez un créneau' : conflits.length ? 'Créneau incompatible' : !ok ? 'Complétez vos coordonnées' : 'Payer ' + euro(total())}</button></div>`;
+}
+
+/* Page de paiement : imitation simple d'un Stripe Checkout en mode test (rien n'est envoyé à Stripe). */
+function vuePaiement() {
+  const cb = S.carteBancaire, P = S.paiement, cr = creneauChoisi();
+  const marque = /^4/.test(cb.numero) ? 'VISA' : /^(5[1-5]|2[2-7])/.test(cb.numero) ? 'MC' : /^3[47]/.test(cb.numero) ? 'AMEX' : '';
+  return `<div class="checkout">
+  <div class="co-test">MODE TEST · paiement simulé, aucune carte n’est débitée</div>
+  <div class="co-grille">
+    <section class="co-resume">
+      <button class="co-retour" data-a="vers-retrait" ${P.enCours ? 'disabled' : ''}>← <img src="/images/favicon.svg" alt="" width="22" height="22"> Le Vietnam Pau</button>
+      <p class="co-payer">Payer Le Vietnam Pau</p>
+      <p class="co-montant">${euro(total())}</p>
+      <ul class="co-lignes">${S.panier.map(l => `<li><span><b>${esc(plat(l.id)?.nom)}</b><small>Qté ${l.qte}${texteChoix(l).length ? ' · ' + texteChoix(l).map(esc).join(' · ') : ''}</small></span><span>${euro(prixLigne(l) * l.qte)}</span></li>`).join('')}</ul>
+      <p class="co-retrait">Retrait ${cr ? (cr.test ? 'aujourd’hui (test)' : esc(cr.libelle).toLowerCase()) + ' à ' + hFr(cr.h) : ''} · ${esc(S.nom)}</p>
+    </section>
+    <section class="co-form">
+      <h2>Payer par carte</h2>
+      <label class="co-champ">E-mail <small>(facultatif)</small><input type="email" data-cb="email" value="${esc(cb.email)}" placeholder="email@exemple.fr" autocomplete="email"></label>
+      <div class="co-champ">Informations de la carte
+        <div class="co-carte ${['numero', 'expiration', 'cvc'].includes(P.champ) ? 'faux' : ''}">
+          <div class="co-num"><input data-cb="numero" value="${esc(cb.numero)}" placeholder="1234 1234 1234 1234" inputmode="numeric" autocomplete="cc-number" maxlength="23" aria-label="Numéro de carte"><span class="co-marque">${marque}</span></div>
+          <input data-cb="expiration" value="${esc(cb.expiration)}" placeholder="MM / AA" inputmode="numeric" autocomplete="cc-exp" maxlength="7" aria-label="Expiration">
+          <input data-cb="cvc" value="${esc(cb.cvc)}" placeholder="CVC" inputmode="numeric" autocomplete="cc-csc" maxlength="4" aria-label="Code CVC">
+        </div>
+      </div>
+      <label class="co-champ">Nom du titulaire de la carte<input data-cb="titulaire" value="${esc(cb.titulaire)}" autocomplete="cc-name" placeholder="Nom complet"></label>
+      ${P.erreur ? `<p class="co-erreur" role="alert">${esc(P.erreur)}</p>` : ''}
+      <button class="co-btn ${P.enCours ? 'charge' : ''}" data-a="payer" ${P.enCours ? 'disabled' : ''}>${P.enCours ? '<span class="roue"></span>Traitement…' : 'Payer ' + euro(total())}</button>
+      <div class="co-cartes-test"><p><b>Cartes de test</b> (date future, n’importe quel CVC)</p>
+        <button data-a="carte-test" data-n="4242424242424242">4242 4242 4242 4242 <small>paiement accepté</small></button>
+        <button data-a="carte-test" data-n="4000000000000002">4000 0000 0000 0002 <small>carte refusée</small></button>
+        <button data-a="carte-test" data-n="4000000000009995">4000 0000 0000 9995 <small>fonds insuffisants</small></button>
+      </div>
+      <p class="co-pied">Simulation d’un paiement Stripe · Conditions · Confidentialité</p>
+    </section>
+  </div></div>`;
+}
+
+function vueMerci() {
+  const c = S.commande;
+  const etats = [['en_cours', 'Reçue en cuisine'], ['prete', 'Prête à retirer'], ['servie', 'Remise']];
+  const n = c.etat === 'annulee' ? -1 : etats.findIndex(e => e[0] === c.etat);
+  return `${bandeau()}<main class="merci">
+    <div class="coche" aria-hidden="true">✓</div>
+    <p class="sur-titre">Paiement accepté (test)</p>
+    <h1>Merci ${esc(c.nom)} !</h1>
+    <p class="numero">Commande n° <b>${c.numero}</b></p>
+    <p class="quand">Retrait <b>${esc(c.libelle_jour).toLowerCase()} à ${hFr(c.retrait)}</b><br>168 avenue Jean-Mermoz, 64000 Pau</p>
+    ${c.etat === 'annulee' ? '<p class="alerte">Commande annulée par le restaurant.</p>' : `<ol class="suivi">${etats.map((e, i) => `<li class="${i <= n ? 'fait' : ''}">${e[1]}</li>`).join('')}</ol>`}
+    <ul class="recap">${c.lignes.map(l => `<li><span>${l.qte} × ${esc(l.nom)}${l.options.length ? `<small>${l.options.map(esc).join(' · ')}</small>` : ''}</span><b>${euro((l.prix || 0) * l.qte)}</b></li>`).join('')}</ul>
+    <p class="total-ligne"><span>Payé</span><b>${euro(c.total)}</b></p>
+    ${S.recu ? `<p class="discret">${esc(S.recu.marque)} •••• ${esc(S.recu.last4)} · réf. ${esc(S.recu.id)}</p>` : ''}
+    <button class="btn principal large" data-a="nouvelle">Nouvelle commande</button>
+  </main>`;
+}
+
+function rendre() {
+  const vues = { carte: vueCarte, retrait: vueRetrait, paiement: vuePaiement, merci: vueMerci };
+  const actif = document.activeElement;
+  const garde = actif && (actif.dataset.champ || actif.dataset.cb) ? { sel: actif.dataset.champ ? `[data-champ="${actif.dataset.champ}"]` : `[data-cb="${actif.dataset.cb}"]`, pos: actif.selectionStart } : null;
+  $('#app').innerHTML = vues[S.etape]();
+  document.body.classList.toggle('blanc', S.etape === 'paiement');
+  if (garde) { const el = $(garde.sel); if (el) { el.focus(); try { el.setSelectionRange(garde.pos, garde.pos); } catch (e) {} } }
+}
+
+/* ---------- actions ---------- */
+function aller(etape) { $('#toast')?.classList.remove('vu'); S.etape = etape; S.panierOuvert = false; S.feuille = null; S.erreur = ''; rendre(); window.scrollTo(0, 0); }
+
+async function payer() {
+  const cr = creneauChoisi();
+  if (!cr) { aller('retrait'); return; }
+  S.paiement = { enCours: true, erreur: '', champ: '' }; rendre();
+  await new Promise(r => setTimeout(r, 1200));  // temps de « traitement » comme une vraie banque
+  try {
+    const d = await api('payer', {
+      nom: S.nom.trim(), tel: S.tel, jour: cr.jour, retrait: cr.h,
+      lignes: S.panier.map(l => ({ id: l.id, qte: l.qte, choix: l.choix })),
+      carte: { numero: S.carteBancaire.numero, expiration: S.carteBancaire.expiration, cvc: S.carteBancaire.cvc },
+    });
+    if (!d._ok) {
+      if (d.paiement) { S.paiement = { enCours: false, erreur: d.erreur, champ: d.champ || '' }; rendre(); return; }
+      S.paiement = { enCours: false, erreur: '', champ: '' };
+      S.erreur = d.erreur; S.champ = d.champ || ''; S.etape = 'retrait';
+      if (d.champ === 'creneau') await charger();
+      rendre(); window.scrollTo(0, 0); return;
+    }
+    S.commande = d.commande; S.recu = d.paiement;
+    LS.set('derniere', { cle: d.commande.cle, recu: d.paiement });
+    S.panier = []; sauver();
+    S.carteBancaire = { email: '', numero: '', expiration: '', cvc: '', titulaire: '' };
+    S.paiement = { enCours: false, erreur: '', champ: '' };
+    aller('merci'); suivre();
+  } catch (e) {
+    S.paiement = { enCours: false, erreur: 'Connexion impossible, réessayez.', champ: '' }; rendre();
+  }
+}
+
+function suivre() {
+  clearInterval(S.suiviTimer);
+  S.suiviTimer = setInterval(async () => {
+    if (S.etape !== 'merci' || !S.commande) { clearInterval(S.suiviTimer); return; }
+    try {
+      const d = await api('suivi', null, '&cle=' + encodeURIComponent(S.commande.cle));
+      if (d.commande && d.commande.etat !== S.commande.etat) { S.commande = d.commande; rendre(); }
+      if (d.commande && ['servie', 'annulee'].includes(d.commande.etat)) clearInterval(S.suiviTimer);
+    } catch (e) {}
+  }, 8000);
+}
+
+const formatNumero = v => v.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 ');
+const formatExp = v => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ' / ' + d.slice(2) : d; };
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const a = el.dataset.a;
+  if (a === 'cat') { S.cat = el.dataset.c; document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b === el)); $('#cat-' + S.cat)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (a === 'plat') {
+    const p = plat(el.dataset.id);
+    if (!p.choix) { ajouter(p.id, [], 1); rendre(); return; }
+    S.feuille = { plat: p, choix: p.choix.map(ch => { const o = options(ch); return o.length === 1 ? o[0].k : null; }), qte: 1 };
+  }
+  else if (a === 'opt') S.feuille.choix[+el.dataset.i] = +el.dataset.k;
+  else if (a === 'fq') S.feuille.qte = Math.max(1, Math.min(20, S.feuille.qte + +el.dataset.d));
+  else if (a === 'ajouter') { ajouter(S.feuille.plat.id, S.feuille.choix.slice(), S.feuille.qte); S.feuille = null; }
+  else if (a === 'ouvrir-panier') { S.panierOuvert = true; $('#toast')?.classList.remove('vu'); }
+  else if (a === 'fermer') { S.panierOuvert = false; S.feuille = null; }
+  else if (a === 'moins') { const l = S.panier[+el.dataset.i]; l.qte--; if (l.qte <= 0) S.panier.splice(+el.dataset.i, 1); sauver(); }
+  else if (a === 'plusl') { S.panier[+el.dataset.i].qte = Math.min(99, S.panier[+el.dataset.i].qte + 1); sauver(); }
+  else if (a === 'vers-retrait') { if (!S.jour && S.jours.length) S.jour = S.jours[0].jour; aller('retrait'); return; }
+  else if (a === 'vers-carte') { aller('carte'); return; }
+  else if (a === 'jour') { S.jour = el.dataset.j; S.retrait = S.jour === 'test' ? S.test.h : ''; S.erreur = ''; S.champ = ''; }
+  else if (a === 'h') { S.retrait = el.dataset.h; S.erreur = ''; S.champ = ''; }
+  else if (a === 'vers-paiement') { LS.set('nom', S.nom); LS.set('tel', S.tel); S.paiement = { enCours: false, erreur: '', champ: '' }; aller('paiement'); return; }
+  else if (a === 'carte-test') { S.carteBancaire.numero = formatNumero(el.dataset.n); if (!S.carteBancaire.expiration) S.carteBancaire.expiration = '12 / 34'; if (!S.carteBancaire.cvc) S.carteBancaire.cvc = '123'; if (!S.carteBancaire.titulaire) S.carteBancaire.titulaire = S.nom; S.paiement.erreur = ''; S.paiement.champ = ''; }
+  else if (a === 'payer') { payer(); return; }
+  else if (a === 'nouvelle') { clearInterval(S.suiviTimer); S.commande = null; LS.set('derniere', null); S.jour = ''; S.retrait = ''; charger().then(() => aller('carte')); return; }
+  rendre();
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.champ) {
+    S[t.dataset.champ] = t.value; S.champ = '';
+    rendre();
+  } else if (t.dataset.cb) {
+    let v = t.value;
+    if (t.dataset.cb === 'numero') v = formatNumero(v);
+    if (t.dataset.cb === 'expiration') v = formatExp(v);
+    if (t.dataset.cb === 'cvc') v = v.replace(/\D/g, '').slice(0, 4);
+    if (v !== t.value) t.value = v;
+    S.carteBancaire[t.dataset.cb] = v;
+    if (t.dataset.cb === 'numero') { const m = $('.co-marque'); if (m) m.textContent = /^4/.test(v) ? 'VISA' : /^(5[1-5]|2[2-7])/.test(v) ? 'MC' : /^3[47]/.test(v) ? 'AMEX' : ''; }
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.feuille || S.panierOuvert)) { S.feuille = null; S.panierOuvert = false; rendre(); } });
+
+async function charger() {
+  const d = await api('carte');
+  if (!d._ok) throw new Error(d.erreur);
+  S.carte = d.carte; S.epuises = d.epuises || []; S.jours = d.jours || []; S.test = d.test;
+  S.panier = S.panier.filter(l => plat(l.id));  // plats retirés de la carte depuis
+  if (S.jour && S.jour !== 'test' && !S.jours.some(j => j.jour === S.jour)) { S.jour = ''; S.retrait = ''; }
+  if (S.jour === 'test') S.retrait = S.test ? S.test.h : '';
+}
+
+(async function demarrer() {
+  try {
+    await charger();
+    const der = LS.get('derniere', null);
+    if (der && der.cle) {
+      const d = await api('suivi', null, '&cle=' + encodeURIComponent(der.cle));
+      if (d.commande && !['servie', 'annulee'].includes(d.commande.etat)) { S.commande = d.commande; S.recu = der.recu; S.etape = 'merci'; suivre(); }
+    }
+    rendre();
+  } catch (e) {
+    $('#app').innerHTML = '<p class="chargement">Impossible de charger la carte. <a href="">Réessayer</a></p>';
+  }
+})();

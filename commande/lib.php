@@ -282,7 +282,8 @@ function texte_court(string $s, int $max): string {
     return mb_substr($s, 0, $max);
 }
 
-function creer_commande(array $d): array {
+/** $opts (commande en ligne uniquement, jamais depuis le téléphone) : jour, cree, service, canal. */
+function creer_commande(array $d, array $opts = []): array {
     $mode = mode_valide($d['mode'] ?? '');
     $cle = preg_match('/^[a-z0-9-]{8,40}$/', (string)($d['cle'] ?? '')) ? (string)$d['cle'] : '';
     if ($cle !== '') {  // renvoi d'une commande déjà reçue (réseau coupé pendant la réponse) : pas de doublon
@@ -298,13 +299,14 @@ function creer_commande(array $d): array {
     if ($mode === 'emporter' && $table === '') throw new InvalidArgumentException('Indiquez le nom du client.');
     if ($table === '') throw new InvalidArgumentException('Choisissez une table.');
     $retrait = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)($d['retrait'] ?? '')) ? (string)$d['retrait'] : '';
-    $jour = date('Y-m-d');
+    $jour = $opts['jour'] ?? date('Y-m-d');
+    $cree = (int)($opts['cree'] ?? time());
     $pdo = db();
     $pdo->beginTransaction();
     $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM commandes WHERE jour = ?');
     $st->execute([$jour]);
     $numero = (int)$st->fetchColumn();
-    $service = service_de(time());
+    $service = $opts['service'] ?? service_de(time());
     $suite = 0; $seance = 0;
     if ($mode === 'place') {  // la table a déjà commandé pendant ce service et n'est pas libérée : c'est une suite
         $st = $pdo->prepare('SELECT seance FROM commandes WHERE jour = ? AND service = ? AND table_nom = ? AND mode = "place" AND liberee = 0 AND etat != "annulee" ORDER BY id LIMIT 1');
@@ -320,15 +322,16 @@ function creer_commande(array $d): array {
     $cuisine = 0;
     foreach ($lignes as $l) if (!est_boisson($l)) $cuisine = 1;
     $canal = $mode === 'emporter' && ($d['canal'] ?? '') === 'uber' ? 'uber' : '';
+    if ($mode === 'emporter' && isset($opts['canal'])) $canal = (string)$opts['canal'];  // "web" : commandée et payée en ligne
     $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service, cuisine, etat, cle, canal)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$jour, $numero, time(), $table, $mode === 'place' ? max(0, min(99, (int)($d['couverts'] ?? 0))) : 0,
+        ->execute([$jour, $numero, $cree, $table, $mode === 'place' ? max(0, min(99, (int)($d['couverts'] ?? 0))) : 0,
                    texte_court((string)($d['serveur'] ?? ''), 20), texte_court((string)($d['note'] ?? ''), 200),
                    json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite, $mode, $retrait, $service,
                    $cuisine, $cuisine ? 'en_cours' : 'servie', $cle, $canal]);
     $id = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE commandes SET seance = ? WHERE id = ?')->execute([$seance ?: $id, $id]);
-    if ($cuisine && reglage('imprimante_active') === '1')
+    if ($cuisine && $jour === date('Y-m-d') && reglage('imprimante_active') === '1')
         $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
     $pdo->commit();
     return commande($id);
@@ -603,7 +606,7 @@ function ticket_blocs(array $c, string $type): array {
         $ajoute(date('d/m/Y H:i'), 1, false, true);
         return $b;
     }
-    if ($c['mode'] === 'emporter') $ajoute($c['canal'] === 'uber' ? ' UBER EATS ' : ' À EMPORTER ', 2, true, true, true);
+    if ($c['mode'] === 'emporter') $ajoute($c['canal'] === 'uber' ? ' UBER EATS ' : ($c['canal'] === 'web' ? ' EN LIGNE - PAYÉE ' : ' À EMPORTER '), 2, true, true, true);
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
     $ajoute($c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 3, true, true);
