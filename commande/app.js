@@ -83,7 +83,7 @@ function rendre() {
     <header class="barre">
       <nav class="onglets">
         <button data-a="vue" data-v="nouvelle" class="${S.vue === 'nouvelle' ? 'actif' : ''}">Commande</button>
-        <button data-a="vue" data-v="cuisine" class="${S.vue === 'cuisine' ? 'actif' : ''}">Cuisine${nbCuisine ? ` <b class="pastille">${nbCuisine}</b>` : ''}</button>
+        <button data-a="vue" data-v="cuisine" class="${S.vue === 'cuisine' ? 'actif' : ''}">${ecranCuisine() ? `Cuisine${nbCuisine ? ` <b class="pastille">${nbCuisine}</b>` : ''}` : 'Service'}</button>
         <button data-a="vue" data-v="tables" class="${S.vue === 'tables' ? 'actif' : ''}">Tables</button>
         <button data-a="vue" data-v="roue" class="icone ${S.vue === 'roue' ? 'actif' : ''}" aria-label="Gains de la roue des avis">🎁</button>
         <button data-a="vue" data-v="archives" class="icone ${S.vue === 'archives' ? 'actif' : ''}" aria-label="Archives">🗂</button>
@@ -91,7 +91,7 @@ function rendre() {
       </nav>
     </header>
     ${alerteImprimante()}${alerteBoite()}
-    <main class="vue-${S.vue}${large ? ' caisse' : ''}">${({ nouvelle: vueNouvelle, cuisine: vueCuisine, tables: vueTables, archives: vueArchives, roue: vueRoue }[S.vue] || vueReglages)()}</main>
+    <main class="vue-${S.vue}${large ? ' caisse' : ''}">${({ nouvelle: vueNouvelle, cuisine: () => (ecranCuisine() ? vueCuisine() : vueService()), tables: vueTables, archives: vueArchives, roue: vueRoue }[S.vue] || vueReglages)()}</main>
     ${large ? barrePanier() : ''}
     ${S.feuille ? feuille() : ''}
     <div id="toast"></div>`;
@@ -774,6 +774,63 @@ function blocSalle(c) {
     + (salle.length ? `<div class="bloc-salle"><b>🍨 Servi en salle</b><ul>${salle.join('')}</ul></div>` : '');
 }
 
+/** Écran cuisine (tablette) seulement si cet appareil est déclaré « tablette de la cuisine » ; sinon vue Service pour le serveur. */
+const ecranCuisine = () => LS.get('mode_cuisine', false);
+const toutDonne = c => c.lignes.every((l, i) => horsCuisine(l) || l.suivre || (c.faits || []).includes(i));
+
+/** Vue Service (téléphone du serveur) : une carte compacte par table installée, tous les envois réunis. */
+function vueService() {
+  const filtre = S.filtre, sv = serviceActuel();
+  const tables = new Map();
+  if (filtre !== 'emporter') S.commandes.filter(c => c.mode !== 'emporter' && !c.liberee && c.etat !== 'annulee' && c.service === sv)
+    .forEach(c => { if (!tables.has(c.table_nom)) tables.set(c.table_nom, []); tables.get(c.table_nom).push(c); });
+  const emp = filtre === 'place' ? [] : S.commandes.filter(c => c.mode === 'emporter' && (c.etat === 'en_cours' || c.etat === 'prete'));
+  const tri = [...tables.entries()].sort((a, b) => (parseInt(a[0], 10) || 999) - (parseInt(b[0], 10) || 999));
+  const cartes = tri.map(([t, cmds]) => carteService(cmds, t)).concat(emp.map(c => carteService([c])));
+  return `
+    <div class="outils">
+      <div class="filtres">
+        <button class="puce ${!filtre ? 'active' : ''}" data-a="filtre" data-f="">Tout</button>
+        <button class="puce ${filtre === 'place' ? 'active' : ''}" data-a="filtre" data-f="place">Sur place</button>
+        <button class="puce ${filtre === 'emporter' ? 'active' : ''}" data-a="filtre" data-f="emporter">À emporter</button>
+      </div>
+      <button class="btn petit" data-a="voir-epuises">⛔ Épuisés${S.epuises.length ? ` (${nbEpuises()})` : ''}</button>
+    </div>
+    ${cartes.length ? `<div class="mur mur-service">${cartes.join('')}</div>` : '<p class="vide">Aucune table en cours.</p>'}`;
+}
+function carteService(cmds, t) {
+  cmds = [...cmds].sort((a, b) => a.id - b.id);
+  const c0 = cmds[0], emp = c0.mode === 'emporter';
+  const debut = Math.min(...cmds.map(c => c.cree)), m = Math.max(0, Math.floor((Date.now() / 1000 - debut) / 60));
+  const plats = [], desserts = [], bois = [], salle = [];
+  let total = 0, donnes = 0, attente = 0;
+  cmds.forEach(c => c.lignes.forEach((l, i) => {
+    const r = l.retire ? ligneRetiree(l, c, i) : estDessert(l) ? ligneCuisine(c, l, i, horsCuisine(l)) : ligneCuisine(c, l, i);
+    if (!l.retire && !l.a_demander) { if (l.suivre) attente++; else { total++; if ((c.faits || []).includes(i)) donnes++; } }
+    if (estBoisson(l) && !l.a_demander) bois.push(r); else if (estDessert(l)) desserts.push(r); else if (l.hors_cuisine) salle.push(r); else plats.push(r);
+  }));
+  const bloc = (titre, cls, lignes) => lignes.length ? `<div class="bloc-salle ${cls}"><b>${titre}</b><ul>${lignes.join('')}</ul></div>` : '';
+  const couv = Math.max(0, ...cmds.map(c => c.couverts || 0));
+  const dem = emp ? 0 : dessertsADemander(t).length;
+  return `<article class="cmd service ${total && donnes === total ? 'tout-donne' : ''} ${emp ? 'emp' : ''}">
+    <header>
+      ${emp ? etiquette(c0) : ''}
+      <h3>${emp ? esc(c0.table_nom) : `<button class="lien-table" data-a="voir-table" data-t="${esc(t)}">${esc(nomTable(t))}</button>`}</h3>
+      <span class="meta">${emp ? (c0.retrait ? 'retrait ' + c0.retrait.replace(':', 'h') : 'dès que prêt') : `${couv ? couv + ' couv. · ' : ''}${cmds.length} envoi${cmds.length > 1 ? 's' : ''}`} · ${m} min</span>
+      <span class="depuis compteur">${total ? `${donnes}/${total} donné${donnes > 1 ? 's' : ''}` : ''}</span>
+    </header>
+    ${dem ? `<p class="rappel-dessert">🍨 Dessert du menu à demander</p>` : ''}
+    ${plats.length ? `<ul>${plats.join('')}</ul>` : ''}
+    ${bloc('🍮 Desserts', 'bloc-desserts', desserts)}${bloc('🍷 Boissons', '', bois)}${bloc('🍨 Servi en salle', '', salle)}
+    ${cmds.filter(c => c.note).map(c => `<p class="rq">Note : ${esc(c.note)}</p>`).join('')}
+    <footer>
+      ${attente ? `<button class="btn feu" data-a="envoyer-suite" data-t="${esc(t)}">🔥 Envoyer la suite (${attente})</button>` : ''}
+      ${emp ? `<button class="btn principal" data-a="statut" data-id="${c0.id}" data-e="servie">${c0.canal === 'uber' ? 'Remise au livreur' : 'Remise'}</button><button class="btn" data-a="apercu" data-id="${c0.id}">🧾</button>`
+        : `<button class="btn" data-a="ajouter-table" data-t="${esc(t)}">＋ Ajouter</button><button class="btn" data-a="voir-table" data-t="${esc(t)}" aria-label="Fiche de la table">⋯</button>`}
+    </footer>
+  </article>`;
+}
+
 function vueCuisine() {
   const filtre = S.filtre;
   const garde = c => (!filtre || (c.mode || 'place') === filtre);
@@ -963,7 +1020,7 @@ const actions = {
     if (!annuler && !confirm(`Retirer ${l.qte}× ${l.nom} ? Il restera affiché, barré, comme retiré.`)) return;
     const t = dsTable ? S.feuille.table : null;
     try {
-      const j = await api('retirer_ligne', { id, i, annuler: annuler ? 1 : 0, serveur: LS.get('serveur', '') || (S.vue === 'cuisine' ? 'la cuisine' : '') });
+      const j = await api('retirer_ligne', { id, i, annuler: annuler ? 1 : 0, serveur: LS.get('serveur', '') || (S.vue === 'cuisine' && ecranCuisine() ? 'la cuisine' : '') });
       const k = S.commandes.find(x => x.id === id); if (k && j.commande) Object.assign(k, j.commande);
       toast(annuler ? 'Article remis' : 'Article retiré', 'ok');
     } catch (e) { toast(e.message, 'alerte'); }
@@ -1318,7 +1375,7 @@ async function rafraichir() {
     const nouvelles = j.commandes.filter(c => !avant.ids.has(c.id) && pourCuisine(c));
     if (nouvelles.length && LS.get('mode_cuisine', false)) { bip(3); toast('Nouvelle commande : ' + nouvelles.map(nomCmd).join(', '), 'ok'); }
     const mes = new Set(LS.get('mes_commandes', []));
-    const pretes = j.commandes.filter(c => c.etat === 'prete' && avant.etats[c.id] === 'en_cours' && mes.has(c.id));
+    const pretes = j.commandes.filter(c => c.etat === 'prete' && avant.etats[c.id] === 'en_cours' && mes.has(c.id) && !toutDonne(c));
     if (pretes.length && !LS.get('mode_cuisine', false)) { bip(2); toast('Prête : ' + pretes.map(nomCmd).join(', '), 'ok'); }
   }
   S.connu = { ids, etats: Object.fromEntries(j.commandes.map(c => [c.id, c.etat])) };
