@@ -12,7 +12,7 @@ const LS = {
 const S = {
   carte: null, epuises: [], jours: [], test: null, fenetres: {},
   panier: LS.get('panier', []),
-  etape: 'carte', cat: null,
+  etape: 'carte', cat: null, recherche: '', filtre: '',
   jour: '', retrait: '', nom: LS.get('nom', ''), tel: LS.get('tel', ''), noteCmd: '', noteOuverte: -1,
   feuille: null,       // plat en cours de choix : { plat, choix: [], qte }
   panierOuvert: false,
@@ -59,7 +59,7 @@ function ajouter(id, choix, qte) {
   const deja = S.panier.find(l => l.cle === cle);
   if (deja) deja.qte = Math.min(99, deja.qte + qte); else S.panier.push({ cle, id, choix, qte });
   sauver();
-  toast(qte + ' × ' + plat(id).nom + ' ajouté');
+  if (!S.panierOuvert) toast(qte + ' × ' + plat(id).nom + ' ajouté');
 }
 
 let toastT;
@@ -95,29 +95,131 @@ const entete = (retour) => `<header class="entete">
   <div><p class="sur-titre">Le Vietnam Pau</p><h1>${S.etape === 'retrait' ? 'Retrait & coordonnées' : 'Commander à emporter'}</h1></div>
 </header>`;
 
+/* Mise en valeur de la carte (photos du restaurant, descriptions, plats les plus commandés sur Uber Eats). */
+const IMG = '/images/emporter/';
+const EXTRA = {
+  'ent-nems-au-porc-4-pcs': { img: 'nems.jpg', top: 1 },
+  'f-menu-du-midi': { img: 'plateau.jpg', top: 2, desc: 'Entrée, plat, garniture et boisson au choix' },
+  'f-menu-du-soir': { img: 'plateau.jpg', top: 2, desc: 'Entrée, plat, garniture et boisson au choix' },
+  'sal-rouleau-de-printemps-1-pc': { img: 'rouleau.jpg', top: 3, desc: 'Porc et crevettes' },
+  'sal-bo-bun-nem': { img: 'bobun.jpg', top: 4, desc: 'Bœuf citronnelle, nems, vermicelles, soja, carottes, salade' },
+  'sal-bun-nem': { img: 'bobun.jpg' },
+  'gar-riz-cantonais': { img: 'riz-cantonais.jpg', top: 5 },
+  'vap-ha-kao-xiu-mai-6-pcs': { img: 'ha-kao.jpg', top: 6, desc: 'Raviolis vapeur aux crevettes (ha kao) et au porc (xiu mai)' },
+  'ent-assiette-maison-12-pcs': { img: 'assiette-maison.jpg', top: 7 },
+  'sou-soupe-pho-maison': { img: 'pho.jpg', top: 8, desc: 'Bouillon de bœuf, boulettes et émincé de bœuf, nouilles de riz, basilic, soja, oignons' },
+  'ter-canard-laque': { img: 'canard-laque.jpg', top: 9 },
+  'sal-salade-thailandaise': { img: 'salade-thai.jpg', desc: 'Bœuf, basilic thaï, carottes, salade' },
+  'vap-raviolis-legumes-6-pcs': { img: 'raviolis-vapeur.jpg', veg: true },
+  'vap-assiette-vapeur-9-pcs': { img: 'raviolis-vapeur.jpg' },
+  'ter-poulet-au-curry': { img: 'poulet-curry.jpg' },
+  'ter-lard-de-porc-caramelise': { img: 'lard-porc-caramel.jpg' },
+  'ter-buf-a-la-citronnelle': { img: 'boeuf-du-chef.jpg' },
+  'gar-nouilles-aux-legumes': { img: 'nouilles-legumes.jpg', veg: true },
+  'sou-soupe-thai': { desc: 'Crevettes, raviolis, porc, lait de coco, piment, citron vert, ananas' },
+  'sou-vermicelles-et-poulet': { desc: 'Poulet, champignons noirs, poireaux, vermicelles de riz' },
+  'sou-nouilles-et-raviolis': { desc: 'Nouilles de blé, raviolis, crevettes, porc, poireaux' },
+  'vap-crepes-vapeur-4-pcs': { desc: 'Porc, champignons noirs, crevettes' },
+  'des-perles-de-coco': { desc: 'Lait de coco, cacahuètes', veg: true },
+  'ent-nems-aux-legumes-4-pcs': { veg: true }, 'gar-riz-nature': { veg: true }, 'gar-vermicelles-de-riz': { veg: true },
+  'gar-frites': { veg: true }, 'des-assiette-de-beignets': { veg: true }, 'des-nougat-mou': { veg: true }, 'des-nougat-croquant': { veg: true },
+};
+const MER = /crevette|calamar|saint-jacques|lotte|gambas|fruits-de-mer|crabe|papillote|bouchons/;
+const info = p => EXTRA[p.id] || {};
+const estMer = p => MER.test(p.id) && !/porc-et-crabe/.test(p.id);
+const sansAccents = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const FILTRES = [['', 'Tout'], ['top', '⭐ Les plus commandés'], ['veg', '🌱 Végétarien'], ['mer', '🦐 Poisson & fruits de mer']];
+
+function tuilePlat(p) {
+  const x = info(p), ep = S.epuises.includes(p.id);
+  const dans = S.panier.filter(l => l.id === p.id).reduce((s, l) => s + l.qte, 0);
+  const desc = p.desc || x.desc;
+  return `<button class="plat ${ep ? 'epuise' : ''} ${x.img ? 'avec-photo' : ''}" data-a="plat" data-id="${p.id}" ${ep ? 'disabled' : ''}>
+    <span class="txt"><b>${esc(p.nom)}</b>
+      <span class="ligne-prix">${euro(p.prix)}${x.top && x.top <= 5 ? '<span class="badge-pop">❤ Populaire</span>' : ''}${x.veg ? '<span class="badge-veg" title="Végétarien">🌱</span>' : ''}</span>
+      ${p.service ? `<span class="pastille">Retrait ${fenetreTxt(p.service)}</span>` : ''}
+      ${desc ? `<small>${esc(desc)}</small>` : ''}
+      ${p.choix && !desc ? `<small class="choix-txt">${p.choix.map(ch => esc(ch.label === 'Lequel ?' ? 'Au choix' : ch.label)).join(' · ')}</small>` : ''}
+      ${ep ? '<small class="ep">Épuisé aujourd’hui</small>' : ''}</span>
+    ${x.img ? `<span class="photo"><img src="${IMG + x.img}" alt="" loading="lazy" width="96" height="96"></span>` : ''}
+    <span class="plus ${dans ? 'dans' : ''}" aria-label="${dans ? dans + ' dans le panier' : 'Ajouter'}">${dans ? dans : '+'}</span>
+  </button>`;
+}
+
+function populaires() {
+  const vus = new Set();
+  const tous = S.carte.categories.flatMap(c => c.plats).filter(p => info(p).top && !S.epuises.includes(p.id))
+    .sort((a, b) => info(a).top - info(b).top)
+    .filter(p => { const k = info(p).top; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 8);
+  return `<section class="populaires"><h2>Les plus commandés</h2><p class="discret">Les préférés de nos clients à emporter</p>
+    <div class="carrousel">${tous.map((p, i) => `<button class="carte-pop" data-a="plat" data-id="${p.id}">
+      <span class="photo"><img src="${IMG + info(p).img}" alt="" width="150" height="150">${i < 3 ? `<span class="rang">n°${i + 1}</span>` : ''}<span class="plus">+</span></span>
+      <b>${esc(p.service ? 'Menu ' + (p.service === 'midi' ? 'midi' : 'soir') + ' (plateau)' : p.nom)}</b><span>${euro(p.prix)}</span></button>`).join('')}</div></section>`;
+}
+
 function vueCarte() {
   const cats = S.carte.categories;
   const cat = S.cat || cats[0].id;
+  const q = sansAccents(S.recherche || '').trim();
+  const f = S.filtre || '';
+  const garde = p => (!q || sansAccents(p.nom + ' ' + (p.desc || info(p).desc || '')).includes(q))
+    && (f === '' || (f === 'top' && info(p).top) || (f === 'veg' && info(p).veg) || (f === 'mer' && estMer(p)));
+  const filtrees = cats.map(c => Object.assign({}, c, { plats: c.plats.filter(garde) })).filter(c => c.plats.length);
+  const libre = !q && !f;
   return `${bandeau()}${entete()}
-  <p class="intro">Commandez, payez en ligne, passez récupérer votre commande à l’heure choisie au <b>168 avenue Jean-Mermoz, Pau</b>.</p>
-  <nav class="cats" aria-label="Catégories">${cats.map(c => `<button class="cat ${c.id === cat ? 'on' : ''}" data-a="cat" data-c="${c.id}">${esc(c.nom)}</button>`).join('')}</nav>
-  <main class="plats">${cats.map(c => `<section id="cat-${c.id}" class="bloc-cat"><h2>${esc(c.nom)}</h2>
-    ${c.plats.map(p => {
-      const ep = S.epuises.includes(p.id);
-      const dans = S.panier.filter(l => l.id === p.id).reduce((s, l) => s + l.qte, 0);
-      return `<button class="plat ${ep ? 'epuise' : ''}" data-a="plat" data-id="${p.id}" ${ep ? 'disabled' : ''}>
-        <span class="txt"><b>${esc(p.nom)}</b>${p.service ? `<span class="pastille">Retrait ${fenetreTxt(p.service)}</span>` : ''}
-        ${p.desc ? `<small>${esc(p.desc)}</small>` : ''}
-        ${p.choix ? `<small class="choix-txt">${p.choix.map(ch => esc(ch.label === 'Lequel ?' ? 'Au choix' : ch.label)).join(' · ')}</small>` : ''}
-        ${ep ? '<small class="ep">Épuisé aujourd’hui</small>' : ''}</span>
-        <span class="prix">${euro(p.prix)}</span>
-        <span class="plus" aria-hidden="true">${dans ? dans : '+'}</span>
-      </button>`;
-    }).join('')}</section>`).join('')}
+  <p class="intro">Commandez et payez en ligne, puis passez récupérer votre commande à l’heure choisie au <b>168 avenue Jean-Mermoz, Pau</b>. Parking gratuit dans la cour.</p>
+  <div class="outils">
+    <label class="recherche"><span aria-hidden="true">🔍</span><input type="search" data-champ="recherche" value="${esc(S.recherche || '')}" placeholder="Rechercher un plat (nems, bo bun, curry…)" aria-label="Rechercher un plat"></label>
+    <div class="filtres">${FILTRES.map(([k, t]) => `<button class="filtre ${f === k ? 'on' : ''}" data-a="filtre" data-f="${k}">${t}</button>`).join('')}</div>
+  </div>
+  ${libre ? `<nav class="cats" aria-label="Catégories">${cats.map(c => `<button class="cat ${c.id === cat ? 'on' : ''}" data-a="cat" data-c="${c.id}">${esc(c.nom)}</button>`).join('')}</nav>` : ''}
+  ${libre ? populaires() : ''}
+  <main class="plats">${filtrees.length ? filtrees.map(c => `<section id="cat-${c.id}" class="bloc-cat" data-cat="${c.id}"><h2>${esc(c.nom)}</h2>
+    ${c.plats.map(tuilePlat).join('')}</section>`).join('') : '<p class="vide">Aucun plat ne correspond.</p>'}
   </main>
   ${S.panier.length ? `<div class="barre-bas"><button class="btn principal large" data-a="ouvrir-panier"><span class="nb">${nbArticles()}</span> Voir le panier <span class="tot">${euro(total())}</span></button></div>` : ''}
   ${S.panierOuvert ? vuePanier() : ''}
   ${S.feuille ? vueFeuille() : ''}`;
+}
+
+/* Suggestions dans le panier : ce qui manque souvent (entrée, accompagnement, boisson, dessert). */
+function suggestions() {
+  const cats = new Set(S.panier.map(l => { for (const c of S.carte.categories) if (c.plats.some(p => p.id === l.id)) return c.id; return ''; }));
+  const ids = new Set(S.panier.map(l => l.id));
+  const aBoisson = S.panier.some(l => plat(l.id)?.boisson) || S.panier.some(l => plat(l.id)?.service);
+  const idees = [];
+  if (!cats.has('entrees') && !cats.has('formules')) idees.push('ent-nems-au-porc-4-pcs', 'sal-rouleau-de-printemps-1-pc');
+  if ((cats.has('terre') || cats.has('mer')) && !cats.has('garnitures')) idees.push('gar-riz-cantonais', 'gar-riz-nature');
+  if (!aBoisson) idees.push('des-jus-de-fruits-et-sodas', 'des-biere-asiatique');
+  if (!S.panier.some(l => /^des-(perles|nougat|assiette)/.test(l.id))) idees.push('des-perles-de-coco', 'des-assiette-de-beignets');
+  return idees.filter(id => !ids.has(id) && plat(id) && !S.epuises.includes(id)).slice(0, 4).map(plat);
+}
+function vueSuggestions() {
+  const sg = suggestions();
+  if (!sg.length) return '';
+  return `<div class="suggestions"><p><b>Pour compléter votre commande</b></p><div class="carrousel petit">${sg.map(p => `<button class="carte-sug" data-a="plat" data-id="${p.id}">
+    ${info(p).img ? `<img src="${IMG + info(p).img}" alt="" width="56" height="56">` : `<span class="ico">${/jus|biere/.test(p.id) ? '🥤' : /des-/.test(p.id) ? '🍮' : /gar-/.test(p.id) ? '🍚' : '🥢'}</span>`}
+    <span><b>${esc(p.nom)}</b><small>${euro(p.prix)}</small></span><span class="plus">+</span></button>`).join('')}</div></div>`;
+}
+
+/* Les onglets suivent la catégorie affichée à l'écran. */
+let observateur = null;
+function suivreCategories() {
+  if (observateur) observateur.disconnect();
+  if (S.etape !== 'carte' || !('IntersectionObserver' in window) || !$('.cats')) return;
+  observateur = new IntersectionObserver(entrees => {
+    if (Date.now() < (S.clicCat || 0)) return;  // défilement lancé par un clic sur un onglet
+    const vis = entrees.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (!vis) return;
+    const id = vis.target.dataset.cat;
+    if (id === S.cat) return;
+    S.cat = id;
+    document.querySelectorAll('.cat').forEach(b => {
+      const on = b.dataset.c === id; b.classList.toggle('on', on);
+      if (on) { const nav = $('.cats'); if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - 16, behavior: 'smooth' }); }
+    });
+  }, { rootMargin: '-140px 0px -55% 0px' });
+  document.querySelectorAll('.bloc-cat').forEach(s => observateur.observe(s));
 }
 
 function vuePanier() {
@@ -131,6 +233,7 @@ function vuePanier() {
       ${S.noteOuverte === i ? `<div class="edit-note"><input data-ln="${i}" value="${esc(l.note || '')}" maxlength="80" placeholder="ex. : sans oignons, pas épicé…" enterkeyhint="done">
         <div class="puces">${PUCES.map(t => `<button data-a="puce" data-i="${i}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
         <button class="btn petit" data-a="note-ok">OK</button></div>` : ''}</li>`).join('')}</ul>
+      ${vueSuggestions()}
       <p class="total-ligne"><span>Total</span><b>${euro(total())}</b></p>
       <button class="btn principal large" data-a="vers-retrait">Choisir l’heure de retrait</button>` : '<p class="vide">Votre panier est vide.</p>'}
     <button class="btn lien" data-a="fermer">Continuer mes achats</button>
@@ -245,6 +348,7 @@ function rendre() {
   const f = $('.feuille');
   if (f) { if (avant) { f.classList.add('fixe'); $('.voile')?.classList.add('fixe'); f.scrollTop = defil; } }
   document.body.classList.toggle('blanc', S.etape === 'paiement');
+  suivreCategories();
   if (garde) { const el = $(garde.sel); if (el) { el.focus(); try { el.setSelectionRange(garde.pos, garde.pos); } catch (e) {} } }
 }
 
@@ -298,7 +402,8 @@ const formatExp = v => { const d = v.replace(/\D/g, '').slice(0, 4); return d.le
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
   const a = el.dataset.a;
-  if (a === 'cat') { S.cat = el.dataset.c; document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b === el)); $('#cat-' + S.cat)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (a === 'filtre') { S.filtre = el.dataset.f; rendre(); window.scrollTo({ top: $('.outils').offsetTop - 8 }); return; }
+  if (a === 'cat') { S.clicCat = Date.now() + 900; S.cat = el.dataset.c; document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b === el)); $('#cat-' + S.cat)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (a === 'plat') {
     const p = plat(el.dataset.id);
     if (!p.choix) { ajouter(p.id, [], 1); rendre(); return; }

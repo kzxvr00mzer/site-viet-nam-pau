@@ -195,3 +195,51 @@ small.facultatif { display: inline; font-weight: 400; }
   .bloc-cat { scroll-margin-top: 130px; }
 }
 .feuille.fixe, .voile.fixe { animation: none; }
+
+/* Carte « vendeuse » : recherche, filtres, plus commandés, photos, suggestions */
+.outils { padding: 0 1rem; }
+.recherche { display: flex; align-items: center; gap: .5rem; background: #fff; border: 1.5px solid var(--creme-2); border-radius: 999px; padding: 0 .9rem; }
+.recherche input { flex: 1; border: 0; outline: 0; font: inherit; padding: .7rem 0; background: none; min-width: 0; }
+.recherche:focus-within { border-color: var(--or); }
+.filtres { display: flex; gap: .4rem; overflow-x: auto; padding: .6rem 0 .2rem; scrollbar-width: none; }
+.filtres::-webkit-scrollbar { display: none; }
+.filtre { flex: none; border: 1px solid var(--creme-2); background: transparent; border-radius: 999px; padding: .4rem .8rem; font-size: .85rem; white-space: nowrap; }
+.filtre.on { background: var(--laque); border-color: var(--laque); color: #fff; }
+.populaires { padding: .4rem 0 0 1rem; }
+.populaires h2 { font-size: 1.3rem; color: var(--laque-f); margin-top: 1rem; }
+.populaires .discret { margin: .15rem 0 .6rem; }
+.carrousel { display: flex; gap: .7rem; overflow-x: auto; padding: 0 1rem .6rem 0; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.carte-pop { flex: none; width: 150px; scroll-snap-align: start; border: 0; background: none; padding: 0; text-align: left; display: grid; gap: .15rem; }
+.carte-pop .photo { position: relative; display: block; width: 150px; height: 150px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(59,10,16,.15); }
+.carte-pop img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.carte-pop b { font-size: .92rem; font-weight: 600; line-height: 1.25; margin-top: .35rem; }
+.carte-pop > span:last-child { font-size: .85rem; color: var(--encre-2); }
+.rang { position: absolute; top: 8px; left: 8px; background: var(--or); color: var(--nuit); font-size: .72rem; font-weight: 700; border-radius: 6px; padding: .1rem .45rem; }
+.carte-pop .plus, .plat .photo + .plus { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--laque); font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.plat { position: relative; grid-template-columns: 1fr auto; }
+.plat .ligne-prix { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin-top: .15rem; font-size: .92rem; font-weight: 600; }
+.badge-pop { font-size: .68rem; font-weight: 700; color: #fff; background: var(--laque); border-radius: 6px; padding: .1rem .4rem; }
+.badge-veg { font-size: .8rem; }
+.plat .photo { width: 96px; height: 96px; border-radius: 12px; overflow: hidden; flex: none; }
+.plat .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.plat.avec-photo .plus { right: 14px; bottom: 14px; width: 30px; height: 30px; font-size: 1rem; }
+.plat.avec-photo .plus.dans, .plat .plus.dans { background: var(--nuit); color: var(--or-doux); }
+.suggestions { margin: .4rem 0 .2rem; padding: .8rem; border-radius: 14px; background: #fbf3e4; }
+.suggestions p { margin: 0 0 .5rem; font-size: .9rem; }
+.carrousel.petit { padding-right: 0; gap: .5rem; }
+.carte-sug { flex: none; display: flex; align-items: center; gap: .55rem; border: 1px solid var(--creme-2); background: #fff; border-radius: 12px; padding: .4rem .5rem; text-align: left; }
+.carte-sug img, .carte-sug .ico { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: grid; place-items: center; font-size: 1.4rem; background: var(--creme); }
+.carte-sug b { display: block; font-size: .82rem; font-weight: 600; max-width: 130px; }
+.carte-sug small { font-size: .78rem; color: var(--encre-2); }
+.carte-sug .plus { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--laque); color: #fff; font-weight: 700; }
+.cats { top: 0; }
+@media (min-width: 700px) { .carrousel { scrollbar-width: auto; } }
+.plat .pastille { margin: .3rem 0 0; }
+/* Ordinateur : pas de défilement horizontal à la souris, les cartes passent en grille. */
+@media (min-width: 700px), (hover: hover) and (pointer: fine) {
+  .carrousel { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); overflow: visible; padding-right: 1rem; }
+  .carte-pop { width: auto; }
+  .carte-pop .photo { width: 100%; height: auto; aspect-ratio: 1; }
+  .carrousel.petit { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); padding-right: 0; }
+  .filtres { flex-wrap: wrap; overflow: visible; }
+}
