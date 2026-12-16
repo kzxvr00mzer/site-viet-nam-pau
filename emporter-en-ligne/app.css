@@ -189,3 +189,8 @@ body.blanc #app { max-width: none; padding-bottom: 0; }
 .btn.petit { justify-self: end; padding: .45rem 1.1rem; background: var(--nuit); color: var(--creme); }
 small.note { color: var(--laque) !important; font-style: italic; }
 small.facultatif { display: inline; font-weight: 400; }
+/* Ordinateur (souris, pas de glisser) : toutes les catégories visibles sur plusieurs lignes. */
+@media (min-width: 700px), (hover: hover) and (pointer: fine) {
+  .cats { flex-wrap: wrap; overflow-x: visible; }
+  .bloc-cat { scroll-margin-top: 130px; }
+}
