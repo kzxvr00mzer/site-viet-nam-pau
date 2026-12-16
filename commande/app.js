@@ -201,7 +201,7 @@ function vueNouvelle() {
   const cats = carteActive().categories;
   if (!S.cat || (S.cat !== '__recherche' && !cats.some(c => c.id === S.cat))) S.cat = cats[0].id;
   const qtes = {};
-  b.lignes.forEach(l => { qtes[l.id] = (qtes[l.id] || 0) + l.qte; });
+  b.lignes.forEach(l => { if (!l.part) qtes[l.id] = (qtes[l.id] || 0) + l.qte; });
   let plats;
   const q = S.recherche.trim().toLowerCase();
   if (q) {
@@ -259,8 +259,18 @@ function catDe(id) {
   for (const c of S.carte.place.categories) if (c.plats.some(p => p.id === id)) return c.id;
   return '';
 }
+/** Catégorie d'une ligne : les plats issus d'un menu suivent l'étape du menu (entrée, plat, dessert). */
+const ETAPE_CAT = { 'Entrée': 'entrees', 'Plat': 'terre', 'Dessert': 'desserts' };
+function catLigne(l) { return l.menu ? (ETAPE_CAT[l.etape] || 'terre') : catDe(l.id); }
+function horsLigne(l) { return l.menu ? !!l.hc : horsCuisinePlat(plat(l.id)); }
+/** Sur place, un menu est éclaté en une ligne par plat (même « groupe »), pour pouvoir envoyer chaque plat à son moment. */
+function partsMenu(p) {
+  const parts = [];
+  p.choix.forEach((ch, i) => { if (parts.length && ['Accompagnement', 'Garniture'].includes(ch.label)) parts[parts.length - 1].push(i); else parts.push([i]); });
+  return parts;
+}
 function libelleLigne(l) {
-  return `${l.suivre ? '<span class="tag-suivre">⏸ à suivre</span> ' : ''}<b>${l.qte}×</b> ${esc(l.nom)}${l.options.length ? `<small>${esc(l.options.join(' · '))}</small>` : ''}${l.note ? `<small class="note">! ${esc(l.note)}</small>` : ''}`;
+  return `${l.suivre ? '<span class="tag-suivre">⏸ à suivre</span> ' : ''}<b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<small class="menu-de">${esc(l.menu)}</small>` : ''}${l.options.length ? `<small>${esc(l.options.join(' · '))}</small>` : ''}${l.note ? `<small class="note">! ${esc(l.note)}</small>` : ''}`;
 }
 
 function contenuPanier(dansFeuille) {
@@ -284,13 +294,13 @@ function contenuPanier(dansFeuille) {
       </div></div>` : ''}
     <label class="champ">Note pour la cuisine<input type="text" maxlength="200" data-champ="note-cmd" value="${esc(b.note)}" placeholder="allergie, enfant, servir les entrées d'abord…"></label>
     <p class="total">Total indicatif <b>${euro(total())}</b></p>
-    <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(l => { const p = plat(l.id); return horsCuisinePlat(p); }) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
+    <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(horsLigne) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
     <button class="btn lien" data-a="vider">Vider la commande</button>`;
 }
 
 /** Une ligne du panier. Sur place, la poignée ⠿ permet de la glisser au-dessus ou en dessous de la barre. */
 function lignePanier(l, i, deplacable) {
-  const hors = horsCuisinePlat(plat(l.id));
+  const hors = horsLigne(l);
   return `<li class="${l.suivre ? 'suivre' : ''}" data-ligne="${i}">
       ${deplacable && !hors ? `<span class="poignee" data-poignee="${i}" aria-hidden="true">⠿</span>` : ''}
       <button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>
@@ -303,7 +313,7 @@ function zonesPanier() {
   const b = S.brouillon;
   const haut = [], bas = [];
   b.lignes.forEach((l, i) => (l.suivre ? bas : haut).push(lignePanier(l, i, true)));
-  const auto = !bas.length && b.lignes.some(l => CATS_SUITE.includes(catDe(l.id))) && b.lignes.some(l => { const c = catDe(l.id); return c && !CATS_SUITE.includes(c) && !horsCuisinePlat(plat(l.id)); });
+  const auto = !bas.length && b.lignes.some(l => CATS_SUITE.includes(catLigne(l))) && b.lignes.some(l => { const c = catLigne(l); return c && !CATS_SUITE.includes(c) && !horsLigne(l); });
   return `<p class="zone-titre">🔥 Envoyé tout de suite</p>
     <ul class="lignes zone" data-zone="haut">${haut.join('') || '<li class="zone-vide">Aucun plat : tout est à envoyer après.</li>'}</ul>
     <div class="barre-suite" data-zone-barre>
@@ -402,7 +412,7 @@ function feuille() {
       <fieldset><legend>Remarque</legend>${puces(f.note)}
       <input type="text" class="note-libre" maxlength="120" data-champ="note" value="${esc(f.note)}" placeholder="Autre remarque…"></fieldset>
       <button class="btn principal large" data-a="valider-note">OK</button>
-      <button class="btn lien" data-a="supprimer-ligne">Retirer ce plat</button>`;
+      <button class="btn lien" data-a="supprimer-ligne">${l.groupe ? 'Retirer tout le menu' : 'Retirer ce plat'}</button>`;
   } else if (f.type === 'apercu') {
     const cmdA = S.commandes.find(x => x.id === f.id);
     contenu = cmdA && cmdA.cuisine === 0 ? `<h3>Ticket cuisine</h3><p class="aide">Rien pour la cuisine (boissons, glaces) : rien n'est envoyé ni imprimé.</p>` : `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande (sans les boissons ni les glaces).</p>
@@ -490,11 +500,11 @@ const totalCmds = cmds => cmds.reduce((s, c) => s + c.lignes.reduce((t, l) => t 
 function recap(cmds, avecTotal = true) {
   const m = new Map();
   cmds.forEach(c => c.lignes.forEach(l => {
-    const k = [l.nom, l.options.join('|'), l.note, l.suivre ? 1 : 0].join('§');
+    const k = [l.nom, l.menu || '', l.options.join('|'), l.note, l.suivre ? 1 : 0].join('§');
     const x = m.get(k) || Object.assign({}, l, { qte: 0 });
     x.qte += l.qte; m.set(k, x);
   }));
-  return `<ul class="lignes recap">${[...m.values()].sort((a, b) => a.rang - b.rang).map(l => `<li><span class="lib">${libelleLigne(l)}</span>${l.prix != null ? `<small class="px">${euro(l.prix * l.qte)}</small>` : ''}</li>`).join('')}</ul>
+  return `<ul class="lignes recap">${[...m.values()].sort((a, b) => a.rang - b.rang).map(l => `<li><span class="lib">${libelleLigne(l)}</span>${l.prix != null && !(l.menu && l.part) ? `<small class="px">${euro(l.prix * l.qte)}</small>` : ''}</li>`).join('')}</ul>
     ${avecTotal ? `<p class="total">Total indicatif <b>${euro(totalCmds(cmds))}</b></p>` : ''}`;
 }
 
@@ -640,7 +650,7 @@ function carteCommande(c) {
       <span class="depuis">${c.etat === 'en_cours' ? (m ? m + ' min' : 'à l\'instant') : c.etat === 'prete' ? 'prête' : c.etat === 'servie' ? (emp ? 'remise' : 'servie') : 'annulée'}</span>
     </header>
     ${emp && c.retrait ? `<p class="retrait">Retrait à ${c.retrait.replace(':', 'h')}</p>` : ''}
-    <ul>${c.lignes.map((l, i) => horsCuisine(l) ? '' : l.suivre ? `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}</li>` : `<li class="${l.id === '__perso' ? 'perso' : ''} ${(c.faits || []).includes(i) ? 'fait' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}"><b>${l.qte}×</b> ${esc(l.nom)}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
+    <ul>${c.lignes.map((l, i) => horsCuisine(l) ? '' : l.suivre ? `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}</li>` : `<li class="${l.id === '__perso' ? 'perso' : ''} ${(c.faits || []).includes(i) ? 'fait' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}"><b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
     ${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}
     <footer>
       ${c.etat === 'en_cours' ? `<button class="btn principal" data-a="statut" data-id="${c.id}" data-e="prete">Prête</button>` : ''}
@@ -757,10 +767,19 @@ function vueReglages() {
 /* ---------- actions ---------- */
 function ajouterLigne(l) {
   const b = S.brouillon;
-  if (b.mode === 'place' && b.lignes.some(x => x.suivre) && CATS_SUITE.includes(catDe(l.id))) l.suivre = true;
+  if (b.mode === 'place' && b.lignes.some(x => x.suivre) && CATS_SUITE.includes(catLigne(l)) && !horsLigne(l)) l.suivre = true;
+  if (l.groupe) { b.lignes.push(l); sauver(); return; }
   const meme = b.lignes.find(x => !!x.suivre === !!l.suivre && x.id === l.id && x.nom === l.nom && x.note === l.note && x.prix === l.prix
     && JSON.stringify(x.choix) === JSON.stringify(l.choix) && JSON.stringify(x.libres || []) === JSON.stringify(l.libres || []) && (x.detail || '') === (l.detail || ''));
   if (meme) meme.qte += l.qte; else b.lignes.push(l);
+  sauver();
+}
+
+/** Quantité d'un menu éclaté : toutes ses lignes bougent ensemble (et disparaissent ensemble à 0). */
+function changerGroupe(g, d) {
+  const b = S.brouillon;
+  b.lignes.forEach(x => { if (x.groupe === g) x.qte += d; });
+  b.lignes = b.lignes.filter(x => x.groupe !== g || x.qte > 0);
   sauver();
 }
 
@@ -840,7 +859,11 @@ const actions = {
   },
   retirer(el) {
     const b = S.brouillon;
-    for (let i = b.lignes.length - 1; i >= 0; i--) if (b.lignes[i].id === el.dataset.id) { if (--b.lignes[i].qte <= 0) b.lignes.splice(i, 1); break; }
+    for (let i = b.lignes.length - 1; i >= 0; i--) if (b.lignes[i].id === el.dataset.id) {
+      const g = b.lignes[i].groupe;
+      if (g) changerGroupe(g, -1); else if (--b.lignes[i].qte <= 0) b.lignes.splice(i, 1);
+      break;
+    }
     sauver(); rendre();
   },
   opt(el) { S.feuille.choix[+el.dataset.i] = +el.dataset.k; rendre(); },
@@ -853,7 +876,13 @@ const actions = {
     const libres = p.choix.map((ch, i) => ch.options[f.choix[i]].libre ? ((f.libres || [])[i] || '').trim() : '');
     const sansTexte = p.choix.findIndex((ch, i) => ch.options[f.choix[i]].libre && !libres[i]);
     if (sansTexte >= 0) { toast('Précisez : ' + p.choix[sansTexte].label.toLowerCase(), 'alerte'); S.focus = `[data-champ="libre"][data-i="${sansTexte}"]`; rendre(); return; }
-    ajouterLigne({ id: p.id, nom: p.nom, qte: f.qte, choix: f.choix.slice(), libres, options: p.choix.map((ch, i) => libres[i] || ch.options[f.choix[i]].n), note: f.note.trim(), prix: prixAvecChoix(p, f.choix) });
+    const noms = p.choix.map((ch, i) => libres[i] || ch.options[f.choix[i]].n);
+    if (p.menu && S.brouillon.mode === 'place') {
+      const groupe = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      partsMenu(p).forEach((idx, k) => ajouterLigne({ id: p.id, nom: noms[idx[0]], qte: f.qte, choix: f.choix.slice(), libres, options: idx.slice(1).map(i => noms[i]),
+        note: k === 0 ? f.note.trim() : '', prix: k === 0 ? prixAvecChoix(p, f.choix) : 0, menu: p.nom, part: k, groupe, etape: p.choix[idx[0]].label,
+        hc: !!p.choix[idx[0]].options[f.choix[idx[0]]].hc }));
+    } else ajouterLigne({ id: p.id, nom: p.nom, qte: f.qte, choix: f.choix.slice(), libres, options: noms, note: f.note.trim(), prix: prixAvecChoix(p, f.choix) });
     S.feuille = null; rendre(); toast(p.nom + ' ajouté', 'ok');
   },
   perso() { S.feuille = { type: 'perso', nom: S.recherche.trim(), detail: '', prix: '', qte: 1 }; S.focus = '[data-champ="nom"]'; rendre(); },
@@ -868,12 +897,13 @@ const actions = {
   voir() { S.feuille = { type: 'panier' }; rendre(); },
   lqte(el) {
     const b = S.brouillon, l = b.lignes[+el.dataset.i];
-    l.qte += +el.dataset.d; if (l.qte <= 0) b.lignes.splice(+el.dataset.i, 1);
+    if (l.groupe) changerGroupe(l.groupe, +el.dataset.d);
+    else { l.qte += +el.dataset.d; if (l.qte <= 0) b.lignes.splice(+el.dataset.i, 1); }
     sauver(); if (!b.lignes.length) S.feuille = null; rendre();
   },
   lnote(el) { const i = +el.dataset.i; S.feuille = { type: 'note', i, note: S.brouillon.lignes[i].note, retour: S.feuille && S.feuille.type === 'panier' }; rendre(); },
   'valider-note'() { S.brouillon.lignes[S.feuille.i].note = S.feuille.note.trim(); sauver(); S.feuille = S.feuille.retour ? { type: 'panier' } : null; rendre(); },
-  'supprimer-ligne'() { S.brouillon.lignes.splice(S.feuille.i, 1); sauver(); S.feuille = S.feuille.retour && S.brouillon.lignes.length ? { type: 'panier' } : null; rendre(); },
+  'supprimer-ligne'() { const g = S.brouillon.lignes[S.feuille.i].groupe; if (g) S.brouillon.lignes = S.brouillon.lignes.filter(x => x.groupe !== g); else S.brouillon.lignes.splice(S.feuille.i, 1); sauver(); S.feuille = S.feuille.retour && S.brouillon.lignes.length ? { type: 'panier' } : null; rendre(); },
   retrait(el) { S.brouillon.retrait = el.dataset.h; sauver(); rendre(); },
   vider() { if (confirm('Vider cette commande ?')) { const m = S.brouillon.mode, t = S.brouillon.table; S.brouillon = vide(); S.brouillon.mode = m; S.brouillon.table = t; sauver(); S.feuille = null; rendre(); } },
   async envoyer() {
@@ -883,7 +913,7 @@ const actions = {
     S.envoi = true; rendre();
     const corps = { cle: 'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
       mode: b.mode, table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
-      lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, libres: l.libres || [], note: l.note, suivre: b.mode === 'place' && !!l.suivre })) };
+      lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, libres: l.libres || [], note: l.note, suivre: b.mode === 'place' && !!l.suivre, ...(l.groupe ? { part: l.part, groupe: l.groupe } : {}) })) };
     const vider = () => { S.brouillon = vide(); sauver(); S.feuille = null; S.cat = null; S.recherche = ''; };
     try {
       const j = await api('commander', corps);
@@ -902,7 +932,7 @@ const actions = {
   lsuivre(el) { const l = S.brouillon.lignes[+el.dataset.i]; l.suivre = !l.suivre; sauver(); rendre(); },
   etapes(el) {
     const oui = el.dataset.v === '1';
-    S.brouillon.lignes.forEach(l => { l.suivre = oui && CATS_SUITE.includes(catDe(l.id)); });
+    S.brouillon.lignes.forEach(l => { l.suivre = oui && CATS_SUITE.includes(catLigne(l)) && !horsLigne(l); });
     sauver(); rendre();
   },
   async 'envoyer-suite'(el) {

@@ -11,6 +11,7 @@
       "nom": "Menu du midi",
       "prix": 15.5,
       "service": "midi",
+      "menu": true,
       "choix": [
        {
         "label": "Entrée",
@@ -42,7 +43,8 @@
           "n": "Perles de coco"
          },
          {
-          "n": "Glace 2 boules"
+          "n": "Glace 2 boules",
+          "hc": true
          },
          {
           "n": "Profiteroles"
@@ -51,10 +53,12 @@
           "n": "Bananes au lait de coco"
          },
          {
-          "n": "Café"
+          "n": "Café",
+          "hc": true
          },
          {
-          "n": "Thé"
+          "n": "Thé",
+          "hc": true
          }
         ]
        }
@@ -71,6 +75,7 @@
       "id": "menu-enfant",
       "nom": "Menu enfant",
       "prix": 11,
+      "menu": true,
       "choix": [
        {
         "label": "Entrée",
