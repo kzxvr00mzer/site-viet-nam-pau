@@ -996,66 +996,77 @@
       "id": "gla-dame-blanche",
       "nom": "Dame blanche",
       "prix": 8.0,
-      "desc": "Vanille, vanille, sauce chocolat, chantilly"
+      "desc": "Vanille, vanille, sauce chocolat, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-chocolat-liegeois",
       "nom": "Chocolat liégeois",
       "prix": 8.0,
-      "desc": "Chocolat, vanille, sauce chocolat, chantilly"
+      "desc": "Chocolat, vanille, sauce chocolat, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-cafe-liegeois",
       "nom": "Café liégeois",
       "prix": 8.0,
-      "desc": "Café, vanille, sauce café, chantilly"
+      "desc": "Café, vanille, sauce café, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-caramel-liegeois",
       "nom": "Caramel liégeois",
       "prix": 8.0,
-      "desc": "Caramel, vanille, sauce caramel, chantilly"
+      "desc": "Caramel, vanille, sauce caramel, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-aventure-exotique",
       "nom": "Aventure exotique",
       "prix": 8.0,
-      "desc": "Passion, citron vert, chantilly"
+      "desc": "Passion, citron vert, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-equinose",
       "nom": "Equinose",
       "prix": 8.0,
-      "desc": "Rhum-raisin, vanille, sauce chocolat, chantilly"
+      "desc": "Rhum-raisin, vanille, sauce chocolat, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-anglaise",
       "nom": "Anglaise",
       "prix": 8.0,
-      "desc": "Menthe-chocolat, menthe-chocolat, sauce chocolat, chantilly"
+      "desc": "Menthe-chocolat, menthe-chocolat, sauce chocolat, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-romance",
       "nom": "Romance",
       "prix": 8.0,
-      "desc": "Fraise, vanille, coulis de fruits rouges, chantilly"
+      "desc": "Fraise, vanille, coulis de fruits rouges, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-dom-tom",
       "nom": "Dom-Tom",
       "prix": 9.0,
-      "desc": "Rhum-raisin, vanille, passion, raisins secs"
+      "desc": "Rhum-raisin, vanille, passion, raisins secs",
+      "hors_cuisine": true
      },
      {
       "id": "gla-banana-split",
       "nom": "Banana split",
       "prix": 9.0,
-      "desc": "Morceaux de banane, chocolat, vanille, fraise, sauce chocolat, chantilly"
+      "desc": "Morceaux de banane, chocolat, vanille, fraise, sauce chocolat, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-coupe-de-glace-2-boules",
       "nom": "Coupe de glace 2 boules",
       "prix": 5.0,
+      "hors_cuisine": true,
       "choix": [
        {
         "label": "Boule 1",
@@ -1133,30 +1144,35 @@
       "id": "gla-nougat-glace",
       "nom": "Nougat glacé",
       "prix": 6.0,
-      "desc": "Nougat, coulis de fruits rouges, chantilly"
+      "desc": "Nougat, coulis de fruits rouges, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-mochi-vanille",
       "nom": "Mochi vanille",
       "prix": 6.0,
-      "desc": "2 mochis vanille, glace vanille, chantilly"
+      "desc": "2 mochis vanille, glace vanille, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-mochi-coco-choco",
       "nom": "Mochi coco choco",
       "prix": 6.0,
-      "desc": "2 mochis coco-chocolat, glace chocolat, chantilly"
+      "desc": "2 mochis coco-chocolat, glace chocolat, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-profiteroles",
       "nom": "Profiteroles",
       "prix": 6.0,
-      "desc": "2 choux à la crème, glace vanille, sauce chocolat chaude, chantilly"
+      "desc": "2 choux à la crème, glace vanille, sauce chocolat chaude, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-citron-givre-ou-coco-givre",
       "nom": "Citron givré ou coco givré",
       "prix": 5.0,
+      "hors_cuisine": true,
       "choix": [
        {
         "label": "Lequel ?",
@@ -1175,25 +1191,29 @@
       "id": "gla-colonel",
       "nom": "Colonel",
       "prix": 9.0,
-      "desc": "Citron vert, citron vert, vodka"
+      "desc": "Citron vert, citron vert, vodka",
+      "hors_cuisine": true
      },
      {
       "id": "gla-iceberg",
       "nom": "Iceberg",
       "prix": 9.0,
-      "desc": "Menthe-chocolat, menthe-chocolat, Get 27"
+      "desc": "Menthe-chocolat, menthe-chocolat, Get 27",
+      "hors_cuisine": true
      },
      {
       "id": "gla-cubano",
       "nom": "Cubano",
       "prix": 9.0,
-      "desc": "Rhum-raisin, rhum-raisin, rhum, chantilly"
+      "desc": "Rhum-raisin, rhum-raisin, rhum, chantilly",
+      "hors_cuisine": true
      },
      {
       "id": "gla-coupe-baileys",
       "nom": "Coupe Baileys",
       "prix": 9.0,
-      "desc": "Vanille, vanille, Baileys, chantilly"
+      "desc": "Vanille, vanille, Baileys, chantilly",
+      "hors_cuisine": true
      }
     ]
    },
@@ -1247,6 +1267,7 @@
       "id": "des-nougat-vietnamien-mou-ou-dur",
       "nom": "Nougat vietnamien mou ou dur",
       "prix": 4.0,
+      "hors_cuisine": true,
       "choix": [
        {
         "label": "Lequel ?",
