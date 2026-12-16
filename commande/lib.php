@@ -601,6 +601,125 @@ function imprimante_autorisee(string $cle): bool {
     return est_installe() && $attendu !== null && $cle !== '' && hash_equals($attendu, $cle);
 }
 
+/* ---------- Roue des avis Google (page /jeu) ---------- */
+/* Le tirage se fait ici, sur le serveur : le client ne peut ni choisir son lot ni inventer un code.
+   L'ordre des lots doit rester celui de la roue dessinée dans jeu/index.html. */
+
+const ROUE_LOTS = [
+    ['4 Nems offerts', 30],
+    ['Perles de coco ou Café/Thé', 25],
+    ['1 Boisson offerte', 20],
+    ['4 Ha kao vapeur offerts', 12],
+    ['-15 % sur votre commande', 10],
+    ['JACKPOT : 1 Bo Bun ou Phở', 3],
+];
+const ROUE_JOURS = 30;           // validité d'un gain
+const ROUE_MAX_PAR_IP = 15;      // tirages par adresse internet et par 24 h (Wi-Fi du restaurant partagé)
+
+function roue_db(): PDO {
+    static $ok = false;
+    $pdo = db();
+    if (!$ok) {
+        $pdo->exec('CREATE TABLE IF NOT EXISTS roue (
+            code TEXT PRIMARY KEY, lot INTEGER, cree INTEGER, appareil TEXT, ip TEXT,
+            utilise INTEGER DEFAULT 0, valide_par TEXT DEFAULT "")');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS roue_appareil ON roue (appareil)');
+        $ok = true;
+    }
+    return $pdo;
+}
+
+function roue_formater(array $r): array {
+    $cree = (int)$r['cree']; $utilise = (int)$r['utilise'];
+    $expire = $cree + ROUE_JOURS * 86400;
+    $lot = (int)$r['lot'];
+    return [
+        'code' => $r['code'], 'lot' => $lot, 'nom' => ROUE_LOTS[$lot][0] ?? '?',
+        'cree' => $cree, 'expire' => $expire, 'utilise' => $utilise, 'valide_par' => (string)$r['valide_par'],
+        'statut' => $utilise ? 'utilise' : (time() > $expire ? 'expire' : 'valide'),
+    ];
+}
+
+function roue_code_valide($code): string {
+    $c = strtoupper(trim((string)$code));
+    return preg_match('/^VN-\d{4,5}$/', $c) ? $c : '';
+}
+
+function roue_ticket($code): ?array {
+    $code = roue_code_valide($code);
+    if ($code === '') return null;
+    $st = roue_db()->prepare('SELECT * FROM roue WHERE code = ?');
+    $st->execute([$code]);
+    $r = $st->fetch();
+    return $r ? roue_formater($r) : null;
+}
+
+/** Un tour de roue : un seul par téléphone (identifiant gardé dans le navigateur), quelques-uns par réseau. */
+function roue_tirer(string $appareil): array {
+    if (!preg_match('/^[a-f0-9]{16,64}$/', $appareil)) throw new InvalidArgumentException('Rechargez la page puis réessayez.');
+    $pdo = roue_db();
+    $st = $pdo->prepare('SELECT * FROM roue WHERE appareil = ? ORDER BY cree DESC LIMIT 1');
+    $st->execute([$appareil]);
+    if ($r = $st->fetch()) return roue_formater($r);
+    $st = $pdo->prepare('SELECT COUNT(*) FROM roue WHERE ip = ? AND cree > ?');
+    $st->execute([ip(), time() - 86400]);
+    if ((int)$st->fetchColumn() >= ROUE_MAX_PAR_IP) throw new InvalidArgumentException('Trop de participations depuis ce réseau aujourd\'hui. Demandez au restaurant.');
+    $x = random_int(1, array_sum(array_column(ROUE_LOTS, 1)));
+    $lot = 0;
+    foreach (ROUE_LOTS as $i => $l) { $x -= $l[1]; if ($x <= 0) { $lot = $i; break; } }
+    $existe = $pdo->prepare('SELECT 1 FROM roue WHERE code = ?');
+    $n = (int)$pdo->query('SELECT COUNT(*) FROM roue')->fetchColumn();
+    for ($essai = 0; ; $essai++) {  // code libre : 4 chiffres, 5 quand les codes à 4 chiffres se font rares
+        $code = $n < 6000 && $essai < 50 ? 'VN-' . random_int(1000, 9999) : 'VN-' . random_int(10000, 99999);
+        $existe->execute([$code]);
+        if (!$existe->fetchColumn()) break;
+    }
+    $pdo->prepare('INSERT INTO roue (code, lot, cree, appareil, ip) VALUES (?, ?, ?, ?, ?)')
+        ->execute([$code, $lot, time(), $appareil, ip()]);
+    return roue_ticket($code);
+}
+
+/** Le restaurant remet le lot : le ticket passe « utilisé » (une seule fois). */
+function roue_valider($code, string $par): array {
+    $t = roue_ticket($code);
+    if (!$t) throw new InvalidArgumentException('Code inconnu : ce ticket n\'a pas été tiré sur notre roue.');
+    if ($t['statut'] === 'utilise') throw new InvalidArgumentException('Déjà utilisé le ' . date('d/m/Y à H\hi', $t['utilise']) . '.');
+    if ($t['statut'] === 'expire') throw new InvalidArgumentException('Ticket expiré depuis le ' . date('d/m/Y', $t['expire']) . '.');
+    roue_db()->prepare('UPDATE roue SET utilise = ?, valide_par = ? WHERE code = ? AND utilise = 0')->execute([time(), $par, $t['code']]);
+    return roue_ticket($t['code']);
+}
+
+/** Liste pour l'appli : les 200 derniers tickets (ou ceux qui correspondent au code cherché) et les totaux. */
+function roue_liste(string $q = ''): array {
+    $pdo = roue_db();
+    $q = preg_replace('/\D/', '', $q) ?? '';
+    if ($q !== '') {
+        $st = $pdo->prepare('SELECT * FROM roue WHERE code LIKE ? ORDER BY cree DESC LIMIT 200');
+        $st->execute(['%' . $q . '%']);
+    } else $st = $pdo->query('SELECT * FROM roue ORDER BY cree DESC LIMIT 200');
+    $tickets = array_map('roue_formater', $st->fetchAll());
+    $stats = ['total' => 0, 'utilises' => 0, 'aujourdhui' => 0, 'lots' => array_fill(0, count(ROUE_LOTS), 0)];
+    $minuit = strtotime('today');
+    foreach ($pdo->query('SELECT lot, cree, utilise FROM roue')->fetchAll() as $r) {
+        $stats['total']++;
+        if ((int)$r['utilise']) $stats['utilises']++;
+        if ((int)$r['cree'] >= $minuit) $stats['aujourdhui']++;
+        if (isset($stats['lots'][(int)$r['lot']])) $stats['lots'][(int)$r['lot']]++;
+    }
+    return ['tickets' => $tickets, 'stats' => $stats, 'lots' => array_column(ROUE_LOTS, 0),
+            'pin' => reglage('roue_pin') !== null];
+}
+
+/** Code PIN que le personnel tape sur le téléphone du client pour valider un gain. */
+function roue_pin_ok(string $pin): bool {
+    if (trop_d_essais()) return false;
+    $h = reglage('roue_pin');
+    if ($h && password_verify($pin, $h)) return true;
+    db()->prepare('INSERT INTO essais (ip, t) VALUES (?, ?)')->execute([ip(), time()]);
+    usleep(400000);
+    return false;
+}
+
 function json_sortie($data, int $code = 200): void {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');

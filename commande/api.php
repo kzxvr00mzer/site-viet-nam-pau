@@ -70,6 +70,7 @@ try {
                 'imprimante_active' => reglage('imprimante_active') === '1',
                 'sans_accents' => reglage('ticket_sans_accents') === '1',
                 'imprimante' => etat_imprimante(),
+                'roue_pin' => reglage('roue_pin') !== null,
                 'donnees' => basename(data_dir()) === 'data' ? 'dans le site (commande/data)' : 'hors du site (' . basename(data_dir()) . ')',
             ]);
         case 'option':
@@ -91,6 +92,15 @@ try {
             set_reglage('mot_de_passe', password_hash($nouveau, PASSWORD_DEFAULT));
             deconnecter(true);
             json_sortie(['ok' => true, 'deconnecte' => true]);
+        case 'roue':          // gains de la roue des avis : liste, recherche, totaux
+            json_sortie(roue_liste((string)($d['q'] ?? '')));
+        case 'roue_valider':
+            json_sortie(['ticket' => roue_valider($d['code'] ?? '', 'appli')]);
+        case 'roue_pin':
+            $pin = (string)($d['pin'] ?? '');
+            if (!preg_match('/^\d{4,8}$/', $pin)) json_sortie(['erreur' => 'Le code PIN doit faire 4 à 8 chiffres.'], 400);
+            set_reglage('roue_pin', password_hash($pin, PASSWORD_DEFAULT));
+            json_sortie(['ok' => true]);
         case 'deconnexion':
             deconnecter(!empty($d['partout']));
             json_sortie(['ok' => true, 'deconnecte' => true]);

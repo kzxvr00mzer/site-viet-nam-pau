@@ -73,8 +73,13 @@ docs/             les cartes PDF à télécharger
                                        sur Google, revient, tourne la roue et montre son ticket.
    https://viet-nam-pau.fr/affiche-jeu affiche A5 et flyers A6 avec le QR code, à imprimer.
    Ces pages ne sont ni dans le menu ni dans Google (noindex).
-   Au comptoir : vérifiez le code VN-xxxx et la date, donnez le lot, puis touchez
-   « Valider par le restaurant » sur le téléphone du client : le ticket passe « UTILISÉ ».
-   Le tirage est gardé dans le téléphone : rafraîchir la page ne permet pas de rejouer
-   (mais un autre navigateur ou une navigation privée, si).
-   Lots et probabilités : en haut du script dans jeu/index.html (tableau PRIZES).
+   Le tirage est fait par le serveur : chaque code VN-xxxx est unique et enregistré
+   (lot, date, remis ou non). Un téléphone = un seul tour.
+   Au comptoir, deux façons de valider un gain :
+     a) appli de commande, onglet 🎁 : chercher le code, vérifier « À remettre »,
+        donner le lot, toucher « Remis ✓ » ;
+     b) sur le téléphone du client : « Valider par le restaurant » + code PIN du
+        personnel (à choisir dans l'appli de commande › Réglages ⚙).
+   Un code absent de l'onglet 🎁 n'a pas été tiré sur la roue : ticket non valable.
+   Lots et probabilités : ROUE_LOTS dans commande/lib.php (garder le même ordre que
+   le tableau PRIZES de jeu/index.html, qui dessine la roue).
