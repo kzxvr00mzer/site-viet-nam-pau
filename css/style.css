@@ -540,3 +540,12 @@ p { margin: 0; }
 .closure-text { margin: 0; display: flex; flex-direction: column; gap: .15rem; font-size: var(--step-0); line-height: 1.4; }
 .closure-text strong { font-family: var(--f-display); font-size: var(--step-1); color: var(--gold-soft); letter-spacing: -.01em; }
 .closure-light { margin-bottom: 1.4rem; }
+
+/* Parking gratuit */
+.perk { display: inline-flex; align-items: center; gap: .65rem; margin-top: 1.4rem; padding: .55rem 1.1rem .55rem .6rem; border-radius: 999px; background: rgba(226, 181, 82, .14); border: 1px solid var(--gold); color: var(--white); font-size: var(--step-0); text-decoration: none; line-height: 1.2; }
+.perk strong { color: var(--gold-soft); }
+.perk-ico { flex: none; width: 30px; height: 30px; color: var(--gold); }
+a.perk:hover { background: rgba(226, 181, 82, .24); }
+.perk-card { margin: 0; }
+.perk-hero { margin: 0 0 1.4rem; }
+.practical dd strong { color: var(--lacquer); }
