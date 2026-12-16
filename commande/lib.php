@@ -194,6 +194,11 @@ function lignes_valides(array $brutes, string $mode): array {
             [$plat, $rang, $cat] = $idx[$id];
         } else continue;
         $qte = max(1, min(99, (int)($b['qte'] ?? 1)));
+        if ($mode === 'place' && !empty($plat['menu']) && isset($b['part'])) {  // menu éclaté : une ligne par plat
+            $l = ligne_de_menu($plat, $b, (int)$b['part'], $qte, $rang, $cat);
+            if ($l) $lignes[] = $l;
+            continue;
+        }
         $options = []; $sup = 0.0;
         foreach (($plat['choix'] ?? []) as $i => $ch) {
             $k = $b['choix'][$i] ?? null;
@@ -214,8 +219,50 @@ function lignes_valides(array $brutes, string $mode): array {
         // Envoi par étapes : plat « à suivre », lancé plus tard avec « Envoyer la suite » (boissons exclues).
         if ($mode === 'place' && !empty($b['suivre']) && empty($plat['boisson']) && empty($plat['hors_cuisine'])) $lignes[count($lignes) - 1]['suivre'] = true;
     }
-    usort($lignes, function ($a, $b) { return $a['rang'] <=> $b['rang']; });
+    foreach ($lignes as $n => &$l) $l['_n'] = $n;  // tri stable (PHP 7.2) : même rang => ordre d'envoi
+    unset($l);
+    usort($lignes, function ($a, $b) { return [$a['rang'], $a['_n']] <=> [$b['rang'], $b['_n']]; });
+    foreach ($lignes as &$l) unset($l['_n']);
+    unset($l);
     return $lignes;
+}
+
+/** Étapes d'un menu : entrée, plat (+ accompagnement / garniture), dessert, boisson… => [[indices des choix], …]. */
+function parts_menu(array $plat): array {
+    $parts = [];
+    foreach (($plat['choix'] ?? []) as $i => $ch) {
+        if ($parts && in_array($ch['label'], ['Accompagnement', 'Garniture'], true)) $parts[count($parts) - 1][] = $i;
+        else $parts[] = [$i];
+    }
+    return $parts;
+}
+
+/** Une ligne par plat du menu ; le prix du menu est porté par la 1re ligne (les autres à 0 €). */
+function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, string $cat): ?array {
+    $parts = parts_menu($plat);
+    if (!isset($parts[$k])) return null;
+    $noms = []; $sup = 0.0;
+    foreach (($plat['choix'] ?? []) as $i => $ch) {
+        $c = $b['choix'][$i] ?? null;
+        if ($c === null || !isset($ch['options'][(int)$c])) return null;
+        $o = $ch['options'][(int)$c];
+        $libre = !empty($o['libre']) ? texte_court((string)($b['libres'][$i] ?? ''), 60) : '';
+        $noms[$i] = $libre !== '' ? $libre : $o['n'];
+        $sup += (float)($o['p'] ?? 0);
+    }
+    $idx = $parts[$k];
+    $options = [];
+    foreach (array_slice($idx, 1) as $i) $options[] = $noms[$i];
+    $label = $plat['choix'][$idx[0]]['label'];
+    $o0 = $plat['choix'][$idx[0]]['options'][(int)$b['choix'][$idx[0]]];
+    return [
+        'id' => $plat['id'], 'nom' => $noms[$idx[0]], 'qte' => $qte, 'options' => $options,
+        'note' => texte_court((string)($b['note'] ?? ''), 120),
+        'prix' => $k === 0 && $plat['prix'] !== null ? round((float)$plat['prix'] + $sup, 2) : 0.0,
+        'rang' => $rang, 'cat' => $cat, 'boisson' => $label === 'Boisson', 'hors_cuisine' => !empty($o0['hc']),
+        'menu' => $plat['nom'], 'part' => $k, 'groupe' => texte_court((string)($b['groupe'] ?? ''), 24),
+        'suivre' => !empty($b['suivre']) && $label !== 'Boisson' && empty($o0['hc']),
+    ];
 }
 
 /** Plat gardé « à suivre » : la cuisine le voit en attente mais ne le lance pas. */
@@ -476,6 +523,7 @@ function ticket_blocs(array $c, string $type): array {
         if (est_boisson($l)) continue;  // les boissons ne vont pas en cuisine
         if (est_a_suivre($l)) { $attente[] = $l; continue; }
         $ajoute($l['qte'] . ' x ' . $l['nom'], 2, true);
+        if (!empty($l['menu'])) $ajoute('(' . $l['menu'] . ')', 1, false, false, false, 1);
         foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
         if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
     }
