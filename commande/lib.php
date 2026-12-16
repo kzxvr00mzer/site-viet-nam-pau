@@ -387,6 +387,46 @@ function commandes_jour(string $jour): array {
     return array_map('formater_commande', $st->fetchAll());
 }
 
+/**
+ * Statistiques des plats sur une période (jours inclus) : quantités, CA indicatif,
+ * midi / soir et sur place / à emporter. Les plats d'un menu éclaté comptent chacun,
+ * le menu lui-même porte le prix (1re ligne).
+ */
+function stats_plats(string $du, string $au): array {
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $du) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $au)) throw new InvalidArgumentException('Dates invalides.');
+    if ($du > $au) { $t = $du; $du = $au; $au = $t; }
+    $st = db()->prepare('SELECT jour, service, mode, couverts, lignes, suite FROM commandes WHERE jour BETWEEN ? AND ? AND etat != "annulee"');
+    $st->execute([$du, $au]);
+    $zero = ['midi_place' => 0, 'midi_emporter' => 0, 'soir_place' => 0, 'soir_emporter' => 0];
+    $plats = [];
+    $tot = ['commandes' => $zero, 'couverts' => $zero, 'ca' => $zero, 'jours' => []];
+    $ajoute = function (string $nom, string $type, int $q, float $ca, string $k) use (&$plats, $zero) {
+        $cle = mb_strtolower($nom) . '|' . $type;
+        if (!isset($plats[$cle])) $plats[$cle] = ['nom' => $nom, 'type' => $type, 'q' => $zero, 'ca' => $zero];
+        $plats[$cle]['q'][$k] += $q;
+        $plats[$cle]['ca'][$k] += $ca;
+    };
+    foreach ($st->fetchAll() as $c) {
+        $k = ($c['service'] === 'soir' ? 'soir' : 'midi') . '_' . ($c['mode'] === 'emporter' ? 'emporter' : 'place');
+        if (!(int)$c['suite']) { $tot['commandes'][$k]++; $tot['couverts'][$k] += (int)$c['couverts']; }
+        $tot['jours'][$c['jour']] = true;
+        foreach (json_decode($c['lignes'], true) ?: [] as $l) {
+            $q = max(0, (int)($l['qte'] ?? 0));
+            $ca = (float)($l['prix'] ?? 0) * $q;
+            $tot['ca'][$k] += $ca;
+            $type = est_boisson($l) ? 'boisson' : 'plat';
+            if (!empty($l['menu'])) {
+                $ajoute((string)$l['nom'], $type, $q, 0.0, $k);
+                if ((int)($l['part'] ?? 0) === 0) $ajoute((string)$l['menu'], 'menu', $q, $ca, $k);
+            } else {
+                $ajoute((string)$l['nom'], ($l['cat'] ?? '') === 'menus' ? 'menu' : $type, $q, $ca, $k);
+            }
+        }
+    }
+    $tot['jours'] = count($tot['jours']);
+    return ['du' => $du, 'au' => $au, 'total' => $tot, 'plats' => array_values($plats)];
+}
+
 /** Commandes à emporter d'un client (recherche sur le nom, tous les jours). */
 function commandes_client(string $q): array {
     $q = texte_court($q, 20);

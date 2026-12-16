@@ -15,6 +15,7 @@ const S = {
   commandes: [], imprimante: null, connu: null, reglages: null, epuises: [], boite: LS.get('boite', []), horsLigne: false,
   envoi: false, terminees: false, toast: null, archives: { jours: null, jour: '', commandes: null, q: '', clients: null },
   roue: { q: '', data: null },
+  stats: { periode: '7', du: '', au: '', service: '', mode: '', type: 'plat', data: null, charge: false },
 };
 if (S.brouillon.table && !S.brouillon.mode) S.brouillon.mode = 'place'; // brouillon de la version 1
 
@@ -764,11 +765,55 @@ function imprimerEcran(c) {
 }
 
 /* ---------- réglages ---------- */
+/* ---------- statistiques des plats (Réglages) ---------- */
+const isoJour = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function bornesStats() {
+  const st = S.stats, auj = new Date(), d = new Date();
+  if (st.periode === 'perso') return [st.du || isoJour(auj), st.au || isoJour(auj)];
+  if (st.periode === 'mois') return [isoJour(new Date(auj.getFullYear(), auj.getMonth(), 1)), isoJour(auj)];
+  if (st.periode === 'moisp') return [isoJour(new Date(auj.getFullYear(), auj.getMonth() - 1, 1)), isoJour(new Date(auj.getFullYear(), auj.getMonth(), 0))];
+  d.setDate(d.getDate() - (+st.periode - 1));
+  return [isoJour(d), isoJour(auj)];
+}
+async function chargerStats() {
+  const [du, au] = bornesStats();
+  S.stats.charge = true; if (S.vue === 'reglages') rendre();
+  try { S.stats.data = await api('stats', { du, au }); } catch (e) { toast(e.message, 'alerte'); }
+  S.stats.charge = false; if (S.vue === 'reglages') rendre();
+}
+function vueStats() {
+  const st = S.stats, d = st.data;
+  const cles = ['midi_place', 'midi_emporter', 'soir_place', 'soir_emporter'].filter(k => (!st.service || k.startsWith(st.service)) && (!st.mode || k.endsWith(st.mode)));
+  const somme = o => cles.reduce((a, k) => a + (o[k] || 0), 0);
+  const puce = (champ, v, txt) => `<button class="puce ${st[champ] === v ? 'active' : ''}" data-a="stats-f" data-f="${champ}" data-v="${v}">${txt}</button>`;
+  let corps = '<p class="vide petit">Chargement…</p>';
+  if (d) {
+    const lignes = d.plats.filter(p => p.type === st.type).map(p => ({ nom: p.nom, q: somme(p.q), ca: somme(p.ca), midi: (p.q.midi_place || 0) + (p.q.midi_emporter || 0), soir: (p.q.soir_place || 0) + (p.q.soir_emporter || 0), place: (p.q.midi_place || 0) + (p.q.soir_place || 0), emp: (p.q.midi_emporter || 0) + (p.q.soir_emporter || 0) }))
+      .filter(p => p.q > 0).sort((a, b) => b.q - a.q || b.ca - a.ca);
+    const max = lignes.length ? lignes[0].q : 1, totQ = lignes.reduce((a, p) => a + p.q, 0);
+    const ca = somme(d.total.ca), nbC = somme(d.total.commandes), couv = cles.filter(k => k.endsWith('place')).reduce((a, k) => a + (d.total.couverts[k] || 0), 0);
+    corps = `<p class="chiffres"><span><b>${nbC}</b> commande${nbC > 1 ? 's' : ''}</span><span><b>${euro(ca)}</b> indicatif</span>${couv ? `<span><b>${couv}</b> couverts · ${euro(ca / Math.max(1, couv))} / couvert</span>` : ''}<span>${d.total.jours} jour${d.total.jours > 1 ? 's' : ''} d'ouverture</span></p>
+      ${!lignes.length ? '<p class="vide petit">Aucune vente sur cette période.</p>' : `<ol class="stats-liste">${lignes.map((p, i) => `<li class="barre-top"><span style="width:${Math.round(p.q / max * 100)}%"></span>
+        <i>${i + 1}.</i> <b>${p.q}×</b> ${esc(p.nom)}<small>${Math.round(p.q / totQ * 100)} %${p.ca ? ' · ' + euro(p.ca) : ''}${!st.service ? ` · midi ${p.midi} / soir ${p.soir}` : ''}${!st.mode ? ` · sur place ${p.place} / emporter ${p.emp}` : ''}</small></li>`).join('')}</ol>`}
+      ${st.type === 'plat' ? '<p class="aide">Les plats pris dans un menu sont comptés ici ; le prix du menu est dans l\'onglet « Menus ».</p>' : ''}`;
+  }
+  const [du, au] = bornesStats();
+  return `<h2>📊 Statistiques des plats</h2>
+    <div class="puces">${puce('periode', '1', "Aujourd'hui")}${puce('periode', '7', '7 jours')}${puce('periode', '30', '30 jours')}${puce('periode', 'mois', 'Ce mois-ci')}${puce('periode', 'moisp', 'Mois dernier')}${puce('periode', 'perso', 'Dates…')}</div>
+    ${st.periode === 'perso' ? `<div class="puces stats-dates"><label>Du <input type="date" class="puce" data-a="stats-du" value="${du}"></label><label>au <input type="date" class="puce" data-a="stats-au" value="${au}"></label></div>` : `<p class="aide">Du ${dateCourte(du)} au ${dateCourte(au)}</p>`}
+    <div class="puces">${puce('service', '', 'Midi + soir')}${puce('service', 'midi', 'Midi')}${puce('service', 'soir', 'Soir')}</div>
+    <div class="puces">${puce('mode', '', 'Tout')}${puce('mode', 'place', 'Sur place')}${puce('mode', 'emporter', 'À emporter')}</div>
+    <div class="puces">${puce('type', 'plat', 'Plats')}${puce('type', 'menu', 'Menus')}${puce('type', 'boisson', 'Boissons')}</div>
+    ${st.charge && d ? '<p class="aide">Mise à jour…</p>' : ''}${corps}`;
+}
+
 function vueReglages() {
   const r = S.reglages;
   const cuisine = LS.get('mode_cuisine', false);
   const imp = r && r.imprimante;
   return `<section class="reglages">
+    ${vueStats()}
+
     <h2>Cet appareil</h2>
     <label class="interrupteur"><input type="checkbox" data-a="mode-cuisine" ${cuisine ? 'checked' : ''}><span>Tablette de la cuisine</span>
       <small>S'ouvre sur l'écran Cuisine, sonne à chaque nouvelle commande et garde l'écran allumé.</small></label>
@@ -851,6 +896,9 @@ function basculerPuce(note, n) {
 }
 
 const actions = {
+  'stats-f'(el) { S.stats[el.dataset.f] = el.dataset.v; if (el.dataset.f === 'periode') chargerStats(); else rendre(); },
+  'stats-du'(el) { S.stats.du = el.value; chargerStats(); },
+  'stats-au'(el) { S.stats.au = el.value; chargerStats(); },
   vue(el) {
     S.vue = el.dataset.v; S.feuille = null; LS.set('vue', S.vue);
     if (S.vue === 'reglages') chargerReglages();
@@ -1134,6 +1182,7 @@ async function chargerJours() {
 }
 
 async function chargerReglages() {
+  chargerStats();
   try { S.reglages = await api('reglages'); } catch (e) { toast(e.message, 'alerte'); }
   if (S.vue === 'reglages') rendre();
 }
