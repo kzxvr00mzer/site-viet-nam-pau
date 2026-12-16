@@ -16,12 +16,23 @@ const WEB_PAS = 15;         // un créneau toutes les 15 minutes
 const WEB_JOURS = 10;       // créneaux proposés sur les 10 prochains jours
 // Horaires de retrait par jour (1 = lundi … 7 = dimanche) : comme les horaires du site.
 const WEB_HORAIRES = [
-    2 => [['12:00', '13:45']],
-    3 => [['12:00', '13:45']],
-    4 => [['12:00', '13:45']],
-    5 => [['12:00', '13:45'], ['18:30', '21:15']],
-    6 => [['12:00', '13:45'], ['18:30', '21:15']],
+    2 => [['12:00', '14:00']],
+    3 => [['12:00', '14:00']],
+    4 => [['12:00', '14:00']],
+    5 => [['12:00', '14:00'], ['18:30', '21:30']],
+    6 => [['12:00', '14:00'], ['18:30', '21:30']],
 ];
+// Heures de retrait des formules (Kevin) : Menu du midi 12h–14h, Menu du soir 19h–21h30.
+const WEB_FENETRES_FORMULES = ['midi' => ['12:00', '14:00'], 'soir' => ['19:00', '21:30']];
+
+function web_fenetre_ok(string $service, string $h): bool {
+    $f = WEB_FENETRES_FORMULES[$service] ?? null;
+    return !$f || ($h >= $f[0] && $h <= $f[1]);
+}
+function web_fenetre_txt(string $service): string {
+    $f = WEB_FENETRES_FORMULES[$service];
+    return 'entre ' . preg_replace('/:00$|:/', 'h', $f[0]) . ' et ' . preg_replace('/:00$|:/', 'h', $f[1]);
+}
 // Fermetures exceptionnelles (dates incluses).
 const WEB_FERMETURES = [['2026-12-15', '2026-12-21']];
 
@@ -194,8 +205,8 @@ function web_commander(array $d): array {
             if ($k === null || !isset($ch['options'][(int)$k]) || !empty($ch['options'][(int)$k]['libre']))
                 return ['erreur' => $p['nom'] . ' : choix « ' . $ch['label'] . ' » manquant.'];
         }
-        if (!$cr['test'] && !empty($p['service']) && $p['service'] !== $cr['service'])
-            return ['erreur' => 'Le ' . $p['nom'] . ' est servi ' . ($p['service'] === 'midi' ? 'le midi' : 'le soir') . ' : changez de créneau ou retirez-le.', 'champ' => 'creneau'];
+        if (!$cr['test'] && !empty($p['service']) && !web_fenetre_ok($p['service'], $cr['h']))
+            return ['erreur' => 'Le ' . $p['nom'] . ' se retire ' . web_fenetre_txt($p['service']) . ' : changez de créneau ou retirez-le.', 'champ' => 'creneau'];
     }
     $lignes = lignes_valides($brutes, 'emporter');
     if (!$lignes) return ['erreur' => 'Votre panier est vide.'];

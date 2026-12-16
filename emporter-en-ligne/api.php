@@ -13,7 +13,7 @@ $d = json_decode((string)file_get_contents('php://input'), true) ?: [];
 try {
     switch ($action) {
         case 'carte':
-            json_sortie(['carte' => web_carte(), 'epuises' => epuises(), 'jours' => web_creneaux(), 'test' => web_creneau_test(), 'maintenant' => time()]);
+            json_sortie(['carte' => web_carte(), 'epuises' => epuises(), 'jours' => web_creneaux(), 'test' => web_creneau_test(), 'fenetres' => WEB_FENETRES_FORMULES, 'maintenant' => time()]);
         case 'payer':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
             $r = web_commander($d);

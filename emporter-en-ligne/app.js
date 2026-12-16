@@ -10,7 +10,7 @@ const LS = {
 };
 
 const S = {
-  carte: null, epuises: [], jours: [], test: null,
+  carte: null, epuises: [], jours: [], test: null, fenetres: {},
   panier: LS.get('panier', []),
   etape: 'carte', cat: null,
   jour: '', retrait: '', nom: LS.get('nom', ''), tel: LS.get('tel', ''),
@@ -77,9 +77,14 @@ function creneauChoisi() {
   return c ? Object.assign({ jour: j.jour, libelle: j.libelle }, c) : null;
 }
 const hFr = h => h.replace(':', 'h');
+/* Menu du midi : retrait 12h–14h ; Menu du soir : 19h–21h30 (fenêtres envoyées par le serveur). */
+const fenetreOk = (sv, h) => { const f = S.fenetres[sv]; return !f || (h >= f[0] && h <= f[1]); };
+const fenetreTxt = sv => { const f = S.fenetres[sv]; return f ? 'entre ' + f.map(x => x.replace(/:00$/, 'h').replace(':', 'h')).join(' et ') : ''; };
+const formulesPanier = () => [...new Set(S.panier.map(l => plat(l.id)).filter(p => p && p.service))];
+const creneauOk = h => formulesPanier().every(p => fenetreOk(p.service, h));
 function conflitsFormules(cr) {
   if (!cr || cr.test) return [];
-  return S.panier.map(l => plat(l.id)).filter(p => p && p.service && p.service !== cr.service);
+  return formulesPanier().filter(p => !fenetreOk(p.service, cr.h));
 }
 
 /* ---------- rendu ---------- */
@@ -100,7 +105,7 @@ function vueCarte() {
       const ep = S.epuises.includes(p.id);
       const dans = S.panier.filter(l => l.id === p.id).reduce((s, l) => s + l.qte, 0);
       return `<button class="plat ${ep ? 'epuise' : ''}" data-a="plat" data-id="${p.id}" ${ep ? 'disabled' : ''}>
-        <span class="txt"><b>${esc(p.nom)}</b>${p.service ? `<span class="pastille">${p.service === 'midi' ? 'Midi uniquement' : 'Soir uniquement'}</span>` : ''}
+        <span class="txt"><b>${esc(p.nom)}</b>${p.service ? `<span class="pastille">Retrait ${fenetreTxt(p.service)}</span>` : ''}
         ${p.desc ? `<small>${esc(p.desc)}</small>` : ''}
         ${p.choix ? `<small class="choix-txt">${p.choix.map(ch => esc(ch.label === 'Lequel ?' ? 'Au choix' : ch.label)).join(' · ')}</small>` : ''}
         ${ep ? '<small class="ep">Épuisé aujourd’hui</small>' : ''}</span>
@@ -154,8 +159,9 @@ function vueRetrait() {
     ${S.jours.length ? `<div class="jours">${S.jours.map(j => `<button class="jour ${S.jour === j.jour ? 'on' : ''}" data-a="jour" data-j="${j.jour}">${esc(j.libelle)}</button>`).join('')}</div>` : '<p class="discret">Aucun créneau dans les 10 prochains jours (fermeture).</p>'}
     ${S.test ? `<button class="jour test ${S.jour === 'test' ? 'on' : ''}" data-a="jour" data-j="test">🧪 Test : aujourd’hui à ${hFr(S.test.h)} <small>hors horaires, pour voir la commande arriver en cuisine</small></button>` : ''}
     ${jour ? ['midi', 'soir'].filter(sv => groupe(sv).length).map(sv => `<h3>${sv === 'midi' ? 'Midi' : 'Soir'}</h3>
-      <div class="creneaux">${groupe(sv).map(c => `<button class="creneau ${S.retrait === c.h ? 'on' : ''}" data-a="h" data-h="${c.h}">${hFr(c.h)}</button>`).join('')}</div>`).join('') : ''}
-    ${conflits.length ? `<p class="alerte">${conflits.map(p => `Le ${esc(p.nom)} est servi ${p.service === 'midi' ? 'le midi' : 'le soir'} uniquement.`).join(' ')} Changez de créneau ou retirez-le du panier.</p>` : ''}
+      <div class="creneaux">${groupe(sv).map(c => `<button class="creneau ${S.retrait === c.h ? 'on' : ''}" data-a="h" data-h="${c.h}" ${creneauOk(c.h) ? '' : 'disabled'}>${hFr(c.h)}</button>`).join('')}</div>`).join('') : ''}
+    ${formulesPanier().length ? `<p class="info">${formulesPanier().map(p => `${esc(p.nom)} : retrait ${fenetreTxt(p.service)}.`).join(' ')}</p>` : ''}
+    ${conflits.length ? `<p class="alerte">${conflits.map(p => `Le ${esc(p.nom)} se retire ${fenetreTxt(p.service)}.`).join(' ')} Changez de créneau ou retirez-le du panier.</p>` : ''}
     <h2>Vos coordonnées</h2>
     <label class="champ ${S.champ === 'nom' ? 'faux' : ''}">Nom (pour le retrait)<input type="text" data-champ="nom" value="${esc(S.nom)}" maxlength="20" autocomplete="name" placeholder="ex. : Martin"></label>
     <label class="champ ${S.champ === 'tel' ? 'faux' : ''}">Téléphone<input type="tel" data-champ="tel" value="${esc(S.tel)}" maxlength="16" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78"></label>
@@ -325,7 +331,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.feuille
 async function charger() {
   const d = await api('carte');
   if (!d._ok) throw new Error(d.erreur);
-  S.carte = d.carte; S.epuises = d.epuises || []; S.jours = d.jours || []; S.test = d.test;
+  S.carte = d.carte; S.epuises = d.epuises || []; S.jours = d.jours || []; S.test = d.test; S.fenetres = d.fenetres || {};
   S.panier = S.panier.filter(l => plat(l.id));  // plats retirés de la carte depuis
   if (S.jour && S.jour !== 'test' && !S.jours.some(j => j.jour === S.jour)) { S.jour = ''; S.retrait = ''; }
   if (S.jour === 'test') S.retrait = S.test ? S.test.h : '';
