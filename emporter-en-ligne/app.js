@@ -13,7 +13,7 @@ const S = {
   carte: null, epuises: [], jours: [], test: null, fenetres: {},
   panier: LS.get('panier', []),
   etape: 'carte', cat: null,
-  jour: '', retrait: '', nom: LS.get('nom', ''), tel: LS.get('tel', ''),
+  jour: '', retrait: '', nom: LS.get('nom', ''), tel: LS.get('tel', ''), noteCmd: '', noteOuverte: -1,
   feuille: null,       // plat en cours de choix : { plat, choix: [], qte }
   panierOuvert: false,
   carteBancaire: { email: '', numero: '', expiration: '', cvc: '', titulaire: '' },
@@ -49,6 +49,7 @@ function texteChoix(l) {
   const p = plat(l.id); if (!p) return [];
   return (p.choix || []).map((ch, i) => ch.options[l.choix[i]]?.n).filter(Boolean);
 }
+const PUCES = ['Sans oignons', 'Sans légumes', 'Sans coriandre', 'Sans cacahuètes', 'Pas épicé', 'Bien épicé', 'Sauce à part'];
 const nbArticles = () => S.panier.reduce((s, l) => s + l.qte, 0);
 const total = () => S.panier.reduce((s, l) => s + prixLigne(l) * l.qte, 0);
 const sauver = () => { LS.set('panier', S.panier); };
@@ -124,8 +125,12 @@ function vuePanier() {
     <div class="poignee"></div><h2>Votre panier</h2>
     ${S.panier.length ? `<ul class="lignes">${S.panier.map((l, i) => `<li>
       <div class="qte"><button data-a="moins" data-i="${i}" aria-label="Retirer un">−</button><b>${l.qte}</b><button data-a="plusl" data-i="${i}" aria-label="Ajouter un">+</button></div>
-      <div class="txt"><b>${esc(plat(l.id)?.nom)}</b>${texteChoix(l).length ? `<small>${texteChoix(l).map(esc).join(' · ')}</small>` : ''}</div>
-      <span class="prix">${euro(prixLigne(l) * l.qte)}</span></li>`).join('')}</ul>
+      <div class="txt"><b>${esc(plat(l.id)?.nom)}</b>${texteChoix(l).length ? `<small>${texteChoix(l).map(esc).join(' · ')}</small>` : ''}
+        ${S.noteOuverte === i ? '' : `<button class="lien-note" data-a="note" data-i="${i}">${l.note ? `✎ <i>${esc(l.note)}</i>` : '✎ Ajouter une remarque pour la cuisine'}</button>`}</div>
+      <span class="prix">${euro(prixLigne(l) * l.qte)}</span>
+      ${S.noteOuverte === i ? `<div class="edit-note"><input data-ln="${i}" value="${esc(l.note || '')}" maxlength="80" placeholder="ex. : sans oignons, pas épicé…" enterkeyhint="done">
+        <div class="puces">${PUCES.map(t => `<button data-a="puce" data-i="${i}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+        <button class="btn petit" data-a="note-ok">OK</button></div>` : ''}</li>`).join('')}</ul>
       <p class="total-ligne"><span>Total</span><b>${euro(total())}</b></p>
       <button class="btn principal large" data-a="vers-retrait">Choisir l’heure de retrait</button>` : '<p class="vide">Votre panier est vide.</p>'}
     <button class="btn lien" data-a="fermer">Continuer mes achats</button>
@@ -165,8 +170,9 @@ function vueRetrait() {
     <h2>Vos coordonnées</h2>
     <label class="champ ${S.champ === 'nom' ? 'faux' : ''}">Nom (pour le retrait)<input type="text" data-champ="nom" value="${esc(S.nom)}" maxlength="20" autocomplete="name" placeholder="ex. : Martin"></label>
     <label class="champ ${S.champ === 'tel' ? 'faux' : ''}">Téléphone<input type="tel" data-champ="tel" value="${esc(S.tel)}" maxlength="16" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78"></label>
+    <label class="champ">Remarque pour la cuisine <small class="facultatif">(facultatif)</small><input type="text" data-champ="noteCmd" value="${esc(S.noteCmd)}" maxlength="100" placeholder="ex. : allergie aux arachides, couverts…"></label>
     <h2>Récapitulatif</h2>
-    <ul class="recap">${S.panier.map(l => `<li><span>${l.qte} × ${esc(plat(l.id)?.nom)}${texteChoix(l).length ? `<small>${texteChoix(l).map(esc).join(' · ')}</small>` : ''}</span><b>${euro(prixLigne(l) * l.qte)}</b></li>`).join('')}</ul>
+    <ul class="recap">${S.panier.map(l => `<li><span>${l.qte} × ${esc(plat(l.id)?.nom)}${texteChoix(l).length ? `<small>${texteChoix(l).map(esc).join(' · ')}</small>` : ''}${l.note ? `<small class="note">✎ ${esc(l.note)}</small>` : ''}</span><b>${euro(prixLigne(l) * l.qte)}</b></li>`).join('')}</ul>
     <p class="total-ligne"><span>Total</span><b>${euro(total())}</b></p>
     ${S.erreur ? `<p class="alerte">${esc(S.erreur)}</p>` : ''}
   </main>
@@ -221,7 +227,7 @@ function vueMerci() {
     <p class="numero">Commande n° <b>${c.numero}</b></p>
     <p class="quand">Retrait <b>${esc(c.libelle_jour).toLowerCase()} à ${hFr(c.retrait)}</b><br>168 avenue Jean-Mermoz, 64000 Pau</p>
     ${c.etat === 'annulee' ? '<p class="alerte">Commande annulée par le restaurant.</p>' : `<ol class="suivi">${etats.map((e, i) => `<li class="${i <= n ? 'fait' : ''}">${e[1]}</li>`).join('')}</ol>`}
-    <ul class="recap">${c.lignes.map(l => `<li><span>${l.qte} × ${esc(l.nom)}${l.options.length ? `<small>${l.options.map(esc).join(' · ')}</small>` : ''}</span><b>${euro((l.prix || 0) * l.qte)}</b></li>`).join('')}</ul>
+    <ul class="recap">${c.lignes.map(l => `<li><span>${l.qte} × ${esc(l.nom)}${l.options.length ? `<small>${l.options.map(esc).join(' · ')}</small>` : ''}${l.note ? `<small class="note">✎ ${esc(l.note)}</small>` : ''}</span><b>${euro((l.prix || 0) * l.qte)}</b></li>`).join('')}</ul>
     <p class="total-ligne"><span>Payé</span><b>${euro(c.total)}</b></p>
     ${S.recu ? `<p class="discret">${esc(S.recu.marque)} •••• ${esc(S.recu.last4)} · réf. ${esc(S.recu.id)}</p>` : ''}
     <button class="btn principal large" data-a="nouvelle">Nouvelle commande</button>
@@ -247,8 +253,8 @@ async function payer() {
   await new Promise(r => setTimeout(r, 1200));  // temps de « traitement » comme une vraie banque
   try {
     const d = await api('payer', {
-      nom: S.nom.trim(), tel: S.tel, jour: cr.jour, retrait: cr.h,
-      lignes: S.panier.map(l => ({ id: l.id, qte: l.qte, choix: l.choix })),
+      nom: S.nom.trim(), tel: S.tel, jour: cr.jour, retrait: cr.h, note: S.noteCmd.trim(),
+      lignes: S.panier.map(l => ({ id: l.id, qte: l.qte, choix: l.choix, note: (l.note || '').trim() })),
       carte: { numero: S.carteBancaire.numero, expiration: S.carteBancaire.expiration, cvc: S.carteBancaire.cvc },
     });
     if (!d._ok) {
@@ -260,7 +266,7 @@ async function payer() {
     }
     S.commande = d.commande; S.recu = d.paiement;
     LS.set('derniere', { cle: d.commande.cle, recu: d.paiement });
-    S.panier = []; sauver();
+    S.panier = []; sauver(); S.noteCmd = '';
     S.carteBancaire = { email: '', numero: '', expiration: '', cvc: '', titulaire: '' };
     S.paiement = { enCours: false, erreur: '', champ: '' };
     aller('merci'); suivre();
@@ -296,9 +302,12 @@ document.addEventListener('click', e => {
   else if (a === 'opt') S.feuille.choix[+el.dataset.i] = +el.dataset.k;
   else if (a === 'fq') S.feuille.qte = Math.max(1, Math.min(20, S.feuille.qte + +el.dataset.d));
   else if (a === 'ajouter') { ajouter(S.feuille.plat.id, S.feuille.choix.slice(), S.feuille.qte); S.feuille = null; }
+  else if (a === 'note') { S.noteOuverte = +el.dataset.i; rendre(); $(`[data-ln="${el.dataset.i}"]`)?.focus(); return; }
+  else if (a === 'puce') { const l = S.panier[+el.dataset.i], t = el.dataset.t; l.note = l.note ? (l.note.toLowerCase().includes(t.toLowerCase()) ? l.note : l.note + ', ' + t.toLowerCase()) : t; l.note = l.note.slice(0, 80); sauver(); rendre(); return; }
+  else if (a === 'note-ok') S.noteOuverte = -1;
   else if (a === 'ouvrir-panier') { S.panierOuvert = true; $('#toast')?.classList.remove('vu'); }
-  else if (a === 'fermer') { S.panierOuvert = false; S.feuille = null; }
-  else if (a === 'moins') { const l = S.panier[+el.dataset.i]; l.qte--; if (l.qte <= 0) S.panier.splice(+el.dataset.i, 1); sauver(); }
+  else if (a === 'fermer') { S.panierOuvert = false; S.feuille = null; S.noteOuverte = -1; }
+  else if (a === 'moins') { S.noteOuverte = -1; const l = S.panier[+el.dataset.i]; l.qte--; if (l.qte <= 0) S.panier.splice(+el.dataset.i, 1); sauver(); }
   else if (a === 'plusl') { S.panier[+el.dataset.i].qte = Math.min(99, S.panier[+el.dataset.i].qte + 1); sauver(); }
   else if (a === 'vers-retrait') { if (!S.jour && S.jours.length) S.jour = S.jours[0].jour; aller('retrait'); return; }
   else if (a === 'vers-carte') { aller('carte'); return; }
@@ -316,6 +325,8 @@ document.addEventListener('input', e => {
   if (t.dataset.champ) {
     S[t.dataset.champ] = t.value; S.champ = '';
     rendre();
+  } else if (t.dataset.ln !== undefined) {
+    const l = S.panier[+t.dataset.ln]; if (l) { l.note = t.value; sauver(); }
   } else if (t.dataset.cb) {
     let v = t.value;
     if (t.dataset.cb === 'numero') v = formatNumero(v);
@@ -326,7 +337,7 @@ document.addEventListener('input', e => {
     if (t.dataset.cb === 'numero') { const m = $('.co-marque'); if (m) m.textContent = /^4/.test(v) ? 'VISA' : /^(5[1-5]|2[2-7])/.test(v) ? 'MC' : /^3[47]/.test(v) ? 'AMEX' : ''; }
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.feuille || S.panierOuvert)) { S.feuille = null; S.panierOuvert = false; rendre(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.ln !== undefined) { S.noteOuverte = -1; rendre(); return; } if (e.key === 'Escape' && (S.feuille || S.panierOuvert)) { S.feuille = null; S.panierOuvert = false; rendre(); } });
 
 async function charger() {
   const d = await api('carte');

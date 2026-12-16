@@ -193,7 +193,7 @@ function web_commander(array $d): array {
     foreach ((array)($d['lignes'] ?? []) as $b) {
         if (!is_array($b) || strpos((string)($b['id'] ?? ''), '__') === 0) continue;
         unset($b['libres'], $b['suivre'], $b['part']);
-        $b['note'] = '';
+        $b['note'] = texte_court((string)($b['note'] ?? ''), 80);  // ex. « sans oignons »
         $brutes[] = $b;
     }
     $idx = plats_index('emporter');
@@ -219,7 +219,7 @@ function web_commander(array $d): array {
     $c = creer_commande([
         'mode' => 'emporter', 'table' => $nom, 'retrait' => $cr['h'], 'lignes' => $brutes,
         'cle' => 'web-' . bin2hex(random_bytes(8)),
-        'note' => 'PAYÉE EN LIGNE (TEST) ' . web_euro($total) . ' · ' . $p['marque'] . ' •••• ' . $p['last4'] . ' · Tél ' . $tel
+        'note' => (($nc = texte_court((string)($d['note'] ?? ''), 100)) !== '' ? $nc . ' — ' : '') . 'PAYÉE EN LIGNE (TEST) ' . web_euro($total) . ' · ' . $p['marque'] . ' •••• ' . $p['last4'] . ' · Tél ' . $tel
             . ($cr['jour'] !== date('Y-m-d') ? ' · commandée le ' . date('d/m à H:i') : ''),
     ], [
         'canal' => 'web', 'jour' => $cr['jour'], 'service' => $cr['service'],
@@ -233,7 +233,7 @@ function web_suivi_formater(array $c): array {
     return [
         'cle' => $c['cle'], 'numero' => $c['numero'], 'nom' => $c['table_nom'], 'jour' => $c['jour'],
         'libelle_jour' => web_libelle_jour(strtotime($c['jour'] . ' 12:00')), 'retrait' => $c['retrait'], 'etat' => $c['etat'],
-        'lignes' => array_map(function ($l) { return ['nom' => $l['nom'], 'qte' => $l['qte'], 'options' => $l['options'], 'prix' => $l['prix']]; }, $c['lignes']),
+        'lignes' => array_map(function ($l) { return ['nom' => $l['nom'], 'qte' => $l['qte'], 'options' => $l['options'], 'prix' => $l['prix'], 'note' => $l['note'] ?? '']; }, $c['lignes']),
         'total' => web_total($c['lignes']),
     ];
 }

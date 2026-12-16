@@ -180,3 +180,12 @@ body.blanc #app { max-width: none; padding-bottom: 0; }
 .co-lignes li > span:last-child { white-space: nowrap; }
 .creneau:disabled { opacity: .35; text-decoration: line-through; }
 .info { background: #fbe7c2; color: #7a4b05; border-radius: 12px; padding: .6rem .9rem; font-size: .88rem; margin: .8rem 0 0; }
+.lien-note { display: block; border: 0; background: none; padding: .25rem 0 0; color: var(--laque); font-size: .8rem; text-align: left; }
+.lien-note i { color: var(--encre); }
+.edit-note { grid-column: 1 / -1; display: grid; gap: .5rem; }
+.edit-note input { font: inherit; padding: .6rem .8rem; border-radius: 10px; border: 1.5px solid var(--or); }
+.puces { display: flex; flex-wrap: wrap; gap: .35rem; }
+.puces button { border: 1px solid var(--creme-2); background: #fff; border-radius: 999px; padding: .3rem .7rem; font-size: .8rem; }
+.btn.petit { justify-self: end; padding: .45rem 1.1rem; background: var(--nuit); color: var(--creme); }
+small.note { color: var(--laque) !important; font-style: italic; }
+small.facultatif { display: inline; font-weight: 400; }
