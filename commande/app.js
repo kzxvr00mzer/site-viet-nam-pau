@@ -439,7 +439,7 @@ function feuille() {
   } else if (f.type === 'table') {
     const cmds = (f.commandes || []).filter(c => c.etat !== 'annulee');
     const couv = Math.max(0, ...cmds.map(c => c.couverts || 0));
-    contenu = `<h3>${esc(nomTable(f.table))}${couv ? ` · ${couv} couverts` : ''}</h3>
+    contenu = `<h3>${esc(nomTable(f.table))}${couv ? ` · ${couv} couverts` : ''} ${tagServeur(cmds)}</h3>
       ${!f.commandes ? '<p class="vide petit">Chargement…</p>' : !cmds.length ? '<p class="vide petit">Aucune commande en cours pour cette table.</p>' : `
       <p class="aide">Installée à ${cmds[0].heure} · ${cmds.length} envoi${cmds.length > 1 ? 's' : ''} en cuisine · service du ${cmds[0].service}</p>
       ${recap(cmds)}
@@ -551,7 +551,7 @@ function vueTables() {
     ${tri.length ? `<div class="mur-tables">${tri.map(([t, cmds]) => {
       const e = etats.get(t);
       return `<button class="carte-table ${e.classe}" data-a="voir-table" data-t="${esc(t)}">
-        <b>${esc(nomTable(t))}</b><span>${cmds.length} envoi${cmds.length > 1 ? 's' : ''} · installée depuis <b>${e.min} min</b></span>
+        <b>${esc(nomTable(t))}</b>${tagServeur(cmds)}<span>${cmds.length} envoi${cmds.length > 1 ? 's' : ''} · installée depuis <b>${e.min} min</b></span>
         <span>${e.classe === 'prep' ? 'en préparation' : e.classe === 'prete' ? '🔔 prête à servir' : 'servie'}</span>${e.attente ? '<span class="tag-suivre">⏸ suite en attente</span>' : ''}${dessertsADemander(t).length ? '<span class="tag-dessert">🍨 dessert à demander</span>' : ''}<em>${euro(totalCmds(cmds))}</em></button>`;
     }).join('')}</div>` : '<p class="vide">Aucune table installée pour le moment.</p>'}
     ${emp.length ? `<h2>À emporter en attente</h2><div class="mur-tables">${emp.map(c => `<button class="carte-table emp" data-a="apercu" data-id="${c.id}">${c.canal ? etiquette(c) : ''}<b>${esc(c.table_nom)}</b>
@@ -798,6 +798,8 @@ function vueService() {
     </div>
     ${cartes.length ? `<div class="mur mur-service">${cartes.join('')}</div>` : '<p class="vide">Aucune table en cours.</p>'}`;
 }
+const serveursDe = cmds => [...new Set(cmds.map(c => (c.serveur || '').trim()).filter(Boolean))];
+const tagServeur = cmds => { const n = serveursDe(cmds); return n.length ? `<span class="tag-serveur">👤 ${esc(n.join(', '))}</span>` : ''; };
 function carteService(cmds, t) {
   cmds = [...cmds].sort((a, b) => a.id - b.id);
   const c0 = cmds[0], emp = c0.mode === 'emporter';
@@ -815,7 +817,7 @@ function carteService(cmds, t) {
   return `<article class="cmd service ${total && donnes === total ? 'tout-donne' : ''} ${emp ? 'emp' : ''}">
     <header>
       ${emp ? etiquette(c0) : ''}
-      <h3>${emp ? esc(c0.table_nom) : `<button class="lien-table" data-a="voir-table" data-t="${esc(t)}">${esc(nomTable(t))}</button>`}</h3>
+      <h3>${emp ? esc(c0.table_nom) : `<button class="lien-table" data-a="voir-table" data-t="${esc(t)}">${esc(nomTable(t))}</button>`} ${tagServeur(cmds)}</h3>
       <span class="meta">${emp ? (c0.retrait ? 'retrait ' + c0.retrait.replace(':', 'h') : 'dès que prêt') : `${couv ? couv + ' couv. · ' : ''}${cmds.length} envoi${cmds.length > 1 ? 's' : ''}`} · ${m} min</span>
       <span class="depuis compteur">${total ? `${donnes}/${total} donné${donnes > 1 ? 's' : ''}` : ''}</span>
     </header>
