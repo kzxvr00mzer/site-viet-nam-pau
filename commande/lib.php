@@ -257,13 +257,14 @@ function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, strin
     foreach (array_slice($idx, 1) as $i) $options[] = $noms[$i];
     $label = $plat['choix'][$idx[0]]['label'];
     $o0 = $plat['choix'][$idx[0]]['options'][(int)$b['choix'][$idx[0]]];
+    $plus_tard = !empty($o0['plus_tard']);  // « Choix plus tard » : rappel « dessert à demander », rien en cuisine
     return [
-        'id' => $plat['id'], 'nom' => $noms[$idx[0]], 'qte' => $qte, 'options' => $options,
+        'id' => $plat['id'], 'nom' => $plus_tard ? 'Dessert à demander' : $noms[$idx[0]], 'qte' => $qte, 'options' => $options,
         'note' => texte_court((string)($b['note'] ?? ''), 120),
         'prix' => $k === 0 && $plat['prix'] !== null ? round((float)$plat['prix'] + $sup, 2) : 0.0,
-        'rang' => $rang, 'cat' => $cat, 'boisson' => $label === 'Boisson', 'hors_cuisine' => !empty($o0['hc']),
+        'rang' => $rang, 'cat' => $cat, 'boisson' => $label === 'Boisson', 'hors_cuisine' => !empty($o0['hc']) || $plus_tard, 'a_demander' => $plus_tard,
         'menu' => $plat['nom'], 'part' => $k, 'groupe' => texte_court((string)($b['groupe'] ?? ''), 24),
-        'suivre' => !empty($b['suivre']) && $label !== 'Boisson' && empty($o0['hc']),
+        'suivre' => !empty($b['suivre']) && $label !== 'Boisson' && empty($o0['hc']) && !$plus_tard,
     ];
 }
 
@@ -418,6 +419,7 @@ function stats_plats(string $du, string $au): array {
             $q = max(0, (int)($l['qte'] ?? 0));
             $ca = (float)($l['prix'] ?? 0) * $q;
             $tot['ca'][$k] += $ca;
+            if (!empty($l['a_demander'])) continue;
             $type = est_boisson($l) ? 'boisson' : 'plat';
             if (!empty($l['menu'])) {
                 $ajoute((string)$l['nom'], $type, $q, 0.0, $k);
@@ -496,7 +498,14 @@ function envoyer_suite(string $table, string $serveur = ''): array {
             ->execute([json_encode($garde, JSON_UNESCAPED_UNICODE), json_encode($faits), $cuisine, $c['id']]);
     }
     if (!$lancees) { $pdo->rollBack(); throw new InvalidArgumentException('Rien à envoyer : pas de plat en attente pour cette table.'); }
-    $c0 = $cmds[0];
+    $id = inserer_suite($cmds[0], $table, $lancees, $serveur);
+    $pdo->commit();
+    return commande($id);
+}
+
+/** Nouvelle commande SUITE pour une table (dans une transaction ouverte). */
+function inserer_suite(array $c0, string $table, array $lancees, string $serveur): int {
+    $pdo = db();
     $jour = date('Y-m-d');
     $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM commandes WHERE jour = ?');
     $st->execute([$jour]);
@@ -507,8 +516,46 @@ function envoyer_suite(string $table, string $serveur = ''): array {
     $id = (int)$pdo->lastInsertId();
     if (reglage('imprimante_active') === '1')
         $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
+    return $id;
+}
+
+/**
+ * Menu du midi pris avec « Choix plus tard » : le serveur choisit enfin le dessert.
+ * Glace, café, thé : la ligne est simplement remplacée (rien en cuisine).
+ * Dessert cuisiné : la ligne quitte sa commande et part en cuisine dans une SUITE.
+ */
+function choisir_dessert(int $id, int $i, int $k, string $serveur = ''): array {
+    $c = commande($id);
+    $l = $c['lignes'][$i] ?? null;
+    if (!$c || !$l || empty($l['a_demander'])) throw new InvalidArgumentException('Ce dessert a déjà été choisi.');
+    $plat = null;
+    foreach (carte()['place']['categories'] as $cat) foreach ($cat['plats'] as $p) if ($p['id'] === $l['id']) $plat = $p;
+    $o = null;
+    foreach (($plat['choix'] ?? []) as $ch) if ($ch['label'] === 'Dessert') $o = $ch['options'][$k] ?? null;
+    if (!$o || !empty($o['plus_tard'])) throw new InvalidArgumentException('Choisissez un dessert.');
+    unset($l['a_demander']);
+    $l['nom'] = $o['n'];
+    $l['hors_cuisine'] = !empty($o['hc']);
+    $pdo = db();
+    $pdo->beginTransaction();
+    $lignes = $c['lignes'];
+    if ($l['hors_cuisine']) {
+        $lignes[$i] = $l;
+        $pdo->prepare('UPDATE commandes SET lignes = ? WHERE id = ?')->execute([json_encode($lignes, JSON_UNESCAPED_UNICODE), $id]);
+        $pdo->commit();
+        return commande($id);
+    }
+    $garde = []; $faits = [];
+    foreach ($lignes as $n => $x) {
+        if ($n === $i) continue;
+        if (in_array($n, $c['faits'], true)) $faits[] = count($garde);
+        $garde[] = $x;
+    }
+    $pdo->prepare('UPDATE commandes SET lignes = ?, faits = ? WHERE id = ?')
+        ->execute([json_encode($garde, JSON_UNESCAPED_UNICODE), json_encode($faits), $id]);
+    $nouv = inserer_suite($c, $c['table_nom'], [$l], $serveur);
     $pdo->commit();
-    return commande($id);
+    return commande($nouv);
 }
 
 /** Déplace une table vers une autre ; si l'autre est déjà installée, les deux additions sont regroupées. */

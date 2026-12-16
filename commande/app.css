@@ -361,3 +361,12 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .etiquette.uber{background:#06a35a}
 .carte-table.emp .etiquette.uber{justify-self:start}
 @media (min-width:700px){.accueil{grid-template-columns:repeat(3,1fr)}.accueil .btn{grid-column:1/-1}}
+/* Menu du midi « Choix plus tard » : rappel du dessert à demander */
+.tag-dessert{display:inline-block;background:#fde7c4;color:#8a4b00;border-radius:6px;padding:.05em .45em;font-size:.85em;font-weight:800;white-space:nowrap}
+.carte-table .tag-dessert{justify-self:start;font-size:.78rem}
+.rappel-dessert{grid-column:1/-1;display:block;width:100%;text-align:left;border:2px solid #f0a53a;background:#fff4e0;color:#6b3a00;border-radius:12px;padding:.6em .8em;font-size:.95rem;margin-top:.4em}
+.bloc-dessert{border:2px solid #f0a53a;background:#fff4e0;border-radius:12px;padding:.6em .8em;margin:.6em 0}
+.bloc-dessert ul{list-style:none;padding:0;margin:.4em 0 0}
+.bloc-dessert li{display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.3em 0}
+.choix-dessert{display:grid;gap:.5em;margin:.6em 0}
+.entete-cmd{flex-wrap:wrap}.entete-cmd .rappel-dessert{flex-basis:100%;order:9}
