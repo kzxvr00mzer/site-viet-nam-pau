@@ -1,0 +1,10 @@
+# Commande en ligne (prototype caché, paiement fictif) : jamais indexée, jamais en cache.
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow"
+  Header always set Cache-Control "no-store"
+</IfModule>
+Options -Indexes
+DirectoryIndex index.php
+<FilesMatch "^web\.php$">
+  Require all denied
+</FilesMatch>

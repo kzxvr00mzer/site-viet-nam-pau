@@ -386,3 +386,6 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 /* Statistiques rangées en bas des Réglages, ouvertes à la demande */
 .ouvrir-stats{display:flex;justify-content:space-between;align-items:center;width:100%}
 .bloc-stats{border:1px solid var(--trait);border-radius:12px;padding:.8em;margin:.6em 0}
+/* Commande passée et payée en ligne (page cachée /emporter-en-ligne/) */
+.etiquette.web{background:#4f46e5}
+.carte-table.emp .etiquette.web{justify-self:start}

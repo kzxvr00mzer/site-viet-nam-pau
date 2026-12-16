@@ -148,10 +148,10 @@ function carteActive() {
   carteActive.memo = { mode: S.brouillon.mode, sv, carte };
   return carte;
 }
-const nomCmd = c => c.mode === 'emporter' ? (c.canal === 'uber' ? 'Uber Eats · ' : 'Emporter · ') + c.table_nom : nomTable(c.table_nom);
+const nomCmd = c => c.mode === 'emporter' ? (c.canal === 'uber' ? 'Uber Eats · ' : c.canal === 'web' ? 'En ligne · ' : 'Emporter · ') + c.table_nom : nomTable(c.table_nom);
 /* Étiquette d'une commande : sur place, à emporter (comptoir / téléphone) ou Uber Eats. */
-const genre = o => o.mode !== 'emporter' ? 'place' : o.canal === 'uber' ? 'uber' : 'emporter';
-const libGenre = o => ({ place: 'Sur place', emporter: 'À emporter', uber: 'Uber Eats' }[genre(o)]);
+const genre = o => o.mode !== 'emporter' ? 'place' : o.canal === 'uber' ? 'uber' : o.canal === 'web' ? 'web' : 'emporter';
+const libGenre = o => ({ place: 'Sur place', emporter: 'À emporter', uber: 'Uber Eats', web: 'En ligne · payée' }[genre(o)]);
 const etiquette = (o, court) => `<span class="etiquette ${genre(o)}">${court && genre(o) === 'emporter' ? 'Emporter' : libGenre(o)}</span>`;
 function plat(id) {
   for (const c of carteActive().categories) for (const p of c.plats) if (p.id === id) return p;
@@ -553,7 +553,7 @@ function vueTables() {
         <b>${esc(nomTable(t))}</b><span>${cmds.length} envoi${cmds.length > 1 ? 's' : ''} · installée depuis <b>${e.min} min</b></span>
         <span>${e.classe === 'prep' ? 'en préparation' : e.classe === 'prete' ? '🔔 prête à servir' : 'servie'}</span>${e.attente ? '<span class="tag-suivre">⏸ suite en attente</span>' : ''}${dessertsADemander(t).length ? '<span class="tag-dessert">🍨 dessert à demander</span>' : ''}<em>${euro(totalCmds(cmds))}</em></button>`;
     }).join('')}</div>` : '<p class="vide">Aucune table installée pour le moment.</p>'}
-    ${emp.length ? `<h2>À emporter en attente</h2><div class="mur-tables">${emp.map(c => `<button class="carte-table emp" data-a="apercu" data-id="${c.id}">${c.canal === 'uber' ? etiquette(c) : ''}<b>${esc(c.table_nom)}</b>
+    ${emp.length ? `<h2>À emporter en attente</h2><div class="mur-tables">${emp.map(c => `<button class="carte-table emp" data-a="apercu" data-id="${c.id}">${c.canal ? etiquette(c) : ''}<b>${esc(c.table_nom)}</b>
       <span>${c.retrait ? 'retrait ' + c.retrait.replace(':', 'h') : 'dès que prêt'}</span><span>${etatTxt(c)}</span><em>${euro(totalCmds([c]))}</em></button>`).join('')}</div>` : ''}`;
 }
 
