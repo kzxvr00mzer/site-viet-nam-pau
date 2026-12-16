@@ -137,6 +137,11 @@ h1 em { color: var(--gold); font-style: italic; }
 .sheet .btn-ghost { color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 18, 20, .3); }
 
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+body.apercu { background: transparent; min-height: 0; }
+body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-wrap), .apercu #confetti { display: none !important; }
+.apercu .app { min-height: 0; padding: 0; }
+.apercu #s2 { padding: 0; animation: none; }
+.apercu .wheel-wrap { width: 84vmin; margin: 6vmin auto 0; cursor: pointer; }
 @media (max-height: 640px) { .teaser { width: 96px; height: 96px; } h1 { font-size: 1.85rem; } .screen { gap: .75rem; } }
 @media (prefers-reduced-motion: reduce) { .teaser svg, .ticket .shine, .live i { animation: none; } }
 </style>
@@ -235,6 +240,21 @@ h1 em { color: var(--gold); font-style: italic; }
   ];
   var API = "/commande/roue.php", KEY_APP = "vnp-roue-appareil";
   var KEY = "vnp-roue-v1", KEY_CLICK = "vnp-roue-avis", WAIT = 12, DAY = 864e5, SEG = 360 / PRIZES.length;
+  /* Les lots réglés par le restaurant (onglet 🎁 de l'appli) remplacent ceux ci-dessus. */
+  function setLots(lots) {
+    if (!lots || lots.length < 2) return;
+    var n = 0;
+    PRIZES = lots.map(function (l) {
+      var p = { t: l.nom, s: l.detail, l1: l.roue1, l2: l.roue2, jackpot: !!l.rare };
+      if (p.jackpot) { p.bg = "#e2b552"; p.fg = "#3b0a10"; } else { p.bg = n % 2 ? "#fff3dc" : "#b3202a"; p.fg = n % 2 ? "#7d1219" : "#fff3dc"; n++; }
+      return p;
+    });
+    SEG = 360 / PRIZES.length;
+    $("wheel").setAttribute("aria-label", "Roue de la fortune avec " + PRIZES.length + " cadeaux");
+    toFit = []; ["wheel", "mini"].forEach(function (id) { $(id).innerHTML = ""; });
+    drawWheel($("wheel"), 172, true); drawWheel($("mini"), 80, false);
+    if ($("s2").classList.contains("is-active")) fitAll();
+  }
   var $ = function (id) { return document.getElementById(id); };
   var store = {
     get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -339,7 +359,7 @@ h1 em { color: var(--gold); font-style: italic; }
       .then(function (r) { return r.json().catch(function () { return { erreur: "Réponse illisible du serveur." }; }).then(function (j) { j.status = r.status; return j; }); },
             function () { return { erreur: "Pas de connexion internet. Réessayez dans un instant.", reseau: true }; });
   }
-  function depuisServeur(t) { return { p: t.lot, code: t.code, t: t.cree * 1000, used: t.utilise ? t.utilise * 1000 : null, srv: true }; }
+  function depuisServeur(t) { return { p: t.lot, nom: t.nom, detail: t.detail, code: t.code, t: t.cree * 1000, used: t.utilise ? t.utilise * 1000 : null, srv: true }; }
   $("spin").addEventListener("click", function () {
     if (spinning) return;
     if (store.get(KEY)) return renderTicket(store.get(KEY), false);
@@ -351,11 +371,12 @@ h1 em { color: var(--gold); font-style: italic; }
         $("spin-note").textContent = j.erreur || "Erreur, réessayez.";
         return;
       }
+      if (j.lots) setLots(j.lots);                      // la roue affichée = celle du tirage
       var ticket = depuisServeur(j.ticket), idx = ticket.p;
       store.set(KEY, ticket);                           // gardé avant l'animation : rafraîchir ne permet pas de rejouer
       spinTo(idx, function () {
         if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
-        confetti(PRIZES[idx].jackpot ? 260 : 150);
+        confetti(PRIZES[idx] && PRIZES[idx].jackpot ? 260 : 150);
         setTimeout(function () { renderTicket(ticket, true); }, 900);
       });
     });
@@ -368,6 +389,8 @@ h1 em { color: var(--gold); font-style: italic; }
   var clockTimer = null;
   function renderTicket(tk, fresh) {
     var p = PRIZES[tk.p] || PRIZES[0], tEl = $("ticket");
+    if (tk.nom && tk.nom !== p.t) p = { t: tk.nom, s: tk.detail || "", jackpot: false };  // la roue a changé depuis le tirage
+    else if (tk.nom) p = { t: tk.nom, s: tk.detail || p.s, jackpot: p.jackpot };
     var expires = tk.t + 30 * DAY, expired = !tk.used && (Date.now() > expires || !!tk.bad);
     $("t-prize").textContent = p.t;
     $("t-sub").textContent = p.s;
@@ -393,7 +416,7 @@ h1 em { color: var(--gold); font-style: italic; }
   function sync() {
     var tk = store.get(KEY); if (!tk || !tk.srv) return;
     serveur("ticket", { code: tk.code }).then(function (j) {
-      if (j.ticket) { var n = depuisServeur(j.ticket); if (n.used !== tk.used || n.p !== tk.p) { store.set(KEY, n); renderTicket(n, false); } }
+      if (j.ticket) { var n = depuisServeur(j.ticket); if (n.used !== tk.used || n.p !== tk.p || n.nom !== tk.nom) { store.set(KEY, n); renderTicket(n, false); } }
       else if (j.inconnu && !tk.bad) { tk.bad = true; store.set(KEY, tk); renderTicket(tk, false); }
     });
   }
@@ -439,10 +462,33 @@ h1 em { color: var(--gold); font-style: italic; }
     })(t0);
   }
 
+  /* ---------- Aperçu pour l'appli du restaurant (/jeu/?apercu) : la roue seule, sans tirage réel ---------- */
+  if (/[?&]apercu/.test(location.search)) {
+    document.body.classList.add("apercu");
+    show(2);
+    var essais = [], tourne = false, rot0 = 0;
+    window.addEventListener("message", function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== "vnp-roue-lots") return;
+      essais = e.data.lots || []; setLots(essais); setRot(0);
+    });
+    document.querySelector(".wheel-wrap").addEventListener("click", function () {   // tour d'essai, tiré selon les pourcentages
+      if (tourne || !essais.length) return;
+      var tot = 0, i; essais.forEach(function (l) { tot += +l.pct || 0; });
+      var x = rand() * tot, idx = 0;
+      for (i = 0; i < essais.length; i++) { x -= +essais[i].pct || 0; if (x < 0) { idx = i; break; } }
+      tourne = true; spinTo(idx, function () { tourne = false; });
+    });
+    if (window.parent !== window) window.parent.postMessage({ type: "vnp-apercu-pret" }, location.origin);
+    return;
+  }
+
   /* ---------- Reprise de l'état au chargement ---------- */
   var saved = store.get(KEY), clicked = store.get(KEY_CLICK);
   if (saved) { renderTicket(saved, false); sync(); }
-  else if (clicked) startCountdown(clicked);
+  else {
+    serveur("lots").then(function (j) { if (j.lots && !spinning) setLots(j.lots); });
+    if (clicked) startCountdown(clicked);
+  }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && store.get(KEY_CLICK) && !store.get(KEY)) startCountdown(store.get(KEY_CLICK)); });
 })();
 </script>
