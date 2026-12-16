@@ -436,3 +436,5 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .cmd.service footer .feu{flex:1 1 100%}
 .cmd.service .rappel-dessert{margin:.2em 0;background:#fff1e0;color:#9a4b00;border-radius:8px;padding:.25em .5em;font-weight:700;font-size:.85rem}
 @media (max-width:560px){.mur-service{grid-template-columns:1fr}}
+.tag-serveur{display:inline-block;vertical-align:middle;margin-left:.35em;background:#efe7fb;color:#4b2a85;border-radius:999px;padding:.1em .55em;font-family:system-ui,sans-serif;font-size:.8rem;font-weight:700;white-space:nowrap}
+.carte-table .tag-serveur{margin:.15em 0 0;align-self:flex-start}
