@@ -129,6 +129,10 @@ h1 em { color: var(--gold); font-style: italic; }
 .sheet h2 { margin: 0 0 .4rem; font-family: var(--f-display); font-size: 1.4rem; }
 .sheet p { margin: 0 0 1.1rem; font-size: .93rem; color: var(--ink-soft); }
 .sheet .actions { grid-template-columns: 1fr 1fr; }
+.pin { display: grid; gap: .35rem; margin: -.3rem 0 .4rem; font-size: .85rem; font-weight: 600; color: var(--ink-soft); text-align: left; }
+.pin[hidden] { display: none; }
+.pin input { font: 700 1.4rem/1 var(--f-body); letter-spacing: .4em; text-align: center; padding: .55rem; border: 1.5px solid rgba(42, 18, 20, .25); border-radius: 12px; color: var(--ink); background: #fff; }
+.m-err { min-height: 1.2em; margin: 0 0 .6rem !important; color: var(--lacquer) !important; font-weight: 600; font-size: .88rem !important; }
 .sheet .btn { min-height: 50px; font-size: .98rem; }
 .sheet .btn-ghost { color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 18, 20, .3); }
 
@@ -206,6 +210,8 @@ h1 em { color: var(--gold); font-style: italic; }
   <div class="sheet">
     <h2 id="m-title">Réservé au restaurant</h2>
     <p id="m-text">Confirmez-vous que ce gain a été remis au client&nbsp;? Le ticket sera marqué « utilisé » et ne pourra plus servir.</p>
+    <label class="pin" id="m-pin-wrap">Code PIN du restaurant<input id="m-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+    <p class="m-err" id="m-err" role="alert"></p>
     <div class="actions">
       <button class="btn btn-ghost" id="m-no" type="button">Annuler</button>
       <button class="btn btn-red" id="m-yes" type="button">Oui, valider</button>
@@ -218,6 +224,7 @@ h1 em { color: var(--gold); font-style: italic; }
 <script>
 (function () {
   "use strict";
+  /* Dessin de la roue. Le tirage (probabilités) est fait par le serveur : ROUE_LOTS dans commande/lib.php, même ordre. */
   var PRIZES = [
     { t: "4 Nems offerts", s: "Au porc ou aux légumes (prochaine visite)", w: 30, l1: "4 Nems", l2: "offerts", bg: "#b3202a", fg: "#fff3dc" },
     { t: "Perles de coco ou Café/Thé", s: "Offert tout de suite ou prochaine visite", w: 25, l1: "Perles coco", l2: "ou café / thé", bg: "#fff3dc", fg: "#7d1219" },
@@ -226,6 +233,7 @@ h1 em { color: var(--gold); font-style: italic; }
     { t: "-15 % sur votre commande", s: "À emporter en direct dès 20 € d'achat", w: 10, l1: "-15 %", l2: "à emporter", bg: "#b3202a", fg: "#fff3dc" },
     { t: "JACKPOT : 1 Bo Bun ou Phở", s: "Offert dès 20 € d'achat", w: 3, l1: "JACKPOT", l2: "Bo Bun / Phở", bg: "#e2b552", fg: "#3b0a10", jackpot: true }
   ];
+  var API = "/commande/roue.php", KEY_APP = "vnp-roue-appareil";
   var KEY = "vnp-roue-v1", KEY_CLICK = "vnp-roue-avis", WAIT = 12, DAY = 864e5, SEG = 360 / PRIZES.length;
   var $ = function (id) { return document.getElementById(id); };
   var store = {
@@ -296,8 +304,6 @@ h1 em { color: var(--gold); font-style: italic; }
 
   /* ---------- Étape 2 : tirage pondéré et animation ---------- */
   function rand() { if (window.crypto && crypto.getRandomValues) { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; } return Math.random(); }
-  function draw() { var total = 0, i; for (i = 0; i < PRIZES.length; i++) total += PRIZES[i].w; var x = rand() * total; for (i = 0; i < PRIZES.length; i++) { x -= PRIZES[i].w; if (x < 0) return i; } return 0; }
-  function makeCode() { return "VN-" + String(1000 + Math.floor(rand() * 9000)); }
 
   var wheel = $("wheel"), pointer = $("pointer"), spinning = false;
   function setRot(d) { wheel.style.transform = "rotate(" + d + "deg)"; }
@@ -320,18 +326,38 @@ h1 em { color: var(--gold); font-style: italic; }
     }
     requestAnimationFrame(frame);
   }
+  /* Le tirage est fait par le serveur du restaurant (impossible de choisir son lot ou d'inventer un code). */
+  function appareil() {
+    var id = store.get(KEY_APP);
+    if (!id) { var a = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.random() * 256; });
+      id = Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); store.set(KEY_APP, id); }
+    return id;
+  }
+  function serveur(action, body) {
+    return fetch(API + "?a=" + action, { method: body ? "POST" : "GET", headers: { "X-Requested-With": "vnp-roue", "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined, cache: "no-store" })
+      .then(function (r) { return r.json().catch(function () { return { erreur: "Réponse illisible du serveur." }; }).then(function (j) { j.status = r.status; return j; }); },
+            function () { return { erreur: "Pas de connexion internet. Réessayez dans un instant.", reseau: true }; });
+  }
+  function depuisServeur(t) { return { p: t.lot, code: t.code, t: t.cree * 1000, used: t.utilise ? t.utilise * 1000 : null, srv: true }; }
   $("spin").addEventListener("click", function () {
     if (spinning) return;
     if (store.get(KEY)) return renderTicket(store.get(KEY), false);
-    spinning = true;
-    this.disabled = true; this.textContent = "Bonne chance…";
-    var idx = draw();
-    var ticket = { p: idx, code: makeCode(), t: Date.now(), used: null };
-    store.set(KEY, ticket);                             // enregistré avant l'animation : rafraîchir ne permet pas de rejouer
-    spinTo(idx, function () {
-      if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
-      confetti(PRIZES[idx].jackpot ? 260 : 150);
-      setTimeout(function () { renderTicket(ticket, true); }, 900);
+    var btn = this;
+    spinning = true; btn.disabled = true; btn.textContent = "Bonne chance…"; $("spin-note").textContent = "Un seul tour par téléphone.";
+    serveur("tirer", { appareil: appareil() }).then(function (j) {
+      if (!j.ticket) {
+        spinning = false; btn.disabled = false; btn.textContent = "Réessayer";
+        $("spin-note").textContent = j.erreur || "Erreur, réessayez.";
+        return;
+      }
+      var ticket = depuisServeur(j.ticket), idx = ticket.p;
+      store.set(KEY, ticket);                           // gardé avant l'animation : rafraîchir ne permet pas de rejouer
+      spinTo(idx, function () {
+        if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+        confetti(PRIZES[idx].jackpot ? 260 : 150);
+        setTimeout(function () { renderTicket(ticket, true); }, 900);
+      });
     });
   });
 
@@ -342,7 +368,7 @@ h1 em { color: var(--gold); font-style: italic; }
   var clockTimer = null;
   function renderTicket(tk, fresh) {
     var p = PRIZES[tk.p] || PRIZES[0], tEl = $("ticket");
-    var expires = tk.t + 30 * DAY, expired = !tk.used && Date.now() > expires;
+    var expires = tk.t + 30 * DAY, expired = !tk.used && (Date.now() > expires || !!tk.bad);
     $("t-prize").textContent = p.t;
     $("t-sub").textContent = p.s;
     $("t-code").textContent = tk.code;
@@ -351,8 +377,8 @@ h1 em { color: var(--gold); font-style: italic; }
     tEl.classList.toggle("jackpot", !!p.jackpot);
     tEl.classList.toggle("is-used", !!tk.used);
     tEl.classList.toggle("is-expired", expired);
-    $("stamp").textContent = tk.used ? "✅ UTILISÉ" : "EXPIRÉ";
-    $("t3").textContent = tk.used ? "Gain utilisé" : expired ? "Ticket expiré" : "Ticket gagnant";
+    $("stamp").textContent = tk.used ? "✅ UTILISÉ" : tk.bad ? "NON VALABLE" : "EXPIRÉ";
+    $("t3").textContent = tk.used ? "Gain utilisé" : tk.bad ? "Ticket inconnu du restaurant" : expired ? "Ticket expiré" : "Ticket gagnant";
     $("t-used").hidden = !tk.used;
     if (tk.used) $("t-used").innerHTML = "Validé le <strong>" + dateStr(tk.used) + " à " + timeStr(tk.used).replace(":", "h") + "</strong>";
     $("validate").hidden = !!tk.used || expired;
@@ -360,14 +386,37 @@ h1 em { color: var(--gold); font-style: italic; }
     var tickClock = function () { $("clock").textContent = "En direct · " + new Date().toLocaleDateString("fr-FR") + " · " + timeStr(Date.now(), true); };
     tickClock(); clockTimer = setInterval(tickClock, 1000);
     show(3);
+    clearInterval(syncTimer);
+    if (tk.srv && !tk.used && !tk.bad) syncTimer = setInterval(sync, 15000);  // validé depuis l'appli du restaurant : le ticket se met à jour
   }
-  $("validate").addEventListener("click", function () { $("modal").classList.add("is-open"); $("m-no").focus(); });
+  var syncTimer = null;
+  function sync() {
+    var tk = store.get(KEY); if (!tk || !tk.srv) return;
+    serveur("ticket", { code: tk.code }).then(function (j) {
+      if (j.ticket) { var n = depuisServeur(j.ticket); if (n.used !== tk.used || n.p !== tk.p) { store.set(KEY, n); renderTicket(n, false); } }
+      else if (j.inconnu && !tk.bad) { tk.bad = true; store.set(KEY, tk); renderTicket(tk, false); }
+    });
+  }
+  $("validate").addEventListener("click", function () {
+    var tk = store.get(KEY);
+    $("m-pin-wrap").hidden = !(tk && tk.srv); $("m-err").textContent = ""; $("m-pin").value = "";
+    $("modal").classList.add("is-open"); (tk && tk.srv ? $("m-pin") : $("m-no")).focus();
+  });
   function closeModal() { $("modal").classList.remove("is-open"); }
   $("m-no").addEventListener("click", closeModal);
   $("modal").addEventListener("click", function (e) { if (e.target === this) closeModal(); });
+  $("m-pin").addEventListener("keydown", function (e) { if (e.key === "Enter") $("m-yes").click(); });
   $("m-yes").addEventListener("click", function () {
-    var tk = store.get(KEY); if (!tk) return closeModal();
-    tk.used = Date.now(); store.set(KEY, tk); closeModal(); renderTicket(tk, false);
+    var tk = store.get(KEY), btn = this; if (!tk) return closeModal();
+    if (!tk.srv) { tk.used = Date.now(); store.set(KEY, tk); closeModal(); return renderTicket(tk, false); }  // ancien ticket tiré sans serveur
+    var pin = $("m-pin").value.trim();
+    if (!/^\d{4,8}$/.test(pin)) { $("m-err").textContent = "Tapez le code PIN du restaurant."; return; }
+    btn.disabled = true; $("m-err").textContent = "";
+    serveur("valider", { code: tk.code, pin: pin }).then(function (j) {
+      btn.disabled = false;
+      if (!j.ticket) { $("m-err").textContent = j.erreur || "Erreur, réessayez."; if (/Déjà utilisé/.test(j.erreur || "")) sync(); return; }
+      var n = depuisServeur(j.ticket); store.set(KEY, n); closeModal(); renderTicket(n, false);
+    });
   });
 
   /* ---------- Confettis légers ---------- */
@@ -392,7 +441,7 @@ h1 em { color: var(--gold); font-style: italic; }
 
   /* ---------- Reprise de l'état au chargement ---------- */
   var saved = store.get(KEY), clicked = store.get(KEY_CLICK);
-  if (saved) renderTicket(saved, false);
+  if (saved) { renderTicket(saved, false); sync(); }
   else if (clicked) startCountdown(clicked);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && store.get(KEY_CLICK) && !store.get(KEY)) startCountdown(store.get(KEY_CLICK)); });
 })();

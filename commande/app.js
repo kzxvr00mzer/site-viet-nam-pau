@@ -14,6 +14,7 @@ const S = {
   cat: null, feuille: null, recherche: '', focus: null, filtre: LS.get('filtre', ''),
   commandes: [], imprimante: null, connu: null, reglages: null, epuises: [], boite: LS.get('boite', []), horsLigne: false,
   envoi: false, terminees: false, toast: null, archives: { jours: null, jour: '', commandes: null, q: '', clients: null },
+  roue: { q: '', data: null },
 };
 if (S.brouillon.table && !S.brouillon.mode) S.brouillon.mode = 'place'; // brouillon de la version 1
 
@@ -83,12 +84,13 @@ function rendre() {
         <button data-a="vue" data-v="nouvelle" class="${S.vue === 'nouvelle' ? 'actif' : ''}">Commande</button>
         <button data-a="vue" data-v="cuisine" class="${S.vue === 'cuisine' ? 'actif' : ''}">Cuisine${nbCuisine ? ` <b class="pastille">${nbCuisine}</b>` : ''}</button>
         <button data-a="vue" data-v="tables" class="${S.vue === 'tables' ? 'actif' : ''}">Tables</button>
+        <button data-a="vue" data-v="roue" class="icone ${S.vue === 'roue' ? 'actif' : ''}" aria-label="Gains de la roue des avis">🎁</button>
         <button data-a="vue" data-v="archives" class="icone ${S.vue === 'archives' ? 'actif' : ''}" aria-label="Archives">🗂</button>
         <button data-a="vue" data-v="reglages" class="icone ${S.vue === 'reglages' ? 'actif' : ''}" aria-label="Réglages">⚙</button>
       </nav>
     </header>
     ${alerteImprimante()}${alerteBoite()}
-    <main class="vue-${S.vue}${large ? ' caisse' : ''}">${{ nouvelle: vueNouvelle, cuisine: vueCuisine, tables: vueTables, archives: vueArchives }[S.vue] ? { nouvelle: vueNouvelle, cuisine: vueCuisine, tables: vueTables, archives: vueArchives }[S.vue]() : vueReglages()}</main>
+    <main class="vue-${S.vue}${large ? ' caisse' : ''}">${({ nouvelle: vueNouvelle, cuisine: vueCuisine, tables: vueTables, archives: vueArchives, roue: vueRoue }[S.vue] || vueReglages)()}</main>
     ${large ? barrePanier() : ''}
     ${S.feuille ? feuille() : ''}
     <div id="toast"></div>`;
@@ -517,6 +519,40 @@ function dateLongue(j) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/* ---------- gains de la roue des avis Google (page /jeu) ---------- */
+function vueRoue() {
+  const r = S.roue, d = r.data;
+  const recherche = `<div class="recherche"><input type="search" inputmode="numeric" data-champ="q-roue" placeholder="Chercher un code : VN-…" value="${esc(r.q)}" enterkeyhint="search"></div>`;
+  if (!d) return `<h2>Gains de la roue</h2>${recherche}<p class="vide">Chargement…</p>`;
+  const st = d.stats;
+  const statut = t => t.statut === 'utilise' ? `<span class="etiquette gain-utilise">Utilisé</span>`
+    : t.statut === 'expire' ? `<span class="etiquette gain-expire">Expiré</span>` : `<span class="etiquette gain-valide">À remettre</span>`;
+  const quand = s => new Date(s * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const ligne = t => `<li class="gain ${t.statut}">
+      <div><b class="code">${esc(t.code)}</b> ${statut(t)}<br><span class="lot">${esc(t.nom)}</span>
+      <small>Tiré le ${quand(t.cree)}${t.utilise ? ` · remis le ${quand(t.utilise)}${t.valide_par === 'pin' ? ' (PIN)' : ''}` : t.statut === 'valide' ? ` · valable jusqu'au ${new Date((t.expire - 86400) * 1000).toLocaleDateString('fr-FR')}` : ''}</small></div>
+      ${t.statut === 'valide' ? `<button class="btn petit principal" data-a="roue-valider" data-code="${esc(t.code)}">Remis ✓</button>` : ''}</li>`;
+  return `<h2>Gains de la roue</h2>
+    ${d.pin ? '' : `<p class="alerte">Choisissez le code PIN du personnel (Réglages ⚙) pour valider aussi les gains sur le téléphone du client.</p>`}
+    <p class="chiffres"><span><b>${st.aujourdhui}</b> aujourd'hui</span><span><b>${st.total}</b> au total</span><span><b>${st.utilises}</b> remis</span></p>
+    ${st.total ? `<details><summary>Lots tirés</summary><ul class="lots-roue">${d.lots.map((n, i) => `<li><b>${st.lots[i]}</b> ${esc(n)}</li>`).join('')}</ul></details>` : ''}
+    ${recherche}
+    ${d.tickets.length ? `<ul class="gains">${d.tickets.map(ligne).join('')}</ul>` : `<p class="vide petit">${r.q ? 'Aucun ticket avec ce code : il n\'a pas été tiré sur notre roue.' : 'Aucun tour de roue pour l\'instant.'}</p>`}
+    <p class="aide">Le client montre son ticket : vérifiez que le code est ici « À remettre », donnez le lot, puis touchez « Remis ✓ » (ou tapez le PIN sur son téléphone).</p>`;
+}
+async function chargerRoue() {
+  const q = S.roue.q.trim();
+  try { const j = await api('roue', { q }); if (S.roue.q.trim() === q) { S.roue.data = j; if (S.vue === 'roue' && !saisieEnCours()) rendre(); else majRoue(); } } catch (e) { toast(e.message, 'alerte'); }
+}
+/* Met à jour la liste sans faire perdre le curseur du champ de recherche. */
+function majRoue() {
+  const champ = $app.querySelector('[data-champ="q-roue"]');
+  if (!champ || S.vue !== 'roue') return;
+  const zone = document.createElement('div'); zone.innerHTML = vueRoue();
+  const liste = zone.querySelector('.gains, .vide'), ancienne = $app.querySelector('main .gains, main .vide');
+  if (liste && ancienne) ancienne.replaceWith(liste);
+}
+
 /* ---------- écran cuisine ---------- */
 /* Boissons, cocktails, vins, café, thé : la cuisine ne les prépare pas, ils restent sur l'appli (table, archives). */
 const estBoisson = l => !!l.boisson || l.cat === 'boissons';
@@ -630,6 +666,12 @@ function vueReglages() {
       ${r.modele === 'epson' ? `<label class="interrupteur"><input type="checkbox" data-a="sans-accents" ${r.sans_accents ? 'checked' : ''}><span>Tickets sans accents</span><small>À cocher seulement si les accents s'impriment mal.</small></label>` : ''}
     </div>`}
 
+    <h2>Roue des avis Google</h2>
+    <p class="aide">Code PIN que le personnel tape sur le téléphone du client pour valider un gain (4 à 8 chiffres). Ne le donnez pas aux clients.
+      ${r ? (r.roue_pin ? '<b class="ok">PIN choisi.</b>' : '<b class="ko">Pas encore de PIN.</b>') : ''}</p>
+    <label class="champ">${r && r.roue_pin ? 'Nouveau code PIN' : 'Code PIN'}<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" data-champ="roue-pin" autocomplete="off"></label>
+    <button class="btn" data-a="roue-pin">Enregistrer le PIN</button>
+
     <h2>Sécurité</h2>
     <details><summary>Changer le mot de passe</summary>
       <label class="champ">Mot de passe actuel<input type="password" data-champ="ancien" autocomplete="current-password"></label>
@@ -672,6 +714,7 @@ const actions = {
     S.vue = el.dataset.v; S.feuille = null; LS.set('vue', S.vue);
     if (S.vue === 'reglages') chargerReglages();
     if (S.vue === 'archives') chargerJours();
+    if (S.vue === 'roue') chargerRoue();
     rendre(); window.scrollTo(0, 0);
   },
   async 'voir-table'(el) {
@@ -848,6 +891,16 @@ const actions = {
   async modele(el) { await option('imprimante_modele', el.value); },
   async 'sans-accents'(el) { await option('ticket_sans_accents', el.checked); },
   async test() { try { await api('test', {}); toast('Ticket de test envoyé : il sort dans quelques secondes si l\'imprimante est en ligne.'); } catch (e) { toast(e.message, 'alerte'); } },
+  async 'roue-valider'(el) {
+    const code = el.dataset.code;
+    if (!confirm(`Le gain ${code} a bien été remis au client ? Le ticket passera « utilisé ».`)) return;
+    try { await api('roue_valider', { code }); toast(code + ' : gain remis', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
+    chargerRoue();
+  },
+  async 'roue-pin'() {
+    const pin = $app.querySelector('[data-champ="roue-pin"]').value.trim();
+    try { await api('roue_pin', { pin }); toast('Code PIN enregistré', 'ok'); S.roue.data = null; chargerReglages(); } catch (e) { toast(e.message, 'alerte'); }
+  },
   async mdp() {
     const a = $app.querySelector('[data-champ="ancien"]').value, n = $app.querySelector('[data-champ="nouveau"]').value;
     try { await api('mot_de_passe', { ancien: a, nouveau: n }); } catch (e) { toast(e.message, 'alerte'); }
@@ -884,6 +937,7 @@ $app.addEventListener('input', e => {
     S.archives.q = el.value; S.archives.clients = null; S.focus = '[data-champ="client-archive"]'; rendre();
     clearTimeout(chercherClient.t); chercherClient.t = setTimeout(chercherClient, 300);
   }
+  else if (c === 'q-roue') { S.roue.q = el.value; clearTimeout(chargerRoue.t); chargerRoue.t = setTimeout(chargerRoue, 300); }
   else if (c === 'recherche') { S.recherche = el.value; S.focus = '[data-champ="recherche"]'; rendre(); }
   else if (c === 'q-epuise') { S.feuille.q = el.value; S.focus = '[data-champ="q-epuise"]'; rendre(); }
   else if (S.feuille && ['note', 'nom', 'detail', 'prix'].includes(c)) S.feuille[c] = el.value;
@@ -950,7 +1004,8 @@ async function rafraichir() {
   }
   S.connu = { ids, etats: Object.fromEntries(j.commandes.map(c => [c.id, c.etat])) };
   const empreinte = JSON.stringify([j.commandes, j.imprimante]);
-  if ((empreinte === rafraichir.derniere && S.vue !== 'cuisine') || S.vue === 'archives') { rafraichir.derniere = empreinte; return; }
+  if (S.vue === 'roue' && !saisieEnCours()) chargerRoue();
+  if ((empreinte === rafraichir.derniere && S.vue !== 'cuisine') || S.vue === 'archives' || S.vue === 'roue') { rafraichir.derniere = empreinte; return; }
   rafraichir.derniere = empreinte;
   if (!saisieEnCours() && !S.feuille) rendre();
 }
@@ -959,9 +1014,10 @@ async function rafraichir() {
   try { const c = await api('carte'); S.carte = c; S.tables = c.tables || 20; } catch (e) { $app.innerHTML = `<p class="vide">${esc(e.message)}</p>`; return; }
   if (S.vue === 'reglages') chargerReglages();
   if (S.vue === 'archives') chargerJours();
+  if (S.vue === 'roue') chargerRoue();
   rendre();
   await rafraichir();
   ecranAllume();
   setInterval(rafraichir, 4000);
-  setInterval(() => { if (S.vue !== 'archives' && S.vue !== 'reglages' && !S.feuille && !saisieEnCours()) rendre(); }, 30000); // minutes écoulées
+  setInterval(() => { if (S.vue !== 'archives' && S.vue !== 'reglages' && S.vue !== 'roue' && !S.feuille && !saisieEnCours()) rendre(); }, 30000); // minutes écoulées
 })();
