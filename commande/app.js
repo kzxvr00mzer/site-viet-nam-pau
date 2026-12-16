@@ -409,7 +409,7 @@ function feuille() {
     contenu = `<h3>${esc(p.nom)}</h3>
       ${p.choix.map((ch, i) => `<fieldset><legend>${esc(ch.label)}</legend><div class="choix-grille">
         ${ch.options.map((o, k) => `<button class="choix ${f.choix[i] === k ? 'actif' : ''} ${o.libre ? 'libre' : ''}" data-a="opt" data-i="${i}" data-k="${k}">${o.libre ? '✎ ' : ''}${esc(o.n)}${o.p ? `<small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div>
-        ${ch.options[f.choix[i]] && ch.options[f.choix[i]].libre ? `<input type="text" class="note-libre" maxlength="60" data-champ="libre" data-i="${i}" value="${esc((f.libres || [])[i] || '')}" placeholder="Quelle entrée ? (ex. : salade de crevettes)">` : ''}</fieldset>`).join('')}
+        ${ch.options[f.choix[i]] && ch.options[f.choix[i]].libre ? `<input type="text" class="note-libre" maxlength="60" data-champ="libre" data-i="${i}" value="${esc((f.libres || [])[i] || '')}" placeholder="${ch.label === 'Dessert' ? 'Quel parfum ? (ex. : pistache)' : 'Quelle entrée ? (ex. : salade de crevettes)'}">` : ''}</fieldset>`).join('')}
       <fieldset><legend>Remarque</legend>${puces(f.note)}
       <input type="text" class="note-libre" maxlength="120" data-champ="note" value="${esc(f.note)}" placeholder="Autre remarque…"></fieldset>
       ${qteGrande(f.qte)}
@@ -456,7 +456,7 @@ function feuille() {
     const ch = p && p.choix.find(x => x.label === 'Dessert');
     contenu = `<h3>Dessert du ${esc(p ? p.nom : 'menu')} · ${esc(nomTable(f.table))}</h3>
       ${f.qte > 1 ? `<p class="aide">Pour ${f.qte} menus : le même dessert pour tous.</p>` : ''}
-      <div class="choix-dessert">${ch ? ch.options.map((o, k) => o.plus_tard ? '' : `<button class="btn large" data-a="dessert-ok" data-k="${k}">${esc(o.n)}</button>`).join('') : ''}</div>
+      <div class="choix-dessert">${ch ? ch.options.map((o, k) => o.plus_tard ? '' : `<button class="btn large" data-a="dessert-ok" data-k="${k}"${o.libre ? ' data-libre="1"' : ''}>${esc(o.n)}${o.libre ? '…' : ''}</button>`).join('') : ''}</div>
       <button class="btn lien" data-a="voir-table" data-t="${esc(f.table)}">Retour</button>`;
   } else if (f.type === 'deplacer') {
     const etats = etatsTables();
@@ -932,7 +932,9 @@ const actions = {
   async 'dessert-ok'(el) {
     const f = S.feuille;
     try {
-      const j = await api('dessert', { id: f.id, i: f.i, k: +el.dataset.k, serveur: LS.get('serveur', '') });
+      let libre = '';
+      if (el.dataset.libre) { libre = (prompt('Quel parfum ?') || '').trim(); if (!libre) return; }
+      const j = await api('dessert', { id: f.id, i: f.i, k: +el.dataset.k, libre, serveur: LS.get('serveur', '') });
       toast(j.commande.id !== f.id ? 'Dessert envoyé en cuisine' : 'Dessert noté (servi en salle)', 'ok');
     } catch (e) { toast(e.message, 'alerte'); }
     await rafraichir();
@@ -1020,7 +1022,7 @@ const actions = {
     const libres = p.choix.map((ch, i) => ch.options[f.choix[i]].libre ? ((f.libres || [])[i] || '').trim() : '');
     const sansTexte = p.choix.findIndex((ch, i) => ch.options[f.choix[i]].libre && !libres[i]);
     if (sansTexte >= 0) { toast('Précisez : ' + p.choix[sansTexte].label.toLowerCase(), 'alerte'); S.focus = `[data-champ="libre"][data-i="${sansTexte}"]`; rendre(); return; }
-    const noms = p.choix.map((ch, i) => libres[i] || ch.options[f.choix[i]].n);
+    const noms = p.choix.map((ch, i) => libres[i] ? (ch.options[f.choix[i]].prefixe || '') + libres[i] : ch.options[f.choix[i]].n);
     if (p.menu && S.brouillon.mode === 'place') {
       const groupe = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       partsMenu(p).forEach((idx, k) => { const o = p.choix[idx[0]].options[f.choix[idx[0]]];
