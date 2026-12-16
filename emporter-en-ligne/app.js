@@ -238,7 +238,12 @@ function rendre() {
   const vues = { carte: vueCarte, retrait: vueRetrait, paiement: vuePaiement, merci: vueMerci };
   const actif = document.activeElement;
   const garde = actif && (actif.dataset.champ || actif.dataset.cb) ? { sel: actif.dataset.champ ? `[data-champ="${actif.dataset.champ}"]` : `[data-cb="${actif.dataset.cb}"]`, pos: actif.selectionStart } : null;
+  const defil = $('.feuille') ? $('.feuille').scrollTop : 0;  // garder la position dans la fenêtre ouverte
+  const avant = !!$('.feuille');
   $('#app').innerHTML = vues[S.etape]();
+  // Animation d'ouverture seulement à l'ouverture, pas à chaque choix (sinon la fenêtre « clignote »).
+  const f = $('.feuille');
+  if (f) { if (avant) { f.classList.add('fixe'); $('.voile')?.classList.add('fixe'); f.scrollTop = defil; } }
   document.body.classList.toggle('blanc', S.etape === 'paiement');
   if (garde) { const el = $(garde.sel); if (el) { el.focus(); try { el.setSelectionRange(garde.pos, garde.pos); } catch (e) {} } }
 }
