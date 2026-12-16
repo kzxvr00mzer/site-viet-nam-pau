@@ -47,6 +47,8 @@ function db(): PDO {
     $cols = array_column($pdo->query('PRAGMA table_info(commandes)')->fetchAll(), 'name');
     if (!in_array('mode', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN mode TEXT DEFAULT "place"');
     if (!in_array('retrait', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN retrait TEXT DEFAULT ""');
+    // Canal d'une commande à emporter : "" (comptoir / téléphone) ou "uber" (Uber Eats).
+    if (!in_array('canal', $cols, true)) $pdo->exec('ALTER TABLE commandes ADD COLUMN canal TEXT DEFAULT ""');
     // Version 3 : service (midi / soir) et table « libérée » (fin de l'addition).
     if (!in_array('service', $cols, true)) {
         $pdo->exec('ALTER TABLE commandes ADD COLUMN service TEXT DEFAULT ""');
@@ -314,12 +316,13 @@ function creer_commande(array $d): array {
     }
     $cuisine = 0;
     foreach ($lignes as $l) if (!est_boisson($l)) $cuisine = 1;
-    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service, cuisine, etat, cle)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    $canal = $mode === 'emporter' && ($d['canal'] ?? '') === 'uber' ? 'uber' : '';
+    $pdo->prepare('INSERT INTO commandes (jour, numero, cree, table_nom, couverts, serveur, note, lignes, suite, mode, retrait, service, cuisine, etat, cle, canal)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$jour, $numero, time(), $table, $mode === 'place' ? max(0, min(99, (int)($d['couverts'] ?? 0))) : 0,
                    texte_court((string)($d['serveur'] ?? ''), 20), texte_court((string)($d['note'] ?? ''), 200),
                    json_encode($lignes, JSON_UNESCAPED_UNICODE), $suite, $mode, $retrait, $service,
-                   $cuisine, $cuisine ? 'en_cours' : 'servie', $cle]);
+                   $cuisine, $cuisine ? 'en_cours' : 'servie', $cle, $canal]);
     $id = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE commandes SET seance = ? WHERE id = ?')->execute([$seance ?: $id, $id]);
     if ($cuisine && reglage('imprimante_active') === '1')
@@ -345,6 +348,7 @@ function formater_commande(array $c): array {
     $c['heure'] = date('H:i', (int)$c['cree']);
     $c['mode'] = $c['mode'] ?? 'place';
     $c['retrait'] = (string)($c['retrait'] ?? '');
+    $c['canal'] = (string)($c['canal'] ?? '');
     $c['service'] = $c['service'] ?? service_de((int)$c['cree']);
     foreach (['id', 'numero', 'cree', 'couverts', 'suite', 'liberee', 'seance', 'cuisine', 'prete_a'] as $k) $c[$k] = (int)$c[$k];
     return $c;
@@ -395,9 +399,9 @@ function commandes_jour(string $jour): array {
 function stats_plats(string $du, string $au): array {
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $du) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $au)) throw new InvalidArgumentException('Dates invalides.');
     if ($du > $au) { $t = $du; $du = $au; $au = $t; }
-    $st = db()->prepare('SELECT jour, service, mode, couverts, lignes, suite FROM commandes WHERE jour BETWEEN ? AND ? AND etat != "annulee"');
+    $st = db()->prepare('SELECT jour, service, mode, canal, couverts, lignes, suite FROM commandes WHERE jour BETWEEN ? AND ? AND etat != "annulee"');
     $st->execute([$du, $au]);
-    $zero = ['midi_place' => 0, 'midi_emporter' => 0, 'soir_place' => 0, 'soir_emporter' => 0];
+    $zero = ['midi_place' => 0, 'midi_emporter' => 0, 'midi_uber' => 0, 'soir_place' => 0, 'soir_emporter' => 0, 'soir_uber' => 0];
     $plats = [];
     $tot = ['commandes' => $zero, 'couverts' => $zero, 'ca' => $zero, 'jours' => []];
     $ajoute = function (string $nom, string $type, int $q, float $ca, string $k) use (&$plats, $zero) {
@@ -407,7 +411,7 @@ function stats_plats(string $du, string $au): array {
         $plats[$cle]['ca'][$k] += $ca;
     };
     foreach ($st->fetchAll() as $c) {
-        $k = ($c['service'] === 'soir' ? 'soir' : 'midi') . '_' . ($c['mode'] === 'emporter' ? 'emporter' : 'place');
+        $k = ($c['service'] === 'soir' ? 'soir' : 'midi') . '_' . ($c['mode'] !== 'emporter' ? 'place' : (($c['canal'] ?? '') === 'uber' ? 'uber' : 'emporter'));
         if (!(int)$c['suite']) { $tot['commandes'][$k]++; $tot['couverts'][$k] += (int)$c['couverts']; }
         $tot['jours'][$c['jour']] = true;
         foreach (json_decode($c['lignes'], true) ?: [] as $l) {
@@ -548,7 +552,7 @@ function ticket_blocs(array $c, string $type): array {
         $ajoute(date('d/m/Y H:i'), 1, false, true);
         return $b;
     }
-    if ($c['mode'] === 'emporter') $ajoute(' À EMPORTER ', 2, true, true, true);
+    if ($c['mode'] === 'emporter') $ajoute($c['canal'] === 'uber' ? ' UBER EATS ' : ' À EMPORTER ', 2, true, true, true);
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
     $ajoute($c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 3, true, true);

@@ -131,7 +131,7 @@ function alerteImprimante() {
 
 /* ---------- prise de commande ---------- */
 const NOTES_RAPIDES = ['Sans piment', 'Pimenté', 'Sans oignons', 'Sans coriandre', 'Sans cacahuètes', 'Sans gluten', 'Bien cuit', 'Sauce à part'];
-const vide = () => ({ mode: '', table: '', client: '', retrait: '', couverts: 0, lignes: [], note: '' });
+const vide = () => ({ mode: '', canal: '', table: '', client: '', retrait: '', couverts: 0, lignes: [], note: '' });
 const enCommande = () => S.carte && S.brouillon.mode && (S.brouillon.mode === 'emporter' || S.brouillon.table);
 /* Carte du moment : les formules du midi jusqu'à 17 h, celles du soir ensuite. */
 function carteActive() {
@@ -148,7 +148,11 @@ function carteActive() {
   carteActive.memo = { mode: S.brouillon.mode, sv, carte };
   return carte;
 }
-const nomCmd = c => c.mode === 'emporter' ? 'Emporter · ' + c.table_nom : nomTable(c.table_nom);
+const nomCmd = c => c.mode === 'emporter' ? (c.canal === 'uber' ? 'Uber Eats · ' : 'Emporter · ') + c.table_nom : nomTable(c.table_nom);
+/* Étiquette d'une commande : sur place, à emporter (comptoir / téléphone) ou Uber Eats. */
+const genre = o => o.mode !== 'emporter' ? 'place' : o.canal === 'uber' ? 'uber' : 'emporter';
+const libGenre = o => ({ place: 'Sur place', emporter: 'À emporter', uber: 'Uber Eats' }[genre(o)]);
+const etiquette = (o, court) => `<span class="etiquette ${genre(o)}">${court && genre(o) === 'emporter' ? 'Emporter' : libGenre(o)}</span>`;
 function plat(id) {
   for (const c of carteActive().categories) for (const p of c.plats) if (p.id === id) return p;
   return null;
@@ -174,6 +178,7 @@ function vueNouvelle() {
     return `<section class="accueil">
       <button class="grand-choix place" data-a="mode" data-m="place"><span class="ico">🍽</span><b>Sur place</b><small>Choisir la table</small></button>
       <button class="grand-choix emporter" data-a="mode" data-m="emporter"><span class="ico">🥡</span><b>À emporter</b><small>Carte à emporter</small></button>
+      <button class="grand-choix uber" data-a="mode" data-m="uber"><span class="ico">🛵</span><b>Uber Eats</b><small>Carte à emporter</small></button>
       ${S.derniere ? `<button class="btn" data-a="apercu" data-id="${S.derniere}">🧾 Voir le ticket de la dernière commande</button>` : ''}
       ${enCours ? `<button class="btn lien" data-a="vue" data-v="cuisine">${enCours} commande${enCours > 1 ? 's' : ''} en cours en cuisine</button>` : ''}
     </section>`;
@@ -194,8 +199,8 @@ function vueNouvelle() {
   }
   if (b.mode === 'emporter' && !b.clientOk) {
     return `<section class="tables">
-      <div class="titre-etape"><button class="retour" data-a="mode" data-m="" aria-label="Retour">‹</button><h2>À emporter · nom du client</h2></div>
-      <input type="text" class="nom-client" data-champ="client" maxlength="20" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off" enterkeyhint="go">
+      <div class="titre-etape"><button class="retour" data-a="mode" data-m="" aria-label="Retour">‹</button><h2>${libGenre(b)} · nom du client</h2></div>
+      <input type="text" class="nom-client" data-champ="client" maxlength="20" value="${esc(b.client)}" placeholder="${b.canal === 'uber' ? 'nom affiché sur Uber Eats' : 'ex. : M. Martin'}" autocomplete="off" enterkeyhint="go">
       <button class="btn principal large" data-a="client-ok">Continuer</button>
       <p class="aide">Le nom est imprimé sur le ticket et sert à retrouver les commandes du client dans les archives 🗂.</p></section>`;
   }
@@ -225,7 +230,7 @@ function vueNouvelle() {
     <section class="entete-cmd">
       <button class="retour" data-a="changer" aria-label="Changer">‹</button>
       <div class="qui">
-        <span class="etiquette ${b.mode}">${b.mode === 'place' ? 'Sur place' : 'À emporter'}</span>
+        ${etiquette(b)}
         <b>${b.mode === 'place' ? esc(nomTable(b.table)) : esc(b.client || 'Client')}</b>
       </div>
       ${b.mode === 'place' ? `<div class="couverts" aria-label="Couverts"><button data-a="couverts" data-d="-1" aria-label="Moins">−</button><span><b>${b.couverts || '–'}</b> couv.</span><button data-a="couverts" data-d="1" aria-label="Plus">+</button></div>` : ''}
@@ -276,7 +281,7 @@ function libelleLigne(l) {
 
 function contenuPanier(dansFeuille) {
   const b = S.brouillon;
-  const titre = b.mode === 'place' ? `${esc(nomTable(b.table))}${b.couverts ? ` · ${b.couverts} couverts` : ''}` : 'À emporter';
+  const titre = b.mode === 'place' ? `${esc(nomTable(b.table))}${b.couverts ? ` · ${b.couverts} couverts` : ''}` : libGenre(b);
   if (!b.lignes.length) return `<h3>${titre}</h3><p class="vide petit">Touchez un plat pour l'ajouter.</p>`;
   const heures = [];
   if (b.mode === 'emporter') {
@@ -461,7 +466,7 @@ function feuille() {
     if (!c) return '';
     contenu = `<h3>${esc(nomCmd(c))} · n° ${c.numero}</h3>
       ${c.etat !== 'en_cours' ? `<button class="btn large" data-a="statut" data-id="${c.id}" data-e="en_cours">Remettre en préparation</button>` : ''}
-      ${c.etat !== 'servie' ? `<button class="btn large" data-a="statut" data-id="${c.id}" data-e="servie">${c.mode === 'emporter' ? 'Marquer remise au client' : 'Marquer servie'}</button>` : ''}
+      ${c.etat !== 'servie' ? `<button class="btn large" data-a="statut" data-id="${c.id}" data-e="servie">${c.mode === 'emporter' ? (c.canal === 'uber' ? 'Marquer remise au livreur' : 'Marquer remise au client') : 'Marquer servie'}</button>` : ''}
       ${S.imprimante && S.imprimante.active ? `<button class="btn large" data-a="reimprimer" data-id="${c.id}">Réimprimer le ticket</button>` : ''}
       <button class="btn large" data-a="imprimer-ecran" data-id="${c.id}">Imprimer depuis cet appareil</button>
       ${c.etat !== 'annulee' ? `<button class="btn large danger" data-a="statut" data-id="${c.id}" data-e="annulee">Annuler la commande</button>` : ''}`;
@@ -494,7 +499,7 @@ function etatsTables() {
   return m;
 }
 const tableOccupee = t => S.commandes.some(c => c.mode !== 'emporter' && c.table_nom === t && !c.liberee && c.etat !== 'annulee' && c.service === serviceActuel());
-const etatTxt = c => ({ en_cours: 'en préparation', prete: 'prête', servie: c.mode === 'emporter' ? 'remise' : 'servie', annulee: 'annulée' }[c.etat] || '');
+const etatTxt = c => ({ en_cours: 'en préparation', prete: 'prête', servie: c.mode === 'emporter' ? (c.canal === 'uber' ? 'remise au livreur' : 'remise') : 'servie', annulee: 'annulée' }[c.etat] || '');
 const totalCmds = cmds => cmds.reduce((s, c) => s + c.lignes.reduce((t, l) => t + (l.prix || 0) * l.qte, 0), 0);
 
 /** Regroupe les plats de plusieurs envois : « 3× Nems au porc » au lieu de 3 lignes. */
@@ -527,7 +532,7 @@ function vueTables() {
         <b>${esc(nomTable(t))}</b><span>${cmds.length} envoi${cmds.length > 1 ? 's' : ''} · installée depuis <b>${e.min} min</b></span>
         <span>${e.classe === 'prep' ? 'en préparation' : e.classe === 'prete' ? '🔔 prête à servir' : 'servie'}</span>${e.attente ? '<span class="tag-suivre">⏸ suite en attente</span>' : ''}<em>${euro(totalCmds(cmds))}</em></button>`;
     }).join('')}</div>` : '<p class="vide">Aucune table installée pour le moment.</p>'}
-    ${emp.length ? `<h2>À emporter en attente</h2><div class="mur-tables">${emp.map(c => `<button class="carte-table emp" data-a="apercu" data-id="${c.id}"><b>${esc(c.table_nom)}</b>
+    ${emp.length ? `<h2>À emporter en attente</h2><div class="mur-tables">${emp.map(c => `<button class="carte-table emp" data-a="apercu" data-id="${c.id}">${c.canal === 'uber' ? etiquette(c) : ''}<b>${esc(c.table_nom)}</b>
       <span>${c.retrait ? 'retrait ' + c.retrait.replace(':', 'h') : 'dès que prêt'}</span><span>${etatTxt(c)}</span><em>${euro(totalCmds([c]))}</em></button>`).join('')}</div>` : ''}`;
 }
 
@@ -553,10 +558,10 @@ function vueArchives() {
     const prep = cmds.filter(c => c.cuisine !== 0 && c.prete_a > c.cree).map(c => (c.prete_a - c.cree) / 60);
     const moy = prep.length ? Math.round(prep.reduce((a, b) => a + b, 0) / prep.length) : null;
     return `<section class="service"><h3>Service du ${sv}</h3>
-      <p class="chiffres"><span><b>${groupes.size - nbEmp}</b> table${groupes.size - nbEmp > 1 ? 's' : ''}</span><span><b>${couverts}</b> couverts</span><span><b>${nbEmp}</b> à emporter</span><span><b>${euro(totalCmds(cmds))}</b> indicatif</span>${couverts ? `<span><b>${euro(totalCmds(cmds.filter(c => c.mode !== 'emporter')) / couverts)}</b> par couvert</span>` : ''}${moy !== null ? `<span>⏱ <b>${moy} min</b> en cuisine en moyenne</span>` : ''}</p>
+      <p class="chiffres"><span><b>${groupes.size - nbEmp}</b> table${groupes.size - nbEmp > 1 ? 's' : ''}</span><span><b>${couverts}</b> couverts</span><span><b>${nbEmp}</b> à emporter${cmds.some(c => c.canal === 'uber') ? ` (dont ${cmds.filter(c => c.canal === 'uber').length} Uber Eats)` : ''}</span><span><b>${euro(totalCmds(cmds))}</b> indicatif</span>${couverts ? `<span><b>${euro(totalCmds(cmds.filter(c => c.mode !== 'emporter')) / couverts)}</b> par couvert</span>` : ''}${moy !== null ? `<span>⏱ <b>${moy} min</b> en cuisine en moyenne</span>` : ''}</p>
       ${meilleuresVentes(cmds)}
       <details><summary>Plats commandés</summary>${recap(cmds, false)}</details>
-      ${[...groupes.values()].map(g => `<details class="groupe"><summary><span class="etiquette ${g[0].mode === 'emporter' ? 'emporter' : 'place'}">${g[0].mode === 'emporter' ? 'Emporter' : 'Sur place'}</span>
+      ${[...groupes.values()].map(g => `<details class="groupe"><summary>${etiquette(g[0], true)}
         <b>${esc(g[0].mode === 'emporter' ? g[0].table_nom : nomTable(g[0].table_nom))}</b> <small>${g[0].heure}${g.length > 1 ? ` · ${g.length} envois` : ''} · ${euro(totalCmds(g))}</small></summary>
         ${recap(g, false)}${g.filter(c => c.note).map(c => `<p class="rq">Note : ${esc(c.note)}</p>`).join('')}</details>`).join('')}
     </section>`;
@@ -645,7 +650,7 @@ function carteCommande(c) {
   const emp = c.mode === 'emporter';
   return `<article class="cmd etat-${c.etat} ${emp ? 'emp' : ''} ${c.etat === 'en_cours' ? (m >= 20 ? 'retard' : m >= 10 ? 'tiede' : '') : ''}">
     <header>
-      <span class="etiquette ${emp ? 'emporter' : 'place'}">${emp ? 'À emporter' : 'Sur place'}</span>
+      ${etiquette(c)}
       <h3>${emp ? esc(c.table_nom) : `<button class="lien-table" data-a="voir-table" data-t="${esc(c.table_nom)}">${esc(nomTable(c.table_nom))}</button>`}${c.suite ? ' <span class="suite">SUITE</span>' : ''}</h3>
       <span class="meta">n° ${c.numero} · ${c.heure}${c.couverts ? ` · ${c.couverts} couv.` : ''}${c.serveur ? ` · ${esc(c.serveur)}` : ''}</span>
       <span class="depuis">${c.etat === 'en_cours' ? (m ? m + ' min' : 'à l\'instant') : c.etat === 'prete' ? 'prête' : c.etat === 'servie' ? (emp ? 'remise' : 'servie') : 'annulée'}</span>
@@ -703,7 +708,7 @@ function imprimerEcran(c) {
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Ticket</title><style>
     body{font:14px/1.35 monospace;width:72mm;margin:0 auto}h1{font-size:26px;text-align:center;margin:.2em 0}
     p{text-align:center;margin:0 0 .5em}li{font-size:17px;font-weight:bold;margin:.3em 0}small{display:block;font-weight:normal;font-size:13px;padding-left:1.5em}ul{list-style:none;padding:0;border-top:1px dashed;border-bottom:1px dashed}</style>
-    ${c.mode === 'emporter' ? '<p><b>À EMPORTER</b></p>' : ''}
+    ${c.mode === 'emporter' ? `<p><b>${libGenre(c).toUpperCase()}</b></p>` : ''}
     <h1>${c.suite ? 'SUITE · ' : ''}${esc(c.mode === 'emporter' ? c.table_nom : nomTable(c.table_nom)).toUpperCase()}</h1>
     <p>n° ${c.numero} · ${c.heure}${c.couverts ? ' · ' + c.couverts + ' couv.' : ''}${c.retrait ? ' · retrait ' + c.retrait.replace(':', 'h') : ''}</p>
     <ul>${lignesCuisine(c).map(l => `<li>${l.qte} × ${esc(l.nom)}${l.options.map(o => `<small>&gt; ${esc(o)}</small>`).join('')}${l.note ? `<small>! ${esc(l.note)}</small>` : ''}</li>`).join('')}</ul>
@@ -730,18 +735,18 @@ async function chargerStats() {
 }
 function vueStats() {
   const st = S.stats, d = st.data;
-  const cles = ['midi_place', 'midi_emporter', 'soir_place', 'soir_emporter'].filter(k => (!st.service || k.startsWith(st.service)) && (!st.mode || k.endsWith(st.mode)));
+  const cles = ['midi_place', 'midi_emporter', 'midi_uber', 'soir_place', 'soir_emporter', 'soir_uber'].filter(k => (!st.service || k.startsWith(st.service)) && (!st.mode || k.endsWith(st.mode)));
   const somme = o => cles.reduce((a, k) => a + (o[k] || 0), 0);
   const puce = (champ, v, txt) => `<button class="puce ${st[champ] === v ? 'active' : ''}" data-a="stats-f" data-f="${champ}" data-v="${v}">${txt}</button>`;
   let corps = '<p class="vide petit">Chargement…</p>';
   if (d) {
-    const lignes = d.plats.filter(p => p.type === st.type).map(p => ({ nom: p.nom, q: somme(p.q), ca: somme(p.ca), midi: (p.q.midi_place || 0) + (p.q.midi_emporter || 0), soir: (p.q.soir_place || 0) + (p.q.soir_emporter || 0), place: (p.q.midi_place || 0) + (p.q.soir_place || 0), emp: (p.q.midi_emporter || 0) + (p.q.soir_emporter || 0) }))
+    const lignes = d.plats.filter(p => p.type === st.type).map(p => ({ nom: p.nom, q: somme(p.q), ca: somme(p.ca), midi: (p.q.midi_place || 0) + (p.q.midi_emporter || 0) + (p.q.midi_uber || 0), soir: (p.q.soir_place || 0) + (p.q.soir_emporter || 0) + (p.q.soir_uber || 0), place: (p.q.midi_place || 0) + (p.q.soir_place || 0), emp: (p.q.midi_emporter || 0) + (p.q.soir_emporter || 0), uber: (p.q.midi_uber || 0) + (p.q.soir_uber || 0) }))
       .filter(p => p.q > 0).sort((a, b) => b.q - a.q || b.ca - a.ca);
     const max = lignes.length ? lignes[0].q : 1, totQ = lignes.reduce((a, p) => a + p.q, 0);
     const ca = somme(d.total.ca), nbC = somme(d.total.commandes), couv = cles.filter(k => k.endsWith('place')).reduce((a, k) => a + (d.total.couverts[k] || 0), 0);
     corps = `<p class="chiffres"><span><b>${nbC}</b> commande${nbC > 1 ? 's' : ''}</span><span><b>${euro(ca)}</b> indicatif</span>${couv ? `<span><b>${couv}</b> couverts · ${euro(ca / Math.max(1, couv))} / couvert</span>` : ''}<span>${d.total.jours} jour${d.total.jours > 1 ? 's' : ''} d'ouverture</span></p>
       ${!lignes.length ? '<p class="vide petit">Aucune vente sur cette période.</p>' : `<ol class="stats-liste">${lignes.map((p, i) => `<li class="barre-top"><span style="width:${Math.round(p.q / max * 100)}%"></span>
-        <i>${i + 1}.</i> <b>${p.q}×</b> ${esc(p.nom)}<small>${Math.round(p.q / totQ * 100)} %${p.ca ? ' · ' + euro(p.ca) : ''}${!st.service ? ` · midi ${p.midi} / soir ${p.soir}` : ''}${!st.mode ? ` · sur place ${p.place} / emporter ${p.emp}` : ''}</small></li>`).join('')}</ol>`}
+        <i>${i + 1}.</i> <b>${p.q}×</b> ${esc(p.nom)}<small>${Math.round(p.q / totQ * 100)} %${p.ca ? ' · ' + euro(p.ca) : ''}${!st.service ? ` · midi ${p.midi} / soir ${p.soir}` : ''}${!st.mode ? ` · sur place ${p.place} / emporter ${p.emp}${p.uber ? ` / Uber ${p.uber}` : ''}` : ''}</small></li>`).join('')}</ol>`}
       ${st.type === 'plat' ? '<p class="aide">Les plats pris dans un menu sont comptés ici ; le prix du menu est dans l\'onglet « Menus ».</p>' : ''}`;
   }
   const [du, au] = bornesStats();
@@ -749,7 +754,7 @@ function vueStats() {
     <div class="puces">${puce('periode', '1', "Aujourd'hui")}${puce('periode', '7', '7 jours')}${puce('periode', '30', '30 jours')}${puce('periode', 'mois', 'Ce mois-ci')}${puce('periode', 'moisp', 'Mois dernier')}${puce('periode', 'perso', 'Dates…')}</div>
     ${st.periode === 'perso' ? `<div class="puces stats-dates"><label>Du <input type="date" class="puce" data-a="stats-du" value="${du}"></label><label>au <input type="date" class="puce" data-a="stats-au" value="${au}"></label></div>` : `<p class="aide">Du ${dateCourte(du)} au ${dateCourte(au)}</p>`}
     <div class="puces">${puce('service', '', 'Midi + soir')}${puce('service', 'midi', 'Midi')}${puce('service', 'soir', 'Soir')}</div>
-    <div class="puces">${puce('mode', '', 'Tout')}${puce('mode', 'place', 'Sur place')}${puce('mode', 'emporter', 'À emporter')}</div>
+    <div class="puces">${puce('mode', '', 'Tout')}${puce('mode', 'place', 'Sur place')}${puce('mode', 'emporter', 'À emporter')}${puce('mode', 'uber', 'Uber Eats')}</div>
     <div class="puces">${puce('type', 'plat', 'Plats')}${puce('type', 'menu', 'Menus')}${puce('type', 'boisson', 'Boissons')}</div>
     ${st.charge && d ? '<p class="aide">Mise à jour…</p>' : ''}${corps}`;
 }
@@ -879,7 +884,7 @@ const actions = {
   mode(el) {
     const m = el.dataset.m;
     if (!m) { if (S.brouillon.lignes.length && !confirm('Abandonner la commande en cours ?')) return; S.brouillon = vide(); }
-    else { S.brouillon.mode = m; S.cat = null; S.recherche = ''; if (m === 'emporter') S.focus = '.nom-client'; }
+    else { S.brouillon.mode = m === 'uber' ? 'emporter' : m; S.brouillon.canal = m === 'uber' ? 'uber' : ''; S.cat = null; S.recherche = ''; if (m !== 'place') S.focus = '.nom-client'; }
     sauver(); rendre(); window.scrollTo(0, 0);
   },
   changer() {
@@ -960,7 +965,7 @@ const actions = {
     if (b.mode === 'emporter' && !b.client.trim()) { toast('Indiquez le nom du client.', 'alerte'); S.focus = '[data-champ="client"]'; rendre(); return; }
     S.envoi = true; rendre();
     const corps = { cle: 'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
-      mode: b.mode, table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
+      mode: b.mode, canal: b.mode === 'emporter' ? b.canal || '' : '', table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
       lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, libres: l.libres || [], note: l.note, suivre: b.mode === 'place' && !!l.suivre, ...(l.groupe ? { part: l.part, groupe: l.groupe } : {}) })) };
     const vider = () => { S.brouillon = vide(); sauver(); S.feuille = null; S.cat = null; S.recherche = ''; };
     try {
