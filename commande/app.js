@@ -271,11 +271,7 @@ function contenuPanier(dansFeuille) {
     for (let i = 0; i < 4; i++) { heures.push(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); d.setMinutes(d.getMinutes() + 15); }
   }
   return `<h3>${titre}</h3>
-    ${b.mode === 'place' ? etapes() : ''}
-    <ul class="lignes">${b.lignes.map((l, i) => `<li class="${l.suivre ? 'suivre' : ''}">
-      <button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>
-      <span class="actions">${b.mode === 'place' && !horsCuisinePlat(plat(l.id)) ? `<button data-a="lsuivre" data-i="${i}" class="${l.suivre ? 'actif' : ''}" aria-label="${l.suivre ? 'Envoyer tout de suite' : 'Garder à suivre'}" title="À suivre">⏸</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
-    </li>`).join('')}</ul>
+    ${b.mode === 'place' ? zonesPanier() : `<ul class="lignes">${b.lignes.map((l, i) => lignePanier(l, i, false)).join('')}</ul>`}
     ${b.mode === 'emporter' ? `
       <label class="champ">Nom du client (obligatoire)<input type="text" maxlength="20" data-champ="client" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off"></label>
       <div class="champ"><span>Retrait</span><div class="puces">
@@ -290,16 +286,81 @@ function contenuPanier(dansFeuille) {
     <button class="btn lien" data-a="vider">Vider la commande</button>`;
 }
 
-/** Bandeau « par étapes » : entrées tout de suite, plats et desserts gardés jusqu'à « Envoyer la suite ». */
-function etapes() {
-  const b = S.brouillon;
-  const nb = b.lignes.filter(l => l.suivre).length;
-  const possible = b.lignes.some(l => CATS_SUITE.includes(catDe(l.id))) && b.lignes.some(l => { const c = catDe(l.id); return c && !CATS_SUITE.includes(c) && c !== 'boissons' && !horsCuisinePlat(plat(l.id)); });
-  if (!nb && !possible) return '';
-  return `<div class="etapes">${nb
-    ? `<span>⏸ <b>${nb}</b> plat${nb > 1 ? 's' : ''} à suivre : ${nb > 1 ? 'ils partiront' : 'il partira'} en cuisine avec « Envoyer la suite » (onglet Tables).</span><button class="btn petit" data-a="etapes" data-v="0">Tout envoyer</button>`
-    : `<span>Entrées d'abord ? Les plats et desserts attendront « Envoyer la suite ».</span><button class="btn petit principal" data-a="etapes" data-v="1">Envoyer par étapes</button>`}</div>`;
+/** Une ligne du panier. Sur place, la poignée ⠿ permet de la glisser au-dessus ou en dessous de la barre. */
+function lignePanier(l, i, deplacable) {
+  const hors = horsCuisinePlat(plat(l.id));
+  return `<li class="${l.suivre ? 'suivre' : ''}" data-ligne="${i}">
+      ${deplacable && !hors ? `<span class="poignee" data-poignee="${i}" aria-hidden="true">⠿</span>` : ''}
+      <button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>
+      <span class="actions">${deplacable && !hors ? `<button data-a="lsuivre" data-i="${i}" class="fleche" aria-label="${l.suivre ? 'Remonter : envoyer tout de suite' : 'Descendre : envoyer après'}">${l.suivre ? '↑' : '↓'}</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
+    </li>`;
 }
+
+/** Sur place : au-dessus de la barre, envoyé tout de suite ; en dessous, gardé jusqu'à « Envoyer la suite ». */
+function zonesPanier() {
+  const b = S.brouillon;
+  const haut = [], bas = [];
+  b.lignes.forEach((l, i) => (l.suivre ? bas : haut).push(lignePanier(l, i, true)));
+  const auto = !bas.length && b.lignes.some(l => CATS_SUITE.includes(catDe(l.id))) && b.lignes.some(l => { const c = catDe(l.id); return c && !CATS_SUITE.includes(c) && !horsCuisinePlat(plat(l.id)); });
+  return `<p class="zone-titre">🔥 Envoyé tout de suite</p>
+    <ul class="lignes zone" data-zone="haut">${haut.join('') || '<li class="zone-vide">Aucun plat : tout part après le go.</li>'}</ul>
+    <div class="barre-suite" data-zone-barre>
+      <span>⏸ À envoyer après, quand le serveur donne le go</span>
+      ${auto ? '<button class="btn petit" data-a="etapes" data-v="1">Plats et desserts en dessous</button>' : bas.length ? '<button class="btn petit" data-a="etapes" data-v="0">Tout remonter</button>' : ''}
+    </div>
+    <ul class="lignes zone zone-bas" data-zone="bas">${bas.join('') || '<li class="zone-vide">Glissez ici (⠿ ou ↓) les plats à envoyer plus tard.</li>'}</ul>
+    ${bas.length ? '<p class="aide">Ils partiront en cuisine avec « 🔥 Envoyer la suite » dans l\'onglet Tables.</p>' : ''}`;
+}
+
+/* Glisser-déposer des lignes du panier (doigt ou souris), sans bibliothèque. */
+let glisse = null;
+$app.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-poignee]');
+  if (!h) return;
+  e.preventDefault();
+  const li = h.closest('li'), r = li.getBoundingClientRect();
+  const fantome = li.cloneNode(true);
+  fantome.classList.add('fantome');
+  Object.assign(fantome.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' });
+  document.body.appendChild(fantome);
+  li.classList.add('en-glisse');
+  glisse = { i: +h.dataset.poignee, dy: e.clientY - r.top, fantome, li };
+  S.drag = true;
+  try { h.setPointerCapture(e.pointerId); } catch (err) { /* ancien navigateur */ }
+});
+document.addEventListener('pointermove', e => {
+  if (!glisse) return;
+  e.preventDefault();
+  glisse.fantome.style.top = (e.clientY - glisse.dy) + 'px';
+  const barre = $app.querySelector('[data-zone-barre]');
+  if (barre) barre.classList.toggle('vise', e.clientY > barre.getBoundingClientRect().top + barre.offsetHeight / 2);
+  const conteneur = glisse.li.closest('.feuille, .panier-lateral');  // défilement auto près des bords
+  if (conteneur) { const c = conteneur.getBoundingClientRect(); if (e.clientY < c.top + 40) conteneur.scrollTop -= 12; else if (e.clientY > c.bottom - 40) conteneur.scrollTop += 12; }
+}, { passive: false });
+function finGlisse(e) {
+  if (!glisse) return;
+  const g = glisse; glisse = null; S.drag = false;
+  g.fantome.remove();
+  const barre = $app.querySelector('[data-zone-barre]');
+  const lignes = S.brouillon.lignes, l = lignes[g.i];
+  if (barre && l && e.type === 'pointerup') {
+    const r = barre.getBoundingClientRect();
+    l.suivre = e.clientY > r.top + r.height / 2;
+    // place dans la zone : avant la ligne visée sous le doigt
+    const cibles = [...$app.querySelectorAll(`[data-zone="${l.suivre ? 'bas' : 'haut'}"] li[data-ligne]`)].filter(x => +x.dataset.ligne !== g.i);
+    const avant = cibles.find(x => { const rr = x.getBoundingClientRect(); return e.clientY < rr.top + rr.height / 2; });
+    const objAvant = avant ? lignes[+avant.dataset.ligne] : null;
+    const objDernier = !avant && cibles.length ? lignes[+cibles[cibles.length - 1].dataset.ligne] : null;
+    lignes.splice(g.i, 1);
+    const k = objAvant ? lignes.indexOf(objAvant) : objDernier ? lignes.indexOf(objDernier) + 1 : lignes.length;
+    lignes.splice(k, 0, l);
+    sauver();
+    if (navigator.vibrate) navigator.vibrate(10);
+  }
+  rendre();
+}
+document.addEventListener('pointerup', finGlisse);
+document.addEventListener('pointercancel', finGlisse);
 
 function puces(note) {
   const actives = (note || '').split(',').map(s => s.trim());
@@ -1017,7 +1078,7 @@ async function rafraichir() {
   if (S.vue === 'roue' && !saisieEnCours()) chargerRoue();
   if ((empreinte === rafraichir.derniere && S.vue !== 'cuisine') || S.vue === 'archives' || S.vue === 'roue') { rafraichir.derniere = empreinte; return; }
   rafraichir.derniere = empreinte;
-  if (!saisieEnCours() && !S.feuille) rendre();
+  if (!saisieEnCours() && !S.feuille && !S.drag) rendre();
 }
 
 (async function demarrer() {
@@ -1029,5 +1090,5 @@ async function rafraichir() {
   await rafraichir();
   ecranAllume();
   setInterval(rafraichir, 4000);
-  setInterval(() => { if (S.vue !== 'archives' && S.vue !== 'reglages' && S.vue !== 'roue' && !S.feuille && !saisieEnCours()) rendre(); }, 30000); // minutes écoulées
+  setInterval(() => { if (S.vue !== 'archives' && S.vue !== 'reglages' && S.vue !== 'roue' && !S.feuille && !S.drag && !saisieEnCours()) rendre(); }, 30000); // minutes écoulées
 })();

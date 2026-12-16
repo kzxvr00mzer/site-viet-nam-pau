@@ -329,3 +329,20 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .etiquette.gain-expire{background:var(--gris)}
 .lots-roue{margin:.3em 0 .8em;padding-left:1.2em}
 .vue-roue details summary{cursor:pointer;font-weight:600;margin:.2em 0 .4em}
+
+/* ---------- Panier sur place : barre « à envoyer après » et glisser-déposer ---------- */
+.zone-titre{margin:.6em 0 .1em;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--rouge)}
+.lignes.zone{min-height:3em}
+.zone-vide{color:var(--gris);font-size:.88rem;font-style:italic;justify-content:center!important}
+.barre-suite{display:flex;align-items:center;gap:.5em;flex-wrap:wrap;margin:.5em 0 .2em;padding:.55em .8em;border-radius:10px;background:#4b2a86;color:#fff;font-weight:700;font-size:.9rem;transition:box-shadow .15s}
+.barre-suite span{flex:1;min-width:11em}
+.barre-suite .btn.petit{background:#fff;color:#4b2a86;border-color:#fff}
+.barre-suite.vise{box-shadow:0 0 0 4px rgba(75,42,134,.3)}
+.zone-bas li[data-ligne]{background:#f8f5fd}
+.poignee{flex:none;width:30px;align-self:stretch;display:grid;place-items:center;color:var(--gris);font-size:1.3rem;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.lignes li.en-glisse{opacity:.3}
+.fantome{position:fixed;z-index:1000;list-style:none;display:flex;align-items:center;gap:.6em;padding:.5em .6em;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:none}
+.fantome .lib{border:0;background:none;text-align:left;font:inherit}
+.lignes .actions button.fleche{font-weight:800;color:#4b2a86}
+.fantome .actions{display:none}
+.zone-bas .tag-suivre{display:none}

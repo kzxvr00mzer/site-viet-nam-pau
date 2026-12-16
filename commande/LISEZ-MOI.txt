@@ -77,8 +77,10 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    - Sans réseau, la commande reste sur le téléphone et part toute seule au
      retour du réseau (jamais en double).
    - Archives : temps moyen en cuisine par service.
-   - Envoi par étapes : dans le panier, « Envoyer par étapes » garde les plats
-     et desserts (⏸ à suivre). La cuisine les voit en attente sans les lancer.
+   - Envoi par étapes : dans le panier sur place, une barre violette sépare ce
+     qui part tout de suite (au-dessus) de ce qui attend le go du serveur (en
+     dessous). Glisser un plat avec ⠿, ou toucher ↓ / ↑. La cuisine voit les
+     plats du dessous en attente sans les lancer.
      Tables › la table › « 🔥 Envoyer la suite » les envoie (ticket SUITE).
    - Archives : meilleures ventes et moyenne par couvert de chaque service.
 
