@@ -389,3 +389,6 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 /* Commande passée et payée en ligne (page cachée /emporter-en-ligne/) */
 .etiquette.web{background:#4f46e5}
 .carte-table.emp .etiquette.web{justify-self:start}
+/* Catégories : toutes visibles sur plusieurs lignes, sans faire glisser la barre */
+.cats{flex-wrap:wrap;overflow-x:visible;gap:.35em}
+.cats button{padding:.45em .8em;font-size:.92rem}

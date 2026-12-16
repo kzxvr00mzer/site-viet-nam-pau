@@ -222,7 +222,7 @@ function vueNouvelle() {
           ${estEpuise(p.id) ? '<span class="ruban">Épuisé</span>' : ''}
           <span class="nom">${esc(p.nom)}</span>
           ${p.desc ? `<span class="desc">${esc(p.desc)}</span>` : ''}
-          <span class="prix">${p.prix != null ? euro(p.prix) : ''}${p.choix ? ' <em>· au choix</em>' : ''}</span>
+          <span class="prix">${p.prix != null ? euro(p.prix) : ''}${p.choix && p.choix.some(ch => ch.options.length > 1) ? ' <em>· au choix</em>' : ''}</span>
         </button>
         ${qtes[p.id] ? `<b class="badge">${qtes[p.id]}</b><button class="moins" data-a="retirer" data-id="${p.id}" aria-label="Retirer un">−</button>` : ''}
       </div>`).join('');
