@@ -1023,10 +1023,13 @@ const actions = {
     const noms = p.choix.map((ch, i) => libres[i] || ch.options[f.choix[i]].n);
     if (p.menu && S.brouillon.mode === 'place') {
       const groupe = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      partsMenu(p).forEach((idx, k) => ajouterLigne({ id: p.id, nom: noms[idx[0]], qte: f.qte, choix: f.choix.slice(), libres, options: idx.slice(1).map(i => noms[i]),
+      partsMenu(p).forEach((idx, k) => { const o = p.choix[idx[0]].options[f.choix[idx[0]]];
+        // Le dessert d'un menu attend toujours sous la barre « À envoyer après » (déplaçable).
+        const dessertApres = p.choix[idx[0]].label === 'Dessert' && !o.hc && !o.plus_tard;
+        ajouterLigne({ ...(dessertApres ? { suivre: true } : {}), id: p.id, nom: noms[idx[0]], qte: f.qte, choix: f.choix.slice(), libres, options: idx.slice(1).map(i => noms[i]),
         note: k === 0 ? f.note.trim() : '', prix: k === 0 ? prixAvecChoix(p, f.choix) : 0, menu: p.nom, part: k, groupe, etape: p.choix[idx[0]].label,
         hc: !!p.choix[idx[0]].options[f.choix[idx[0]]].hc || !!p.choix[idx[0]].options[f.choix[idx[0]]].plus_tard,
-        ...(p.choix[idx[0]].options[f.choix[idx[0]]].plus_tard ? { nom: 'Dessert à demander', a_demander: true } : {}) }));
+        ...(p.choix[idx[0]].options[f.choix[idx[0]]].plus_tard ? { nom: 'Dessert à demander', a_demander: true } : {}) }); });
     } else ajouterLigne({ id: p.id, nom: p.nom, qte: f.qte, choix: f.choix.slice(), libres, options: noms, note: f.note.trim(), prix: prixAvecChoix(p, f.choix) });
     S.feuille = null; rendre(); toast(p.nom + ' ajouté', 'ok');
   },
