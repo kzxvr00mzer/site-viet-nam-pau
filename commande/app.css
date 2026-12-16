@@ -398,3 +398,5 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .bloc-salle>b{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
 .bloc-salle ul{margin:.2em 0 0}
 .bloc-salle li{font-size:.95rem;padding:.15em 0;border-bottom:0}
+.bloc-desserts{background:#fdf3e4;border-color:#e6c48f;color:#5a3d12}
+.bloc-desserts li[data-a="fait"]{font-size:1.05rem}

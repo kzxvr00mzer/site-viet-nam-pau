@@ -730,7 +730,7 @@ function carteCommande(c) {
       <span class="depuis">${c.etat === 'en_cours' ? (m ? m + ' min' : 'à l\'instant') : c.etat === 'prete' ? 'prête' : c.etat === 'servie' ? (emp ? 'remise' : 'servie') : 'annulée'}</span>
     </header>
     ${emp && c.retrait ? `<p class="retrait">Retrait à ${c.retrait.replace(':', 'h')}</p>` : ''}
-    <ul>${c.lignes.map((l, i) => horsCuisine(l) ? '' : l.suivre ? `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}</li>` : `<li class="${l.id === '__perso' ? 'perso' : ''} ${(c.faits || []).includes(i) ? 'fait' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}"><b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
+    <ul>${c.lignes.map((l, i) => horsCuisine(l) || estDessert(l) ? '' : ligneCuisine(c, l, i)).join('')}</ul>
     ${blocSalle(c)}
     ${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}
     <footer>
@@ -743,12 +743,27 @@ function carteCommande(c) {
   </article>`;
 }
 
+const ligneCuisine = (c, l, i) => (l.suivre ? `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}</li>` : `<li class="${l.id === '__perso' ? 'perso' : ''} ${(c.faits || []).includes(i) ? 'fait' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}"><b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`);
+/** Dessert : catégories glaces / desserts, ou étape « Dessert » d'un menu éclaté. */
+function estDessert(l) {
+  if (['desserts', 'glaces'].includes(l.cat)) return true;
+  if (!l.menu) return false;
+  let p = null; S.carte && S.carte.place.categories.forEach(k => k.plats.forEach(x => { if (x.id === l.id) p = x; }));
+  const part = p && p.choix && partsMenu(p)[l.part || 0];
+  return !!part && p.choix[part[0]].label === 'Dessert';
+}
 /** Boissons puis desserts servis en salle : regroupés sous les plats, pour info (jamais imprimés). */
 function blocSalle(c) {
-  const ligne = l => `<li><b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`;
-  const bois = c.lignes.filter(l => horsCuisine(l) && estBoisson(l)), salle = c.lignes.filter(l => horsCuisine(l) && !estBoisson(l));
-  return (bois.length ? `<div class="bloc-salle"><b>🍷 Boissons</b><ul>${bois.map(ligne).join('')}</ul></div>` : '')
-    + (salle.length ? `<div class="bloc-salle"><b>🍨 Servi en salle</b><ul>${salle.map(ligne).join('')}</ul></div>` : '');
+  const ligne = l => `<li class="salle"><b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`;
+  const bois = [], desserts = [], salle = [];
+  c.lignes.forEach((l, i) => {
+    if (horsCuisine(l) && estBoisson(l)) bois.push(ligne(l));
+    else if (estDessert(l)) desserts.push(horsCuisine(l) ? ligne(l).replace('<b>', '<span class="tag-salle">salle</span> <b>') : ligneCuisine(c, l, i));
+    else if (horsCuisine(l)) salle.push(ligne(l));
+  });
+  return (desserts.length ? `<div class="bloc-salle bloc-desserts"><b>🍮 Desserts</b><ul>${desserts.join('')}</ul></div>` : '')
+    + (bois.length ? `<div class="bloc-salle"><b>🍷 Boissons</b><ul>${bois.join('')}</ul></div>` : '')
+    + (salle.length ? `<div class="bloc-salle"><b>🍨 Servi en salle</b><ul>${salle.join('')}</ul></div>` : '');
 }
 
 function vueCuisine() {
