@@ -671,6 +671,8 @@ function vueReglages() {
       ${r ? (r.roue_pin ? '<b class="ok">PIN choisi.</b>' : '<b class="ko">Pas encore de PIN.</b>') : ''}</p>
     <label class="champ">${r && r.roue_pin ? 'Nouveau code PIN' : 'Code PIN'}<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" data-champ="roue-pin" autocomplete="off"></label>
     <button class="btn" data-a="roue-pin">Enregistrer le PIN</button>
+    <p class="aide">Pour vos essais : la roue retient chaque téléphone. Ce bouton efface le ticket de <b>ce</b> téléphone pour pouvoir rejouer (les clients n'y ont pas accès).</p>
+    <button class="btn" data-a="roue-rejouer">Rejouer à la roue sur ce téléphone</button>
 
     <h2>Sécurité</h2>
     <details><summary>Changer le mot de passe</summary>
@@ -896,6 +898,11 @@ const actions = {
     if (!confirm(`Le gain ${code} a bien été remis au client ? Le ticket passera « utilisé ».`)) return;
     try { await api('roue_valider', { code }); toast(code + ' : gain remis', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
     chargerRoue();
+  },
+  'roue-rejouer'() {
+    if (!confirm('Effacer le ticket de la roue enregistré sur ce téléphone pour pouvoir rejouer ?')) return;
+    ['vnp-roue-v1', 'vnp-roue-appareil', 'vnp-roue-avis'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    toast('C\'est fait : ouvrez viet-nam-pau.fr/jeu pour rejouer.', 'ok');
   },
   async 'roue-pin'() {
     const pin = $app.querySelector('[data-champ="roue-pin"]').value.trim();
