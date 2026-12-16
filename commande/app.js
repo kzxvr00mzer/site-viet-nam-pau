@@ -731,6 +731,7 @@ function carteCommande(c) {
     </header>
     ${emp && c.retrait ? `<p class="retrait">Retrait à ${c.retrait.replace(':', 'h')}</p>` : ''}
     <ul>${c.lignes.map((l, i) => horsCuisine(l) ? '' : l.suivre ? `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}</li>` : `<li class="${l.id === '__perso' ? 'perso' : ''} ${(c.faits || []).includes(i) ? 'fait' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}"><b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`).join('')}</ul>
+    ${blocSalle(c)}
     ${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}
     <footer>
       ${c.etat === 'en_cours' ? `<button class="btn principal" data-a="statut" data-id="${c.id}" data-e="prete">Prête</button>` : ''}
@@ -742,9 +743,17 @@ function carteCommande(c) {
   </article>`;
 }
 
+/** Boissons puis desserts servis en salle : regroupés sous les plats, pour info (jamais imprimés). */
+function blocSalle(c) {
+  const ligne = l => `<li><b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}</li>`;
+  const bois = c.lignes.filter(l => horsCuisine(l) && estBoisson(l)), salle = c.lignes.filter(l => horsCuisine(l) && !estBoisson(l));
+  return (bois.length ? `<div class="bloc-salle"><b>🍷 Boissons</b><ul>${bois.map(ligne).join('')}</ul></div>` : '')
+    + (salle.length ? `<div class="bloc-salle"><b>🍨 Servi en salle</b><ul>${salle.map(ligne).join('')}</ul></div>` : '');
+}
+
 function vueCuisine() {
   const filtre = S.filtre;
-  const garde = c => pourCuisine(c) && (!filtre || (c.mode || 'place') === filtre);
+  const garde = c => (!filtre || (c.mode || 'place') === filtre);
   const actives = S.commandes.filter(c => (c.etat === 'en_cours' || c.etat === 'prete') && garde(c)).sort((a, b) => a.id - b.id);
   const finies = S.commandes.filter(c => (c.etat === 'servie' || c.etat === 'annulee') && garde(c));
   const son = LS.get('son', true);
