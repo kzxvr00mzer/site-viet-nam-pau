@@ -67,3 +67,14 @@ docs/             les cartes PDF à télécharger
         et les horaires sont exactement les mêmes que sur le site, mettez le lien
         https://viet-nam-pau.fr, ajoutez des photos et répondez aux avis.
      c) Testez les données structurées sur search.google.com/test/rich-results.
+
+6. ROUE DES AVIS GOOGLE (pages cachées)
+   https://viet-nam-pau.fr/jeu         la roue (aussi /roulette). Le client donne son avis
+                                       sur Google, revient, tourne la roue et montre son ticket.
+   https://viet-nam-pau.fr/affiche-jeu affiche A5 et flyers A6 avec le QR code, à imprimer.
+   Ces pages ne sont ni dans le menu ni dans Google (noindex).
+   Au comptoir : vérifiez le code VN-xxxx et la date, donnez le lot, puis touchez
+   « Valider par le restaurant » sur le téléphone du client : le ticket passe « UTILISÉ ».
+   Le tirage est gardé dans le téléphone : rafraîchir la page ne permet pas de rejouer
+   (mais un autre navigateur ou une navigation privée, si).
+   Lots et probabilités : en haut du script dans jeu/index.html (tableau PRIZES).

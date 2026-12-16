@@ -16,7 +16,11 @@ RewriteRule ^$ https://viet-nam-pau.fr/? [L,R=301]
 RewriteRule ^wp-content/uploads/2026/11/Carte-a-emporter-14-11-26\.pdf$ /docs/carte-a-emporter.pdf [L,R=301]
 RewriteRule ^(wp-admin|wp-login\.php|wp-content|wp-includes|feed)(/.*)?$ / [L,R=301]
 
-# 3. Compression et mise en cache (site plus rapide, mieux classé)
+# 3. Roue des avis Google (pages cachées, non indexées) : /jeu, alias /roulette, affiche /affiche-jeu
+RewriteRule ^(jeu|affiche-jeu)$ /$1/ [L,R=301]
+RewriteRule ^roulette/?$ /jeu/ [L,R=302]
+
+# 4. Compression et mise en cache (site plus rapide, mieux classé)
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml application/xml text/plain
 </IfModule>
