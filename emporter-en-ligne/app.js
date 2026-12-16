@@ -128,13 +128,14 @@ const MER = /crevette|calamar|saint-jacques|lotte|gambas|fruits-de-mer|crabe|pap
 const info = p => EXTRA[p.id] || {};
 const estMer = p => MER.test(p.id) && !/porc-et-crabe/.test(p.id);
 const sansAccents = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const POUBELLE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FILTRES = [['', 'Tout'], ['top', '⭐ Les plus commandés'], ['veg', '🌱 Végétarien'], ['mer', '🦐 Poisson & fruits de mer']];
 
 function tuilePlat(p) {
   const x = info(p), ep = S.epuises.includes(p.id);
   const dans = S.panier.filter(l => l.id === p.id).reduce((s, l) => s + l.qte, 0);
   const desc = p.desc || x.desc;
-  return `<button class="plat ${ep ? 'epuise' : ''} ${x.img ? 'avec-photo' : ''}" data-a="plat" data-id="${p.id}" ${ep ? 'disabled' : ''}>
+  return `<div class="plat ${ep ? 'epuise' : ''} ${x.img ? 'avec-photo' : ''}" data-a="plat" data-id="${p.id}" role="button" tabindex="${ep ? -1 : 0}" aria-disabled="${ep}">
     <span class="txt"><b>${esc(p.nom)}</b>
       <span class="ligne-prix">${euro(p.prix)}${x.top && x.top <= 5 ? '<span class="badge-pop">❤ Populaire</span>' : ''}${x.veg ? '<span class="badge-veg" title="Végétarien">🌱</span>' : ''}</span>
       ${p.service ? `<span class="pastille">Retrait ${fenetreTxt(p.service)}</span>` : ''}
@@ -142,8 +143,9 @@ function tuilePlat(p) {
       ${p.choix && !desc ? `<small class="choix-txt">${p.choix.map(ch => esc(ch.label === 'Lequel ?' ? 'Au choix' : ch.label)).join(' · ')}</small>` : ''}
       ${ep ? '<small class="ep">Épuisé aujourd’hui</small>' : ''}</span>
     ${x.img ? `<span class="photo"><img src="${IMG + x.img}" alt="" loading="lazy" width="96" height="96"></span>` : ''}
-    <span class="plus ${dans ? 'dans' : ''}" aria-label="${dans ? dans + ' dans le panier' : 'Ajouter'}">${dans ? dans : '+'}</span>
-  </button>`;
+    ${dans ? `<span class="pas" aria-label="${dans} dans le panier"><button data-a="pmoins" data-id="${p.id}" aria-label="${dans === 1 ? 'Retirer du panier' : 'En retirer un'}">${dans === 1 ? POUBELLE : '−'}</button><b>${dans}</b><button data-a="pplus" data-id="${p.id}" aria-label="En ajouter un">+</button></span>`
+      : `<span class="plus" aria-hidden="true">+</span>`}
+  </div>`;
 }
 
 function populaires() {
@@ -400,8 +402,19 @@ const formatNumero = v => v.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\
 const formatExp = v => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ' / ' + d.slice(2) : d; };
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
   const a = el.dataset.a;
+  if (a === 'pmoins') {  // compteur sur la carte : retire un exemplaire (le dernier ajouté)
+    let i = -1; S.panier.forEach((l, k) => { if (l.id === el.dataset.id) i = k; });
+    if (i >= 0) { S.panier[i].qte--; if (S.panier[i].qte <= 0) S.panier.splice(i, 1); sauver(); }
+    rendre(); return;
+  }
+  if (a === 'pplus') {
+    const p = plat(el.dataset.id);
+    if (p.choix) S.feuille = { plat: p, choix: p.choix.map(ch => { const o = options(ch); return o.length === 1 ? o[0].k : null; }), qte: 1 };
+    else ajouter(p.id, [], 1);
+    rendre(); return;
+  }
   if (a === 'filtre') { S.filtre = el.dataset.f; rendre(); window.scrollTo({ top: $('.outils').offsetTop - 8 }); return; }
   if (a === 'cat') { S.clicCat = Date.now() + 900; S.cat = el.dataset.c; document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b === el)); $('#cat-' + S.cat)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (a === 'plat') {
@@ -447,7 +460,7 @@ document.addEventListener('input', e => {
     if (t.dataset.cb === 'numero') { const m = $('.co-marque'); if (m) m.textContent = /^4/.test(v) ? 'VISA' : /^(5[1-5]|2[2-7])/.test(v) ? 'MC' : /^3[47]/.test(v) ? 'AMEX' : ''; }
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.ln !== undefined) { S.noteOuverte = -1; rendre(); return; } if (e.key === 'Escape' && (S.feuille || S.panierOuvert)) { S.feuille = null; S.panierOuvert = false; rendre(); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('div.plat')) { e.preventDefault(); e.target.click(); return; } if (e.key === 'Enter' && e.target.dataset.ln !== undefined) { S.noteOuverte = -1; rendre(); return; } if (e.key === 'Escape' && (S.feuille || S.panierOuvert)) { S.feuille = null; S.panierOuvert = false; rendre(); } });
 
 async function charger() {
   const d = await api('carte');

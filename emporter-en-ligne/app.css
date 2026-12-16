@@ -243,3 +243,11 @@ small.facultatif { display: inline; font-weight: 400; }
   .carrousel.petit { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); padding-right: 0; }
   .filtres { flex-wrap: wrap; overflow: visible; }
 }
+/* Compteur d'un plat déjà au panier (poubelle / − , quantité, +) */
+.plat { cursor: pointer; }
+.plat.epuise { cursor: default; }
+.pas { display: inline-flex; align-items: center; gap: .15rem; background: #fff; border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,.16); padding: .15rem; }
+.pas button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; font-size: 1.25rem; line-height: 1; color: var(--encre); }
+.pas button:active { background: var(--creme); }
+.pas b { min-width: 1.2em; text-align: center; font-size: 1rem; }
+.plat.avec-photo .pas { position: absolute; right: 10px; bottom: 10px; }
