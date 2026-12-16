@@ -252,7 +252,7 @@ function panierLateral() {
 }
 
 /* Envoi par étapes : catégories servies après les entrées (proposées « à suivre »). */
-const CATS_SUITE = ['mer', 'terre', 'accompagnements', 'desserts'];
+const CATS_SUITE = ['mer', 'terre', 'accompagnements', 'glaces', 'desserts'];
 function catDe(id) {
   for (const c of S.carte.place.categories) if (c.plats.some(p => p.id === id)) return c.id;
   return '';
