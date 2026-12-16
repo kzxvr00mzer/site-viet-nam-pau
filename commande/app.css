@@ -415,3 +415,24 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .cmd li.retire s,.barre-retire{color:var(--gris)}
 .ligne-envoi{display:flex;justify-content:space-between;align-items:center;gap:.5em}
 .ligne-envoi .retirer{flex:none;color:#a11b1b;border-color:#f0c4c4;background:#fff}
+
+/* Vue Service (téléphone du serveur, la cuisine travaille sur tickets papier) : cartes compactes */
+.mur-service{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.7em}
+.cmd.service{padding:.7em .8em;border-width:1.5px}
+.cmd.service header{margin-bottom:.3em}
+.cmd.service h3{font-size:1.35rem}
+.cmd.service .compteur{font-size:.85rem;color:var(--gris)}
+.cmd.service.tout-donne{border-color:var(--vert);background:#f4fbf6}
+.cmd.service.tout-donne .compteur{color:var(--vert)}
+.cmd.service li{padding:.2em 0;font-size:1rem}
+.cmd.service li.coch{gap:.45em}
+.cmd.service li.coch .case{width:1.35em;height:1.35em;border-radius:6px}
+.cmd.service .mini{min-width:2em;min-height:2em;padding:0 .4em}
+.cmd.service .bloc-salle{margin-top:.45em;padding:.35em .5em}
+.cmd.service .bloc-salle li{font-size:.95rem}
+.cmd.service .opt{font-size:.68rem}
+.cmd.service footer{margin-top:.5em;gap:.4em;display:flex;flex-wrap:wrap}
+.cmd.service footer .btn{padding:.45em .8em;min-height:2.4em}
+.cmd.service footer .feu{flex:1 1 100%}
+.cmd.service .rappel-dessert{margin:.2em 0;background:#fff1e0;color:#9a4b00;border-radius:8px;padding:.25em .5em;font-weight:700;font-size:.85rem}
+@media (max-width:560px){.mur-service{grid-template-columns:1fr}}
