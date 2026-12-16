@@ -549,3 +549,7 @@ a.perk:hover { background: rgba(226, 181, 82, .24); }
 .perk-card { margin: 0; }
 .perk-hero { margin: 0 0 1.4rem; }
 .practical dd strong { color: var(--lacquer); }
+/* Sous-titres dans un onglet de la carte (desserts) */
+.item-group { grid-column: 1 / -1; list-style: none; padding: 1.6rem 0 .2rem; }
+.item-group:first-child { padding-top: 0; }
+.item-group h4 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: var(--step-0, 1rem); letter-spacing: .12em; text-transform: uppercase; color: var(--c-accent, var(--lacquer)); }
