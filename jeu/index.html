@@ -137,6 +137,11 @@ h1 em { color: var(--gold); font-style: italic; }
 .sheet .btn-ghost { color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 18, 20, .3); }
 
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+body.apercu { background: transparent; min-height: 0; }
+body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-wrap), .apercu #confetti { display: none !important; }
+.apercu .app { min-height: 0; padding: 0; }
+.apercu #s2 { padding: 0; animation: none; }
+.apercu .wheel-wrap { width: 84vmin; margin: 6vmin auto 0; cursor: pointer; }
 @media (max-height: 640px) { .teaser { width: 96px; height: 96px; } h1 { font-size: 1.85rem; } .screen { gap: .75rem; } }
 @media (prefers-reduced-motion: reduce) { .teaser svg, .ticket .shine, .live i { animation: none; } }
 </style>
@@ -245,6 +250,7 @@ h1 em { color: var(--gold); font-style: italic; }
       return p;
     });
     SEG = 360 / PRIZES.length;
+    $("wheel").setAttribute("aria-label", "Roue de la fortune avec " + PRIZES.length + " cadeaux");
     toFit = []; ["wheel", "mini"].forEach(function (id) { $(id).innerHTML = ""; });
     drawWheel($("wheel"), 172, true); drawWheel($("mini"), 80, false);
     if ($("s2").classList.contains("is-active")) fitAll();
@@ -454,6 +460,26 @@ h1 em { color: var(--gold); font-style: italic; }
       });
       if (life < 3400) requestAnimationFrame(loop); else ctx.clearRect(0, 0, W, H);
     })(t0);
+  }
+
+  /* ---------- Aperçu pour l'appli du restaurant (/jeu/?apercu) : la roue seule, sans tirage réel ---------- */
+  if (/[?&]apercu/.test(location.search)) {
+    document.body.classList.add("apercu");
+    show(2);
+    var essais = [], tourne = false, rot0 = 0;
+    window.addEventListener("message", function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== "vnp-roue-lots") return;
+      essais = e.data.lots || []; setLots(essais); setRot(0);
+    });
+    document.querySelector(".wheel-wrap").addEventListener("click", function () {   // tour d'essai, tiré selon les pourcentages
+      if (tourne || !essais.length) return;
+      var tot = 0, i; essais.forEach(function (l) { tot += +l.pct || 0; });
+      var x = rand() * tot, idx = 0;
+      for (i = 0; i < essais.length; i++) { x -= +essais[i].pct || 0; if (x < 0) { idx = i; break; } }
+      tourne = true; spinTo(idx, function () { tourne = false; });
+    });
+    if (window.parent !== window) window.parent.postMessage({ type: "vnp-apercu-pret" }, location.origin);
+    return;
   }
 
   /* ---------- Reprise de l'état au chargement ---------- */
