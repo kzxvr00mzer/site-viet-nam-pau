@@ -392,3 +392,5 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 /* Catégories : toutes visibles sur plusieurs lignes, sans faire glisser la barre */
 .cats{flex-wrap:wrap;overflow-x:visible;gap:.35em}
 .cats button{padding:.45em .8em;font-size:.92rem}
+/* Écran cuisine : boissons, glaces… affichées pour info (servies en salle, jamais imprimées) */
+.tag-salle{display:inline-block;background:#eef0f3;color:#5b6470;border-radius:6px;padding:.05em .45em;font-size:.72rem;font-weight:800;white-space:nowrap}
