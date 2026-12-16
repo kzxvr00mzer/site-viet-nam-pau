@@ -72,7 +72,7 @@ docs/             les cartes PDF à télécharger
    https://viet-nam-pau.fr/jeu         la roue (aussi /roulette). Le client donne son avis
                                        sur Google, revient, tourne la roue et montre son ticket.
    https://viet-nam-pau.fr/affiche-jeu affiche A5 et flyers A6 avec le QR code, à imprimer.
-   Ces pages ne sont ni dans le menu ni dans Google (noindex).
+   Ces pages ne sont ni dans le menu ni dans Google (noindex, jamais indexées).
    Le tirage est fait par le serveur : chaque code VN-xxxx est unique et enregistré
    (lot, date, remis ou non). Un téléphone = un seul tour.
    Au comptoir, deux façons de valider un gain :
