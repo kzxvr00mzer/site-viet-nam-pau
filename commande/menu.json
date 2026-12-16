@@ -59,6 +59,10 @@
          {
           "n": "Thé",
           "hc": true
+         },
+         {
+          "n": "Choix plus tard",
+          "plus_tard": true
          }
         ]
        }
