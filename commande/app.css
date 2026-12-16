@@ -328,6 +328,16 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .etiquette.gain-utilise{background:var(--vert)}
 .etiquette.gain-expire{background:var(--gris)}
 .lots-roue{margin:.3em 0 .8em;padding-left:1.2em}
+.lot-edit{background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);padding:.6em .9em .2em;margin:.7em 0}
+.lot-edit .champ{margin:.5em 0}
+.lot-tete{display:flex;align-items:center;gap:.8em}
+.lot-tete b{margin-right:auto}
+.lot-tete .pct{display:flex;align-items:center;gap:.35em;font-weight:600}
+.lot-tete .pct input{width:4.2em;font:inherit;font-size:1.05rem;font-weight:700;text-align:right;padding:.45em;border:1px solid var(--trait);border-radius:10px}
+.lot-edit .deux{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+.total-roue{margin:.8em 0;padding:.7em 1em;border-radius:12px;font-size:1.05rem;text-align:center}
+.total-roue.ok{background:#e3f3e8;color:var(--vert)}
+.total-roue.ko{background:#fbe3e3;color:var(--rouge)}
 .vue-roue details summary{cursor:pointer;font-weight:600;margin:.2em 0 .4em}
 
 /* ---------- Panier sur place : barre « à envoyer après » et glisser-déposer ---------- */

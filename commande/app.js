@@ -598,6 +598,7 @@ function vueRoue() {
   const r = S.roue, d = r.data;
   const recherche = `<div class="recherche"><input type="search" inputmode="numeric" data-champ="q-roue" placeholder="Chercher un code : VN-…" value="${esc(r.q)}" enterkeyhint="search"></div>`;
   if (!d) return `<h2>Gains de la roue</h2>${recherche}<p class="vide">Chargement…</p>`;
+  if (r.edit) return vueRoueLots();
   const st = d.stats;
   const statut = t => t.statut === 'utilise' ? `<span class="etiquette gain-utilise">Utilisé</span>`
     : t.statut === 'expire' ? `<span class="etiquette gain-expire">Expiré</span>` : `<span class="etiquette gain-valide">À remettre</span>`;
@@ -609,10 +610,38 @@ function vueRoue() {
   return `<h2>Gains de la roue</h2>
     ${d.pin ? '' : `<p class="alerte">Choisissez le code PIN du personnel (Réglages ⚙) pour valider aussi les gains sur le téléphone du client.</p>`}
     <p class="chiffres"><span><b>${st.aujourdhui}</b> aujourd'hui</span><span><b>${st.total}</b> au total</span><span><b>${st.utilises}</b> remis</span></p>
-    ${st.total ? `<details><summary>Lots tirés</summary><ul class="lots-roue">${d.lots.map((n, i) => `<li><b>${st.lots[i]}</b> ${esc(n)}</li>`).join('')}</ul></details>` : ''}
+    <details><summary>La roue : ${d.lots.length} lots</summary><ul class="lots-roue">${d.lots.map(l => `<li><b>${String(l.pct).replace('.', ',')} %</b> ${esc(l.nom)}</li>`).join('')}</ul>
+      <button class="btn" data-a="roue-modifier">✏️ Modifier les lots et les pourcentages</button></details>
+    ${st.total ? `<details><summary>Lots tirés</summary><ul class="lots-roue">${Object.entries(st.parlot).map(([n, k]) => `<li><b>${k}</b> ${esc(n)}</li>`).join('')}</ul></details>` : ''}
     ${recherche}
     ${d.tickets.length ? `<ul class="gains">${d.tickets.map(ligne).join('')}</ul>` : `<p class="vide petit">${r.q ? 'Aucun ticket avec ce code : il n\'a pas été tiré sur notre roue.' : 'Aucun tour de roue pour l\'instant.'}</p>`}
     <p class="aide">Le client montre son ticket : vérifiez que le code est ici « À remettre », donnez le lot, puis touchez « Remis ✓ » (ou tapez le PIN sur son téléphone).</p>`;
+}
+/* Réglage des lots de la roue : nom, précision, texte sur la roue, pourcentage (total 100 %). */
+const totalRoue = () => Math.round(S.roue.edit.reduce((t, l) => t + (parseFloat(String(l.pct).replace(',', '.')) || 0), 0) * 10) / 10;
+function vueRoueLots() {
+  const e = S.roue.edit, d = S.roue.data, t = totalRoue();
+  const champ = (i, k, label, max, extra = '') => `<label class="champ">${label}<input data-champ="lot" data-i="${i}" data-k="${k}" maxlength="${max}" value="${esc(e[i][k])}" ${extra}></label>`;
+  return `<div class="titre-etape"><button class="retour" data-a="roue-annuler" aria-label="Retour">‹</button><h2>Lots de la roue</h2></div>
+    <p class="aide">Chaque lot occupe une part égale de la roue ; c'est le pourcentage qui décide de sa chance de tomber. Le total doit faire 100 %. Les tickets déjà gagnés ne changent pas.</p>
+    ${e.map((l, i) => `<section class="lot-edit">
+      <div class="lot-tete"><b>Lot ${i + 1}</b>
+        <label class="pct">Chance<input data-champ="lot" data-i="${i}" data-k="pct" inputmode="decimal" maxlength="5" value="${esc(String(l.pct).replace('.', ','))}"> %</label>
+        ${e.length > d.min ? `<button class="btn petit danger" data-a="roue-retirer" data-i="${i}" aria-label="Retirer ce lot">✕</button>` : ''}</div>
+      ${champ(i, 'nom', 'Nom du gain (sur le ticket)', 60)}
+      ${champ(i, 'detail', 'Précision (petit texte sous le nom)', 90)}
+      <div class="deux">${champ(i, 'roue1', 'Sur la roue, ligne 1', 16)}${champ(i, 'roue2', 'ligne 2', 18)}</div>
+    </section>`).join('')}
+    ${e.length < d.max ? `<button class="btn large" data-a="roue-ajouter">+ Ajouter un lot</button>` : ''}
+    <div class="total-roue ${Math.abs(t - 100) < 0.05 ? 'ok' : 'ko'}" id="total-roue">Total : <b>${String(t).replace('.', ',')} %</b>${Math.abs(t - 100) < 0.05 ? ' ✓' : ` (il faut 100 %)`}</div>
+    <button class="btn large principal" data-a="roue-enregistrer">Enregistrer la roue</button>
+    <button class="btn lien" data-a="roue-annuler">Annuler</button>`;
+}
+function majTotalRoue() {
+  const el = $app.querySelector('#total-roue'); if (!el) return;
+  const t = totalRoue(), ok = Math.abs(t - 100) < 0.05;
+  el.className = 'total-roue ' + (ok ? 'ok' : 'ko');
+  el.innerHTML = `Total : <b>${String(t).replace('.', ',')} %</b>${ok ? ' ✓' : ' (il faut 100 %)'}`;
 }
 async function chargerRoue() {
   const q = S.roue.q.trim();
@@ -621,7 +650,7 @@ async function chargerRoue() {
 /* Met à jour la liste sans faire perdre le curseur du champ de recherche. */
 function majRoue() {
   const champ = $app.querySelector('[data-champ="q-roue"]');
-  if (!champ || S.vue !== 'roue') return;
+  if (!champ || S.vue !== 'roue' || S.roue.edit) return;
   const zone = document.createElement('div'); zone.innerHTML = vueRoue();
   const liste = zone.querySelector('.gains, .vide'), ancienne = $app.querySelector('main .gains, main .vide');
   if (liste && ancienne) ancienne.replaceWith(liste);
@@ -999,6 +1028,14 @@ const actions = {
     try { await api('roue_valider', { code }); toast(code + ' : gain remis', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
     chargerRoue();
   },
+  'roue-modifier'() { S.roue.edit = S.roue.data.lots.map(l => Object.assign({}, l)); rendre(); window.scrollTo(0, 0); },
+  'roue-annuler'() { S.roue.edit = null; rendre(); window.scrollTo(0, 0); },
+  'roue-ajouter'() { S.roue.edit.push({ nom: '', detail: '', roue1: '', roue2: '', pct: '' }); rendre(); },
+  'roue-retirer'(el) { S.roue.edit.splice(+el.dataset.i, 1); rendre(); },
+  async 'roue-enregistrer'() {
+    try { await api('roue_lots', { lots: S.roue.edit }); S.roue.edit = null; toast('Roue enregistrée : les clients voient les nouveaux lots.', 'ok'); await chargerRoue(); rendre(); window.scrollTo(0, 0); }
+    catch (e) { toast(e.message, 'alerte'); }
+  },
   'roue-rejouer'() {
     if (!confirm('Effacer le ticket de la roue enregistré sur ce téléphone pour pouvoir rejouer ?')) return;
     ['vnp-roue-v1', 'vnp-roue-appareil', 'vnp-roue-avis'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
@@ -1044,6 +1081,7 @@ $app.addEventListener('input', e => {
     S.archives.q = el.value; S.archives.clients = null; S.focus = '[data-champ="client-archive"]'; rendre();
     clearTimeout(chercherClient.t); chercherClient.t = setTimeout(chercherClient, 300);
   }
+  else if (c === 'lot' && S.roue.edit) { S.roue.edit[+el.dataset.i][el.dataset.k] = el.value; if (el.dataset.k === 'pct') majTotalRoue(); }
   else if (c === 'q-roue') { S.roue.q = el.value; clearTimeout(chargerRoue.t); chargerRoue.t = setTimeout(chargerRoue, 300); }
   else if (c === 'recherche') { S.recherche = el.value; S.focus = '[data-champ="recherche"]'; rendre(); }
   else if (c === 'q-epuise') { S.feuille.q = el.value; S.focus = '[data-champ="q-epuise"]'; rendre(); }
@@ -1112,7 +1150,7 @@ async function rafraichir() {
   }
   S.connu = { ids, etats: Object.fromEntries(j.commandes.map(c => [c.id, c.etat])) };
   const empreinte = JSON.stringify([j.commandes, j.imprimante]);
-  if (S.vue === 'roue' && !saisieEnCours()) chargerRoue();
+  if (S.vue === 'roue' && !S.roue.edit && !saisieEnCours()) chargerRoue();
   if ((empreinte === rafraichir.derniere && S.vue !== 'cuisine') || S.vue === 'archives' || S.vue === 'roue') { rafraichir.derniere = empreinte; return; }
   rafraichir.derniere = empreinte;
   if (!saisieEnCours() && !S.feuille && !S.drag) rendre();

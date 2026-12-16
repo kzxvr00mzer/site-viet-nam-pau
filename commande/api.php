@@ -94,6 +94,8 @@ try {
             json_sortie(['ok' => true, 'deconnecte' => true]);
         case 'roue':          // gains de la roue des avis : liste, recherche, totaux
             json_sortie(roue_liste((string)($d['q'] ?? '')));
+        case 'roue_lots':     // nouveaux lots et pourcentages de la roue
+            json_sortie(['lots' => roue_set_lots(array_values((array)($d['lots'] ?? [])))]);
         case 'roue_valider':
             json_sortie(['ticket' => roue_valider($d['code'] ?? '', 'appli')]);
         case 'roue_pin':

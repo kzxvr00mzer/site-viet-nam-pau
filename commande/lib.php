@@ -654,16 +654,19 @@ function imprimante_autorisee(string $cle): bool {
 
 /* ---------- Roue des avis Google (page /jeu) ---------- */
 /* Le tirage se fait ici, sur le serveur : le client ne peut ni choisir son lot ni inventer un code.
-   L'ordre des lots doit rester celui de la roue dessinée dans jeu/index.html. */
+   Les lots et leurs pourcentages se règlent dans l'appli (onglet 🎁) ; sinon, ceux-ci par défaut. */
 
+/** [nom sur le ticket, précision, texte sur la roue (ligne 1), ligne 2, pourcentage] */
 const ROUE_LOTS = [
-    ['4 Nems offerts', 30],
-    ['Perles de coco ou Café/Thé', 25],
-    ['1 Boisson offerte', 20],
-    ['4 Ha kao vapeur offerts', 12],
-    ['-15 % sur votre commande', 10],
-    ['JACKPOT : 1 Bo Bun ou Phở', 3],
+    ['4 Nems offerts', 'Au porc ou aux légumes (prochaine visite)', '4 Nems', 'offerts', 30],
+    ['Perles de coco ou Café/Thé', 'Offert tout de suite ou prochaine visite', 'Perles coco', 'ou café / thé', 25],
+    ['1 Boisson offerte', 'Soda, jus exotique ou bière asiatique', '1 Boisson', 'offerte', 20],
+    ['4 Ha kao vapeur offerts', 'Bouchées crevettes (prochaine visite)', '4 Ha kao', 'vapeur', 12],
+    ['-15 % sur votre commande', 'À emporter en direct dès 20 € d\'achat', '-15 %', 'à emporter', 10],
+    ['JACKPOT : 1 Bo Bun ou Phở', 'Offert dès 20 € d\'achat', 'JACKPOT', 'Bo Bun / Phở', 3],
 ];
+const ROUE_MIN_LOTS = 2;
+const ROUE_MAX_LOTS = 10;
 const ROUE_JOURS = 30;           // validité d'un gain
 const ROUE_MAX_PAR_IP = 15;      // tirages par adresse internet et par 24 h (Wi-Fi du restaurant partagé)
 
@@ -675,9 +678,55 @@ function roue_db(): PDO {
             code TEXT PRIMARY KEY, lot INTEGER, cree INTEGER, appareil TEXT, ip TEXT,
             utilise INTEGER DEFAULT 0, valide_par TEXT DEFAULT "")');
         $pdo->exec('CREATE INDEX IF NOT EXISTS roue_appareil ON roue (appareil)');
+        // Le nom du lot est gardé avec le ticket : il reste juste même si la roue change ensuite.
+        $cols = array_column($pdo->query('PRAGMA table_info(roue)')->fetchAll(), 'name');
+        if (!in_array('nom', $cols, true)) {
+            $pdo->exec('ALTER TABLE roue ADD COLUMN nom TEXT DEFAULT ""');
+            $pdo->exec('ALTER TABLE roue ADD COLUMN detail TEXT DEFAULT ""');
+            $maj = $pdo->prepare('UPDATE roue SET nom = ?, detail = ? WHERE lot = ? AND nom = ""');
+            foreach (ROUE_LOTS as $i => $l) $maj->execute([$l[0], $l[1], $i]);
+        }
         $ok = true;
     }
     return $pdo;
+}
+
+/** Les lots de la roue, dans l'ordre où ils sont dessinés. */
+function roue_lots(): array {
+    $l = json_decode((string)reglage('roue_lots', ''), true);
+    if (is_array($l) && count($l) >= ROUE_MIN_LOTS) return $l;
+    return array_map(function ($x) { return ['nom' => $x[0], 'detail' => $x[1], 'roue1' => $x[2], 'roue2' => $x[3], 'pct' => $x[4]]; }, ROUE_LOTS);
+}
+
+/** Enregistre les lots réglés dans l'appli (2 à 10 lots, total 100 %). */
+function roue_set_lots(array $brut): array {
+    $lots = [];
+    foreach ($brut as $b) {
+        if (!is_array($b)) continue;
+        $nom = texte_court((string)($b['nom'] ?? ''), 60);
+        if ($nom === '') throw new InvalidArgumentException('Chaque lot doit avoir un nom.');
+        $pct = round((float)str_replace(',', '.', (string)($b['pct'] ?? '0')), 1);
+        if ($pct <= 0) throw new InvalidArgumentException('« ' . $nom . ' » : le pourcentage doit être supérieur à 0.');
+        $r1 = texte_court((string)($b['roue1'] ?? ''), 16);
+        $lots[] = ['nom' => $nom, 'detail' => texte_court((string)($b['detail'] ?? ''), 90),
+                   'roue1' => $r1 !== '' ? $r1 : mb_substr($nom, 0, 16), 'roue2' => texte_court((string)($b['roue2'] ?? ''), 18), 'pct' => $pct];
+    }
+    if (count($lots) < ROUE_MIN_LOTS || count($lots) > ROUE_MAX_LOTS) throw new InvalidArgumentException('La roue doit avoir entre ' . ROUE_MIN_LOTS . ' et ' . ROUE_MAX_LOTS . ' lots.');
+    $total = array_sum(array_column($lots, 'pct'));
+    if (abs($total - 100) > 0.05) throw new InvalidArgumentException('Le total fait ' . str_replace('.', ',', (string)round($total, 1)) . ' % : il doit faire exactement 100 %.');
+    set_reglage('roue_lots', json_encode($lots, JSON_UNESCAPED_UNICODE));
+    return $lots;
+}
+
+/** Ce que voit le client : les lots sans les pourcentages. */
+function roue_lots_publics(): array {
+    $lots = roue_lots();
+    $pcts = array_column($lots, 'pct');
+    $min = min($pcts);  // le lot le plus rare (s'il est seul à ce niveau) est dessiné en or, comme un jackpot
+    $rare = count($lots) >= 3 && count(array_keys($pcts, $min)) === 1;
+    return array_map(function ($l) use ($min, $rare) {
+        return ['nom' => $l['nom'], 'detail' => $l['detail'], 'roue1' => $l['roue1'], 'roue2' => $l['roue2'], 'rare' => $rare && $l['pct'] == $min];
+    }, $lots);
 }
 
 function roue_formater(array $r): array {
@@ -685,7 +734,8 @@ function roue_formater(array $r): array {
     $expire = $cree + ROUE_JOURS * 86400;
     $lot = (int)$r['lot'];
     return [
-        'code' => $r['code'], 'lot' => $lot, 'nom' => ROUE_LOTS[$lot][0] ?? '?',
+        'code' => $r['code'], 'lot' => $lot, 'nom' => (string)($r['nom'] ?? '') !== '' ? $r['nom'] : (ROUE_LOTS[$lot][0] ?? '?'),
+        'detail' => (string)($r['detail'] ?? ''),
         'cree' => $cree, 'expire' => $expire, 'utilise' => $utilise, 'valide_par' => (string)$r['valide_par'],
         'statut' => $utilise ? 'utilise' : (time() > $expire ? 'expire' : 'valide'),
     ];
@@ -715,9 +765,11 @@ function roue_tirer(string $appareil): array {
     $st = $pdo->prepare('SELECT COUNT(*) FROM roue WHERE ip = ? AND cree > ?');
     $st->execute([ip(), time() - 86400]);
     if ((int)$st->fetchColumn() >= ROUE_MAX_PAR_IP) throw new InvalidArgumentException('Trop de participations depuis ce réseau aujourd\'hui. Demandez au restaurant.');
-    $x = random_int(1, array_sum(array_column(ROUE_LOTS, 1)));
+    $lots = roue_lots();
+    $poids = array_map(function ($l) { return (int)round((float)$l['pct'] * 10); }, $lots);  // au dixième de pourcent
+    $x = random_int(1, max(1, array_sum($poids)));
     $lot = 0;
-    foreach (ROUE_LOTS as $i => $l) { $x -= $l[1]; if ($x <= 0) { $lot = $i; break; } }
+    foreach ($poids as $i => $w) { $x -= $w; if ($x <= 0) { $lot = $i; break; } }
     $existe = $pdo->prepare('SELECT 1 FROM roue WHERE code = ?');
     $n = (int)$pdo->query('SELECT COUNT(*) FROM roue')->fetchColumn();
     for ($essai = 0; ; $essai++) {  // code libre : 4 chiffres, 5 quand les codes à 4 chiffres se font rares
@@ -725,8 +777,8 @@ function roue_tirer(string $appareil): array {
         $existe->execute([$code]);
         if (!$existe->fetchColumn()) break;
     }
-    $pdo->prepare('INSERT INTO roue (code, lot, cree, appareil, ip) VALUES (?, ?, ?, ?, ?)')
-        ->execute([$code, $lot, time(), $appareil, ip()]);
+    $pdo->prepare('INSERT INTO roue (code, lot, cree, appareil, ip, nom, detail) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$code, $lot, time(), $appareil, ip(), $lots[$lot]['nom'], $lots[$lot]['detail']]);
     return roue_ticket($code);
 }
 
@@ -740,7 +792,7 @@ function roue_valider($code, string $par): array {
     return roue_ticket($t['code']);
 }
 
-/** Liste pour l'appli : les 200 derniers tickets (ou ceux qui correspondent au code cherché) et les totaux. */
+/** Liste pour l'appli : les 200 derniers tickets (ou ceux qui correspondent au code cherché), les totaux et les lots. */
 function roue_liste(string $q = ''): array {
     $pdo = roue_db();
     $q = preg_replace('/\D/', '', $q) ?? '';
@@ -749,16 +801,18 @@ function roue_liste(string $q = ''): array {
         $st->execute(['%' . $q . '%']);
     } else $st = $pdo->query('SELECT * FROM roue ORDER BY cree DESC LIMIT 200');
     $tickets = array_map('roue_formater', $st->fetchAll());
-    $stats = ['total' => 0, 'utilises' => 0, 'aujourdhui' => 0, 'lots' => array_fill(0, count(ROUE_LOTS), 0)];
+    $stats = ['total' => 0, 'utilises' => 0, 'aujourdhui' => 0, 'parlot' => []];
     $minuit = strtotime('today');
-    foreach ($pdo->query('SELECT lot, cree, utilise FROM roue')->fetchAll() as $r) {
+    foreach ($pdo->query('SELECT lot, nom, cree, utilise FROM roue')->fetchAll() as $r) {
         $stats['total']++;
         if ((int)$r['utilise']) $stats['utilises']++;
         if ((int)$r['cree'] >= $minuit) $stats['aujourdhui']++;
-        if (isset($stats['lots'][(int)$r['lot']])) $stats['lots'][(int)$r['lot']]++;
+        $nom = (string)$r['nom'] !== '' ? $r['nom'] : (ROUE_LOTS[(int)$r['lot']][0] ?? '?');
+        $stats['parlot'][$nom] = ($stats['parlot'][$nom] ?? 0) + 1;
     }
-    return ['tickets' => $tickets, 'stats' => $stats, 'lots' => array_column(ROUE_LOTS, 0),
-            'pin' => reglage('roue_pin') !== null];
+    arsort($stats['parlot']);
+    return ['tickets' => $tickets, 'stats' => $stats, 'lots' => roue_lots(), 'pin' => reglage('roue_pin') !== null,
+            'min' => ROUE_MIN_LOTS, 'max' => ROUE_MAX_LOTS];
 }
 
 /** Code PIN que le personnel tape sur le téléphone du client pour valider un gain. */

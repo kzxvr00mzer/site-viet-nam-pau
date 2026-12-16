@@ -235,6 +235,20 @@ h1 em { color: var(--gold); font-style: italic; }
   ];
   var API = "/commande/roue.php", KEY_APP = "vnp-roue-appareil";
   var KEY = "vnp-roue-v1", KEY_CLICK = "vnp-roue-avis", WAIT = 12, DAY = 864e5, SEG = 360 / PRIZES.length;
+  /* Les lots réglés par le restaurant (onglet 🎁 de l'appli) remplacent ceux ci-dessus. */
+  function setLots(lots) {
+    if (!lots || lots.length < 2) return;
+    var n = 0;
+    PRIZES = lots.map(function (l) {
+      var p = { t: l.nom, s: l.detail, l1: l.roue1, l2: l.roue2, jackpot: !!l.rare };
+      if (p.jackpot) { p.bg = "#e2b552"; p.fg = "#3b0a10"; } else { p.bg = n % 2 ? "#fff3dc" : "#b3202a"; p.fg = n % 2 ? "#7d1219" : "#fff3dc"; n++; }
+      return p;
+    });
+    SEG = 360 / PRIZES.length;
+    toFit = []; ["wheel", "mini"].forEach(function (id) { $(id).innerHTML = ""; });
+    drawWheel($("wheel"), 172, true); drawWheel($("mini"), 80, false);
+    if ($("s2").classList.contains("is-active")) fitAll();
+  }
   var $ = function (id) { return document.getElementById(id); };
   var store = {
     get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -339,7 +353,7 @@ h1 em { color: var(--gold); font-style: italic; }
       .then(function (r) { return r.json().catch(function () { return { erreur: "Réponse illisible du serveur." }; }).then(function (j) { j.status = r.status; return j; }); },
             function () { return { erreur: "Pas de connexion internet. Réessayez dans un instant.", reseau: true }; });
   }
-  function depuisServeur(t) { return { p: t.lot, code: t.code, t: t.cree * 1000, used: t.utilise ? t.utilise * 1000 : null, srv: true }; }
+  function depuisServeur(t) { return { p: t.lot, nom: t.nom, detail: t.detail, code: t.code, t: t.cree * 1000, used: t.utilise ? t.utilise * 1000 : null, srv: true }; }
   $("spin").addEventListener("click", function () {
     if (spinning) return;
     if (store.get(KEY)) return renderTicket(store.get(KEY), false);
@@ -351,11 +365,12 @@ h1 em { color: var(--gold); font-style: italic; }
         $("spin-note").textContent = j.erreur || "Erreur, réessayez.";
         return;
       }
+      if (j.lots) setLots(j.lots);                      // la roue affichée = celle du tirage
       var ticket = depuisServeur(j.ticket), idx = ticket.p;
       store.set(KEY, ticket);                           // gardé avant l'animation : rafraîchir ne permet pas de rejouer
       spinTo(idx, function () {
         if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
-        confetti(PRIZES[idx].jackpot ? 260 : 150);
+        confetti(PRIZES[idx] && PRIZES[idx].jackpot ? 260 : 150);
         setTimeout(function () { renderTicket(ticket, true); }, 900);
       });
     });
@@ -368,6 +383,8 @@ h1 em { color: var(--gold); font-style: italic; }
   var clockTimer = null;
   function renderTicket(tk, fresh) {
     var p = PRIZES[tk.p] || PRIZES[0], tEl = $("ticket");
+    if (tk.nom && tk.nom !== p.t) p = { t: tk.nom, s: tk.detail || "", jackpot: false };  // la roue a changé depuis le tirage
+    else if (tk.nom) p = { t: tk.nom, s: tk.detail || p.s, jackpot: p.jackpot };
     var expires = tk.t + 30 * DAY, expired = !tk.used && (Date.now() > expires || !!tk.bad);
     $("t-prize").textContent = p.t;
     $("t-sub").textContent = p.s;
@@ -393,7 +410,7 @@ h1 em { color: var(--gold); font-style: italic; }
   function sync() {
     var tk = store.get(KEY); if (!tk || !tk.srv) return;
     serveur("ticket", { code: tk.code }).then(function (j) {
-      if (j.ticket) { var n = depuisServeur(j.ticket); if (n.used !== tk.used || n.p !== tk.p) { store.set(KEY, n); renderTicket(n, false); } }
+      if (j.ticket) { var n = depuisServeur(j.ticket); if (n.used !== tk.used || n.p !== tk.p || n.nom !== tk.nom) { store.set(KEY, n); renderTicket(n, false); } }
       else if (j.inconnu && !tk.bad) { tk.bad = true; store.set(KEY, tk); renderTicket(tk, false); }
     });
   }
@@ -442,7 +459,10 @@ h1 em { color: var(--gold); font-style: italic; }
   /* ---------- Reprise de l'état au chargement ---------- */
   var saved = store.get(KEY), clicked = store.get(KEY_CLICK);
   if (saved) { renderTicket(saved, false); sync(); }
-  else if (clicked) startCountdown(clicked);
+  else {
+    serveur("lots").then(function (j) { if (j.lots && !spinning) setLots(j.lots); });
+    if (clicked) startCountdown(clicked);
+  }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && store.get(KEY_CLICK) && !store.get(KEY)) startCountdown(store.get(KEY_CLICK)); });
 })();
 </script>
