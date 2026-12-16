@@ -199,7 +199,8 @@ function lignes_valides(array $brutes, string $mode): array {
             $k = $b['choix'][$i] ?? null;
             if ($k === null || !isset($ch['options'][(int)$k])) continue;
             $o = $ch['options'][(int)$k];
-            $options[] = $o['n'];
+            $libre = !empty($o['libre']) ? texte_court((string)($b['libres'][$i] ?? ''), 60) : '';
+            $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
             $sup += (float)($o['p'] ?? 0);
         }
         if ($id === '__perso' && ($detail = texte_court((string)($b['detail'] ?? ''), 160)) !== '') $options[] = $detail;

@@ -138,6 +138,8 @@ function carteActive() {
   if (carteActive.memo && carteActive.memo.mode === S.brouillon.mode && carteActive.memo.sv === sv) return carteActive.memo.carte;
   const brute = S.carte[S.brouillon.mode];
   const carte = { nom: brute.nom, categories: brute.categories.map(c => {
+    // À emporter : tous les menus (midi et soir) à toute heure, pour commander à l'avance.
+    if (S.brouillon.mode === 'emporter') return c;
     const plats = c.plats.filter(p => !p.service || p.service === sv);
     const formules = c.plats.some(p => p.service);
     return Object.assign({}, c, { plats, nom: formules ? c.nom + (sv === 'midi' ? ' du midi' : ' du soir') : c.nom });
@@ -303,9 +305,9 @@ function zonesPanier() {
   b.lignes.forEach((l, i) => (l.suivre ? bas : haut).push(lignePanier(l, i, true)));
   const auto = !bas.length && b.lignes.some(l => CATS_SUITE.includes(catDe(l.id))) && b.lignes.some(l => { const c = catDe(l.id); return c && !CATS_SUITE.includes(c) && !horsCuisinePlat(plat(l.id)); });
   return `<p class="zone-titre">🔥 Envoyé tout de suite</p>
-    <ul class="lignes zone" data-zone="haut">${haut.join('') || '<li class="zone-vide">Aucun plat : tout part après le go.</li>'}</ul>
+    <ul class="lignes zone" data-zone="haut">${haut.join('') || '<li class="zone-vide">Aucun plat : tout est à envoyer après.</li>'}</ul>
     <div class="barre-suite" data-zone-barre>
-      <span>⏸ À envoyer après, quand le serveur donne le go</span>
+      <span>⏸ À envoyer après</span>
       ${auto ? '<button class="btn petit" data-a="etapes" data-v="1">Plats et desserts en dessous</button>' : bas.length ? '<button class="btn petit" data-a="etapes" data-v="0">Tout remonter</button>' : ''}
     </div>
     <ul class="lignes zone zone-bas" data-zone="bas">${bas.join('') || '<li class="zone-vide">Glissez ici (⠿ ou ↓) les plats à envoyer plus tard.</li>'}</ul>
@@ -378,7 +380,8 @@ function feuille() {
     const prix = prixAvecChoix(p, f.choix);
     contenu = `<h3>${esc(p.nom)}</h3>
       ${p.choix.map((ch, i) => `<fieldset><legend>${esc(ch.label)}</legend><div class="choix-grille">
-        ${ch.options.map((o, k) => `<button class="choix ${f.choix[i] === k ? 'actif' : ''}" data-a="opt" data-i="${i}" data-k="${k}">${esc(o.n)}${o.p ? `<small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div></fieldset>`).join('')}
+        ${ch.options.map((o, k) => `<button class="choix ${f.choix[i] === k ? 'actif' : ''} ${o.libre ? 'libre' : ''}" data-a="opt" data-i="${i}" data-k="${k}">${o.libre ? '✎ ' : ''}${esc(o.n)}${o.p ? `<small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div>
+        ${ch.options[f.choix[i]] && ch.options[f.choix[i]].libre ? `<input type="text" class="note-libre" maxlength="60" data-champ="libre" data-i="${i}" value="${esc((f.libres || [])[i] || '')}" placeholder="Quelle entrée ? (ex. : salade de crevettes)">` : ''}</fieldset>`).join('')}
       <fieldset><legend>Remarque</legend>${puces(f.note)}
       <input type="text" class="note-libre" maxlength="120" data-champ="note" value="${esc(f.note)}" placeholder="Autre remarque…"></fieldset>
       ${qteGrande(f.qte)}
@@ -756,7 +759,7 @@ function ajouterLigne(l) {
   const b = S.brouillon;
   if (b.mode === 'place' && b.lignes.some(x => x.suivre) && CATS_SUITE.includes(catDe(l.id))) l.suivre = true;
   const meme = b.lignes.find(x => !!x.suivre === !!l.suivre && x.id === l.id && x.nom === l.nom && x.note === l.note && x.prix === l.prix
-    && JSON.stringify(x.choix) === JSON.stringify(l.choix) && (x.detail || '') === (l.detail || ''));
+    && JSON.stringify(x.choix) === JSON.stringify(l.choix) && JSON.stringify(x.libres || []) === JSON.stringify(l.libres || []) && (x.detail || '') === (l.detail || ''));
   if (meme) meme.qte += l.qte; else b.lignes.push(l);
   sauver();
 }
@@ -830,7 +833,7 @@ const actions = {
     const p = plat(el.dataset.id);
     if (!p) return;
     if (estEpuise(p.id)) { toast(p.nom + ' est épuisé aujourd\'hui.', 'alerte'); return; }
-    if (p.choix) { S.feuille = { type: 'choix', id: p.id, choix: p.choix.map(() => -1), note: '', qte: 1 }; rendre(); return; }
+    if (p.choix) { S.feuille = { type: 'choix', id: p.id, choix: p.choix.map(ch => ch.options.length === 1 ? 0 : -1), libres: [], note: '', qte: 1 }; rendre(); return; }
     ajouterLigne({ id: p.id, nom: p.nom, qte: 1, choix: [], options: [], note: '', prix: p.prix });
     if (navigator.vibrate) navigator.vibrate(15);
     rendre();
@@ -847,7 +850,10 @@ const actions = {
     const f = S.feuille, p = plat(f.id);
     const manque = p.choix.findIndex((ch, i) => f.choix[i] < 0);
     if (manque >= 0) { toast('Choisissez : ' + p.choix[manque].label, 'alerte'); return; }
-    ajouterLigne({ id: p.id, nom: p.nom, qte: f.qte, choix: f.choix.slice(), options: p.choix.map((ch, i) => ch.options[f.choix[i]].n), note: f.note.trim(), prix: prixAvecChoix(p, f.choix) });
+    const libres = p.choix.map((ch, i) => ch.options[f.choix[i]].libre ? ((f.libres || [])[i] || '').trim() : '');
+    const sansTexte = p.choix.findIndex((ch, i) => ch.options[f.choix[i]].libre && !libres[i]);
+    if (sansTexte >= 0) { toast('Précisez : ' + p.choix[sansTexte].label.toLowerCase(), 'alerte'); S.focus = `[data-champ="libre"][data-i="${sansTexte}"]`; rendre(); return; }
+    ajouterLigne({ id: p.id, nom: p.nom, qte: f.qte, choix: f.choix.slice(), libres, options: p.choix.map((ch, i) => libres[i] || ch.options[f.choix[i]].n), note: f.note.trim(), prix: prixAvecChoix(p, f.choix) });
     S.feuille = null; rendre(); toast(p.nom + ' ajouté', 'ok');
   },
   perso() { S.feuille = { type: 'perso', nom: S.recherche.trim(), detail: '', prix: '', qte: 1 }; S.focus = '[data-champ="nom"]'; rendre(); },
@@ -877,7 +883,7 @@ const actions = {
     S.envoi = true; rendre();
     const corps = { cle: 'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
       mode: b.mode, table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
-      lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, note: l.note, suivre: b.mode === 'place' && !!l.suivre })) };
+      lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, libres: l.libres || [], note: l.note, suivre: b.mode === 'place' && !!l.suivre })) };
     const vider = () => { S.brouillon = vide(); sauver(); S.feuille = null; S.cat = null; S.recherche = ''; };
     try {
       const j = await api('commander', corps);
@@ -1011,6 +1017,7 @@ $app.addEventListener('input', e => {
   else if (c === 'q-roue') { S.roue.q = el.value; clearTimeout(chargerRoue.t); chargerRoue.t = setTimeout(chargerRoue, 300); }
   else if (c === 'recherche') { S.recherche = el.value; S.focus = '[data-champ="recherche"]'; rendre(); }
   else if (c === 'q-epuise') { S.feuille.q = el.value; S.focus = '[data-champ="q-epuise"]'; rendre(); }
+  else if (c === 'libre' && S.feuille) { (S.feuille.libres = S.feuille.libres || [])[+el.dataset.i] = el.value; }
   else if (S.feuille && ['note', 'nom', 'detail', 'prix'].includes(c)) S.feuille[c] = el.value;
 });
 
