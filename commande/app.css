@@ -394,3 +394,7 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .cats button{padding:.45em .8em;font-size:.92rem}
 /* Écran cuisine : boissons, glaces… affichées pour info (servies en salle, jamais imprimées) */
 .tag-salle{display:inline-block;background:#eef0f3;color:#5b6470;border-radius:6px;padding:.05em .45em;font-size:.72rem;font-weight:800;white-space:nowrap}
+.bloc-salle{margin:.5em 0 0;padding:.4em .6em;border-radius:10px;background:#f2f4f7;border:1px dashed #c9ced6;color:#4c5562}
+.bloc-salle>b{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+.bloc-salle ul{margin:.2em 0 0}
+.bloc-salle li{font-size:.95rem;padding:.15em 0;border-bottom:0}
