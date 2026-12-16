@@ -271,11 +271,13 @@ function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, strin
 }
 
 /** Plat gardé « à suivre » : la cuisine le voit en attente mais ne le lance pas. */
-function est_a_suivre(array $l): bool { return !empty($l['suivre']); }
+function est_a_suivre(array $l): bool { return !empty($l['suivre']) && empty($l['retire']); }
 
 /** Boissons et vins : enregistrés dans l'appli, jamais envoyés en cuisine. */
 // Boissons et plats servis en salle (glaces, nougat) : jamais envoyés en cuisine.
-function est_boisson(array $l): bool { return !empty($l['boisson']) || !empty($l['hors_cuisine']) || ($l['cat'] ?? '') === 'boissons'; }
+// Un article retiré par le serveur reste dans la commande (barré) mais sort du ticket et du travail cuisine.
+function est_retire(array $l): bool { return !empty($l['retire']); }
+function est_boisson(array $l): bool { return est_retire($l) || !empty($l['boisson']) || !empty($l['hors_cuisine']) || ($l['cat'] ?? '') === 'boissons'; }
 
 function texte_court(string $s, int $max): string {
     $s = trim(preg_replace('/\s+/u', ' ', $s) ?? '');
@@ -421,6 +423,7 @@ function stats_plats(string $du, string $au): array {
         if (!(int)$c['suite']) { $tot['commandes'][$k]++; $tot['couverts'][$k] += (int)$c['couverts']; }
         $tot['jours'][$c['jour']] = true;
         foreach (json_decode($c['lignes'], true) ?: [] as $l) {
+            if (!empty($l['retire'])) continue;
             $q = max(0, (int)($l['qte'] ?? 0));
             $ca = (float)($l['prix'] ?? 0) * $q;
             $tot['ca'][$k] += $ca;
@@ -479,6 +482,26 @@ function basculer_fait(int $id, int $i): array {
     $a_faire = [];
     foreach ($c['lignes'] as $k => $l) if (!est_boisson($l) && !est_a_suivre($l)) $a_faire[] = $k;
     if ($c['etat'] === 'en_cours' && $a_faire && !array_diff($a_faire, $f)) changer_etat($id, 'prete');
+    return commande($id);
+}
+
+/** Le serveur retire un article déjà envoyé : il reste affiché, barré, « retiré par … ». */
+function retirer_ligne(int $id, int $i, string $serveur = ''): array {
+    $c = commande($id);
+    if (!$c || !isset($c['lignes'][$i])) throw new InvalidArgumentException('Article introuvable.');
+    $lignes = $c['lignes'];
+    if (!empty($lignes[$i]['retire'])) return $c;
+    $lignes[$i]['retire'] = 1;
+    $lignes[$i]['retire_par'] = texte_court($serveur, 20);
+    $lignes[$i]['retire_a'] = date('H:i');
+    unset($lignes[$i]['suivre']);
+    $cuisine = 0;
+    foreach ($lignes as $l) if (!est_boisson($l)) $cuisine = 1;
+    db()->prepare('UPDATE commandes SET lignes = ?, cuisine = ? WHERE id = ?')
+        ->execute([json_encode($lignes, JSON_UNESCAPED_UNICODE), (int)$c['cuisine'] ? max($cuisine, 0) : 0, $id]);
+    $a_faire = [];
+    foreach ($lignes as $k => $l) if (!est_boisson($l) && !est_a_suivre($l)) $a_faire[] = $k;
+    if ($c['etat'] === 'en_cours' && $a_faire && !array_diff($a_faire, $c['faits'])) changer_etat($id, 'prete');
     return commande($id);
 }
 
