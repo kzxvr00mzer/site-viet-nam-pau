@@ -289,8 +289,17 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .carte-table.prete{animation:pouls 1.6s ease-in-out infinite}
 .cmd li[data-a="fait"]{cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:8px;padding-left:.3em}
 .cmd li[data-a="fait"]:active{background:#f6efe4}
-.cmd li.fait{color:var(--gris);text-decoration:line-through;background:#eef8f1}
-.cmd li.fait::after{content:" ✓";color:var(--vert);font-weight:800;text-decoration:none;display:inline-block}
+.cmd li.fait{color:var(--gris);background:#eef8f1}
+/* Case « donné » + ✕ retirer, sur chaque ligne de l'écran cuisine */
+.cmd li.coch{display:flex;align-items:center;gap:.55em}
+.cmd li.coch .txt,.cmd li.retire .txt{flex:1;min-width:0}
+.cmd li.coch .case{flex:none;width:1.55em;height:1.55em;border:2px solid #b9ab97;border-radius:7px;background:#fff;display:grid;place-items:center;font-weight:900;color:#fff;font-size:.95em}
+.cmd li.coch.fait .case{background:var(--vert);border-color:var(--vert)}
+.tag-donne{display:inline-block;margin-left:.4em;background:#dff3e6;color:#1d6b3a;border-radius:6px;padding:.05em .45em;font-size:.72rem;font-weight:800;vertical-align:middle}
+.cmd .mini{flex:none;border:1px solid #e6d9c6;background:#fff;border-radius:8px;min-width:2.2em;min-height:2.2em;padding:0 .5em;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.cmd .mini.x{color:#a11b1b;border-color:#f0c4c4}
+.cmd .mini.remettre{color:#5a3d12}
+.cmd li.retire{display:flex;align-items:center;gap:.55em}
 .cmd.tiede{box-shadow:0 0 0 3px #f5dc8a}
 .cmd.retard{box-shadow:0 0 0 4px #e8743b}
 .cmd.retard .depuis{color:#c2410c}
