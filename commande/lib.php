@@ -207,6 +207,7 @@ function lignes_valides(array $brutes, string $mode): array {
             if ($k === null || !isset($ch['options'][(int)$k])) continue;
             $o = $ch['options'][(int)$k];
             $libre = !empty($o['libre']) ? texte_court((string)($b['libres'][$i] ?? ''), 60) : '';
+        if ($libre !== '' && !empty($o['prefixe'])) $libre = $o['prefixe'] . $libre;  // « Glace » + parfum tapé
             $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
             $sup += (float)($o['p'] ?? 0);
         }
@@ -249,6 +250,7 @@ function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, strin
         if ($c === null || !isset($ch['options'][(int)$c])) return null;
         $o = $ch['options'][(int)$c];
         $libre = !empty($o['libre']) ? texte_court((string)($b['libres'][$i] ?? ''), 60) : '';
+        if ($libre !== '' && !empty($o['prefixe'])) $libre = $o['prefixe'] . $libre;  // « Glace » + parfum tapé
         $noms[$i] = $libre !== '' ? $libre : $o['n'];
         $sup += (float)($o['p'] ?? 0);
     }
@@ -524,7 +526,7 @@ function inserer_suite(array $c0, string $table, array $lancees, string $serveur
  * Glace, café, thé : la ligne est simplement remplacée (rien en cuisine).
  * Dessert cuisiné : la ligne quitte sa commande et part en cuisine dans une SUITE.
  */
-function choisir_dessert(int $id, int $i, int $k, string $serveur = ''): array {
+function choisir_dessert(int $id, int $i, int $k, string $serveur = '', string $libre = ''): array {
     $c = commande($id);
     $l = $c['lignes'][$i] ?? null;
     if (!$c || !$l || empty($l['a_demander'])) throw new InvalidArgumentException('Ce dessert a déjà été choisi.');
@@ -533,8 +535,10 @@ function choisir_dessert(int $id, int $i, int $k, string $serveur = ''): array {
     $o = null;
     foreach (($plat['choix'] ?? []) as $ch) if ($ch['label'] === 'Dessert') $o = $ch['options'][$k] ?? null;
     if (!$o || !empty($o['plus_tard'])) throw new InvalidArgumentException('Choisissez un dessert.');
+    $libre = texte_court($libre, 60);
+    if (!empty($o['libre']) && $libre === '') throw new InvalidArgumentException('Précisez le dessert.');
     unset($l['a_demander']);
-    $l['nom'] = $o['n'];
+    $l['nom'] = !empty($o['libre']) ? ($o['prefixe'] ?? '') . $libre : $o['n'];
     $l['hors_cuisine'] = !empty($o['hc']);
     $pdo = db();
     $pdo->beginTransaction();

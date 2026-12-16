@@ -113,6 +113,61 @@
           "n": "Riz nature"
          }
         ]
+       },
+       {
+        "label": "Dessert",
+        "options": [
+         {
+          "n": "Glace vanille",
+          "hc": true
+         },
+         {
+          "n": "Glace chocolat",
+          "hc": true
+         },
+         {
+          "n": "Glace café",
+          "hc": true
+         },
+         {
+          "n": "Glace caramel au beurre salé",
+          "hc": true
+         },
+         {
+          "n": "Glace menthe-chocolat",
+          "hc": true
+         },
+         {
+          "n": "Glace rhum-raisin",
+          "hc": true
+         },
+         {
+          "n": "Glace mangue",
+          "hc": true
+         },
+         {
+          "n": "Glace passion",
+          "hc": true
+         },
+         {
+          "n": "Glace fraise",
+          "hc": true
+         },
+         {
+          "n": "Glace citron vert",
+          "hc": true
+         },
+         {
+          "n": "Autre parfum",
+          "libre": true,
+          "hc": true,
+          "prefixe": "Glace "
+         },
+         {
+          "n": "Choix plus tard",
+          "plus_tard": true
+         }
+        ]
        }
       ]
      }
