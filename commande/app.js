@@ -15,7 +15,7 @@ const S = {
   commandes: [], imprimante: null, connu: null, reglages: null, epuises: [], boite: LS.get('boite', []), horsLigne: false,
   envoi: false, terminees: false, toast: null, archives: { jours: null, jour: '', commandes: null, q: '', clients: null },
   roue: { q: '', data: null },
-  stats: { periode: '7', du: '', au: '', service: '', mode: '', type: 'plat', data: null, charge: false },
+  stats: { ouvert: false, periode: '7', du: '', au: '', service: '', mode: '', type: 'plat', data: null, charge: false },
 };
 if (S.brouillon.table && !S.brouillon.mode) S.brouillon.mode = 'place'; // brouillon de la version 1
 
@@ -824,7 +824,7 @@ function vueStats() {
       ${st.type === 'plat' ? '<p class="aide">Les plats pris dans un menu sont comptés ici ; le prix du menu est dans l\'onglet « Menus ».</p>' : ''}`;
   }
   const [du, au] = bornesStats();
-  return `<h2>📊 Statistiques des plats</h2>
+  return `
     <div class="puces">${puce('periode', '1', "Aujourd'hui")}${puce('periode', '7', '7 jours')}${puce('periode', '30', '30 jours')}${puce('periode', 'mois', 'Ce mois-ci')}${puce('periode', 'moisp', 'Mois dernier')}${puce('periode', 'perso', 'Dates…')}</div>
     ${st.periode === 'perso' ? `<div class="puces stats-dates"><label>Du <input type="date" class="puce" data-a="stats-du" value="${du}"></label><label>au <input type="date" class="puce" data-a="stats-au" value="${au}"></label></div>` : `<p class="aide">Du ${dateCourte(du)} au ${dateCourte(au)}</p>`}
     <div class="puces">${puce('service', '', 'Midi + soir')}${puce('service', 'midi', 'Midi')}${puce('service', 'soir', 'Soir')}</div>
@@ -838,7 +838,6 @@ function vueReglages() {
   const cuisine = LS.get('mode_cuisine', false);
   const imp = r && r.imprimante;
   return `<section class="reglages">
-    ${vueStats()}
 
     <h2>Cet appareil</h2>
     <label class="interrupteur"><input type="checkbox" data-a="mode-cuisine" ${cuisine ? 'checked' : ''}><span>Tablette de la cuisine</span>
@@ -883,6 +882,9 @@ function vueReglages() {
     </details>
     <button class="btn" data-a="deconnexion">Se déconnecter de cet appareil</button>
     <button class="btn danger" data-a="deconnexion-partout">Déconnecter tous les appareils</button>
+    <h2>Autres</h2>
+    <button class="btn ouvrir-stats" data-a="stats-ouvrir" aria-expanded="${S.stats.ouvert}">📊 Statistiques des plats <span>${S.stats.ouvert ? '▾' : '›'}</span></button>
+    ${S.stats.ouvert ? `<div class="bloc-stats">${vueStats()}</div>` : ''}
     ${r ? `<p class="aide">Données enregistrées ${esc(r.donnees)}.</p>` : ''}
   </section>`;
 }
@@ -936,6 +938,7 @@ const actions = {
     await rafraichir();
     actions['voir-table']({ dataset: { t: f.table } });
   },
+  'stats-ouvrir'() { S.stats.ouvert = !S.stats.ouvert; if (S.stats.ouvert) chargerStats(); else rendre(); },
   'stats-f'(el) { S.stats[el.dataset.f] = el.dataset.v; if (el.dataset.f === 'periode') chargerStats(); else rendre(); },
   'stats-du'(el) { S.stats.du = el.value; chargerStats(); },
   'stats-au'(el) { S.stats.au = el.value; chargerStats(); },
@@ -1223,7 +1226,6 @@ async function chargerJours() {
 }
 
 async function chargerReglages() {
-  chargerStats();
   try { S.reglages = await api('reglages'); } catch (e) { toast(e.message, 'alerte'); }
   if (S.vue === 'reglages') rendre();
 }

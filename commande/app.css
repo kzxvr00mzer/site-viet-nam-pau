@@ -383,3 +383,6 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .bloc-dessert li{display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.3em 0}
 .choix-dessert{display:grid;gap:.5em;margin:.6em 0}
 .entete-cmd{flex-wrap:wrap}.entete-cmd .rappel-dessert{flex-basis:100%;order:9}
+/* Statistiques rangées en bas des Réglages, ouvertes à la demande */
+.ouvrir-stats{display:flex;justify-content:space-between;align-items:center;width:100%}
+.bloc-stats{border:1px solid var(--trait);border-radius:12px;padding:.8em;margin:.6em 0}
