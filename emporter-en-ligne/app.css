@@ -194,3 +194,4 @@ small.facultatif { display: inline; font-weight: 400; }
   .cats { flex-wrap: wrap; overflow-x: visible; }
   .bloc-cat { scroll-margin-top: 130px; }
 }
+.feuille.fixe, .voile.fixe { animation: none; }
