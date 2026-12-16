@@ -51,6 +51,8 @@ try {
             json_sortie(['jours' => jours_archives()]);
         case 'archive':
             json_sortie(['commandes' => commandes_jour((string)($d['jour'] ?? ''))]);
+        case 'stats':
+            json_sortie(stats_plats((string)($d['du'] ?? ''), (string)($d['au'] ?? '')));
         case 'clients':
             json_sortie(['commandes' => commandes_client((string)($d['q'] ?? ''))]);
         case 'ticket':  // aperçu du ticket cuisine, tel que l'imprimante l'imprimerait
