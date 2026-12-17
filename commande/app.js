@@ -436,6 +436,15 @@ function feuille() {
       <input type="text" class="note-libre" maxlength="120" data-champ="note" value="${esc(f.note)}" placeholder="Autre remarque…"></fieldset>
       <button class="btn principal large" data-a="valider-note">OK</button>
       <button class="btn lien" data-a="supprimer-ligne">${l.groupe ? 'Retirer tout le menu' : 'Retirer ce plat'}</button>`;
+  } else if (f.type === 'tickets') {
+    const etatT = t => ({ imprime: `✓ imprimé${t.imprime_a ? ' à ' + t.imprime_a.replace(':', 'h') : ''}`, envoye: 'envoyé, en cours', attente: 'en attente d\'impression', erreur: '⚠ non imprimé' + (t.erreur ? ' (' + t.erreur + ')' : ''), expire: '⚠ non imprimé (imprimante hors ligne)' }[t.etat] || t.etat);
+    contenu = `<h3>Tickets cuisine d'aujourd'hui</h3>
+      <p class="aide">Les tickets envoyés à l'imprimante de la cuisine, les plus récents en haut, tels qu'ils ont été imprimés.</p>
+      ${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? `<p class="vide petit">Aucun ticket aujourd'hui.${S.imprimante && S.imprimante.active ? '' : ' L\'imprimante n\'est pas activée (Réglages).'}</p>`
+        : f.tickets.map(t => `<div class="ticket-jour etat-${t.etat}">
+          <p class="ticket-entete"><b>${esc(t.mode === 'emporter' ? t.table : nomTable(t.table))}</b> · ${t.heure.replace(':', 'h')}${t.type === 'reimpression' ? ' · réimpression' : ''}${t.serveur ? ' · ' + esc(t.serveur) : ''}<span class="tk tk-${t.etat}">${etatT(t)}</span></p>
+          ${ticketHtml(t.blocs)}
+          ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="reimprimer" data-id="${t.commande}">Réimprimer</button>` : ''}</div>`).join('')}`;
   } else if (f.type === 'apercu') {
     const cmdA = S.commandes.find(x => x.id === f.id);
     contenu = cmdA && cmdA.cuisine === 0 ? `<h3>Ticket cuisine</h3><p class="aide">Rien pour la cuisine (boissons, glaces) : rien n'est envoyé ni imprimé.</p>` : `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande (sans les boissons ni les glaces).</p>
@@ -820,6 +829,7 @@ function vueService() {
         <button class="puce ${filtre === 'place' ? 'active' : ''}" data-a="filtre" data-f="place">Sur place</button>
         <button class="puce ${filtre === 'emporter' ? 'active' : ''}" data-a="filtre" data-f="emporter">À emporter</button>
       </div>
+      <button class="btn petit" data-a="voir-tickets">🧾 Tickets cuisine</button>
       <button class="btn petit" data-a="voir-epuises">⛔ Épuisés${S.epuises.length ? ` (${nbEpuises()})` : ''}</button>
     </div>
     ${cartes.length ? `<div class="mur mur-service">${cartes.join('')}</div>` : '<p class="vide">Aucune table en cours.</p>'}`;
@@ -1351,6 +1361,11 @@ const actions = {
     catch (e) { toast(e.message, 'alerte'); }
   },
   actions(el) { S.feuille = { type: 'actions', id: +el.dataset.id }; rendre(); },
+  async 'voir-tickets'() {
+    S.feuille = { type: 'tickets', tickets: null }; rendre();
+    try { const j = await api('tickets_jour'); if (S.feuille && S.feuille.type === 'tickets') { S.feuille.tickets = j.tickets; rendre(); } }
+    catch (e) { toast(e.message, 'alerte'); }
+  },
   async reimprimer(el) { try { await api('reimprimer', { id: +el.dataset.id }); toast('Ticket renvoyé à l\'imprimante.'); } catch (e) { toast(e.message, 'alerte'); } S.feuille = null; rafraichir(); },
   'imprimer-ecran'(el) { const c = S.commandes.find(x => x.id === +el.dataset.id); S.feuille = null; rendre(); if (c) imprimerEcran(c); },
   terminees() { S.terminees = !S.terminees; rendre(); },

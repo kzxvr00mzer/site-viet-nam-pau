@@ -75,6 +75,8 @@ function db(): PDO {
     $pdo->exec('CREATE TABLE IF NOT EXISTS tickets (
         id INTEGER PRIMARY KEY AUTOINCREMENT, commande_id INTEGER, type TEXT, cree INTEGER,
         etat TEXT DEFAULT "attente", envoye INTEGER, fini INTEGER, erreur TEXT)');
+    $tcols = array_column($pdo->query('PRAGMA table_info(tickets)')->fetchAll(), 'name');
+    if (!in_array('contenu', $tcols, true)) $pdo->exec('ALTER TABLE tickets ADD COLUMN contenu TEXT');  // copie du ticket tel qu'envoyé à l'imprimante
     return $pdo;
 }
 
@@ -789,9 +791,7 @@ function ticket_blocs(array $c, string $type): array {
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
     $ajoute($c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 3, true, true);
     if ($c['retrait'] !== '') $ajoute('Retrait à ' . str_replace(':', 'h', $c['retrait']), 2, true, true);
-    $info = 'N° ' . $c['numero'] . '  -  ' . $c['heure'];
-    if ($c['couverts']) $info .= '  -  ' . $c['couverts'] . ' couv.';
-    $ajoute($info, 1, false, true);
+    if ($c['couverts']) $ajoute($c['couverts'] . ' couv.', 1, false, true);  // ni numéro ni heure sur le ticket (demande de Kevin)
     if ($c['serveur'] !== '') $ajoute('Serveur : ' . $c['serveur'], 1, false, true);
     $trait();
     $attente = [];
@@ -903,10 +903,29 @@ function prendre_tickets(int $max): array {
         $c = $t['type'] === 'test' ? ['suite' => 0] : commande((int)$t['commande_id']);
         if (!$c) { $pdo->prepare('UPDATE tickets SET etat = "erreur", erreur = "commande introuvable" WHERE id = ?')->execute([$t['id']]); continue; }
         $pdo->prepare('UPDATE tickets SET etat = "envoye", envoye = ? WHERE id = ?')->execute([time(), $t['id']]);
+        if (empty($t['contenu']) && $t['type'] !== 'test')
+            $pdo->prepare('UPDATE tickets SET contenu = ? WHERE id = ?')->execute([json_encode(ticket_blocs($c, $t['type']), JSON_UNESCAPED_UNICODE), $t['id']]);
         $tickets[] = ['ticket' => $t, 'commande' => $c];
     }
     $pdo->commit();
     return $tickets;
+}
+
+/** Tickets cuisine du jour (les plus récents d'abord), avec leur contenu tel qu'imprimé. */
+function tickets_du_jour(): array {
+    $st = db()->prepare('SELECT t.id, t.commande_id, t.type, t.cree, t.etat, t.fini, t.erreur, t.contenu FROM tickets t WHERE t.cree >= ? AND t.type != "test" ORDER BY t.id DESC LIMIT 150');
+    $st->execute([strtotime('today')]);
+    $res = [];
+    foreach ($st->fetchAll() as $t) {
+        $c = commande((int)$t['commande_id']);
+        if (!$c) continue;
+        $blocs = $t['contenu'] ? json_decode($t['contenu'], true) : null;
+        $res[] = ['id' => (int)$t['id'], 'commande' => (int)$t['commande_id'], 'type' => $t['type'], 'heure' => date('H:i', (int)$t['cree']),
+                  'etat' => $t['etat'], 'erreur' => (string)$t['erreur'], 'imprime_a' => $t['fini'] ? date('H:i', (int)$t['fini']) : '',
+                  'table' => $c['table_nom'], 'mode' => $c['mode'], 'canal' => $c['canal'], 'serveur' => $c['serveur'],
+                  'copie' => is_array($blocs), 'blocs' => is_array($blocs) ? $blocs : ticket_blocs($c, $t['type'])];
+    }
+    return $res;
 }
 
 function ticket_par_id(int $id): ?array {
