@@ -457,3 +457,14 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .ruban.pause{background:#4b2a85}
 .champ{display:block;margin:.6em 0;font-weight:700}
 .champ input{display:block;width:100%;margin-top:.25em;font:inherit;font-weight:400;padding:.6em .7em;border:1px solid var(--trait);border-radius:10px}
+.me-titre{margin:1em 0 .2em}
+.me-etape{border:1px solid var(--trait);border-radius:12px;padding:.5em .6em;margin:.6em 0}
+.me-tete{display:flex;gap:.4em;align-items:center}
+.me-etape input:not([type=checkbox]),.me-opt input:not([type=checkbox]){font:inherit;padding:.45em .55em;border:1px solid var(--trait);border-radius:8px;min-width:0}
+.me-label{flex:1;width:0;font-weight:700!important}
+.me-opt{display:flex;gap:.35em;align-items:center;margin:.3em 0}
+.me-opt > input:first-child{flex:1;width:0}
+.me-opt small{color:var(--gris);font-size:.7rem;white-space:nowrap}
+.me-sup{width:3.4em;flex:none}
+.me-hc{display:flex;align-items:center;gap:.15em;font-size:.72rem;color:var(--gris);white-space:nowrap}
+.me-hc input{margin:0}

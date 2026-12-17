@@ -473,6 +473,21 @@ function feuille() {
     contenu = `<h3>${esc(nomTable(f.table))} : vers quelle table ?</h3>
       <p class="aide">Table libre : les clients changent de table. Table colorée : les deux additions sont regroupées.</p>
       <div class="tables"><div class="grille">${boutons}</div></div>`;
+  } else if (f.type === 'modif-article') {
+    const e = f.edit, prixTxt = v => v == null || v === '' ? '' : String(v).replace('.', ',');
+    contenu = `<h3>Modifier l'article</h3>
+      <p class="aide">Carte <b>${NOMS_CARTES[f.carte]}</b>${f.modif ? ' · déjà modifié' : ''}</p>
+      <label class="champ">Nom<input class="me" data-k="nom" maxlength="60" value="${esc(e.nom)}" autocomplete="off"></label>
+      <label class="champ">Prix (€)<input class="me" data-k="prix" inputmode="decimal" value="${esc(prixTxt(e.prix))}" autocomplete="off"></label>
+      <label class="champ">Description<input class="me" data-k="desc" maxlength="160" value="${esc(e.desc || '')}" autocomplete="off"></label>
+      <h4 class="me-titre">${e.choix.length ? 'Contenu : étapes et choix' : 'Choix proposés'}</h4>
+      ${e.choix.length ? '<p class="aide">Une étape à un seul choix est ajoutée sans question. « Accompagnement » / « Garniture » restent avec le plat d\'avant, « Dessert » part après. Supplément en € (facultatif). « salle » : servi en salle, jamais envoyé en cuisine.</p>' : '<p class="aide">Aucun choix : ajoutez une étape pour proposer des choix (ex. Accompagnement, Parfum).</p>'}
+      ${e.choix.map((ch, c) => `<div class="me-etape"><div class="me-tete"><input class="me me-label" data-k="c.${c}.label" maxlength="40" value="${esc(ch.label)}" placeholder="Nom de l'étape (ex. Entrée)"><button class="btn petit danger-doux" data-a="me-etape-moins" data-c="${c}" aria-label="Supprimer l'étape">🗑</button></div>
+        ${ch.options.map((o, i) => `<div class="me-opt"><input class="me" data-k="c.${c}.o.${i}.n" maxlength="60" value="${esc(o.n)}" placeholder="Choix">${o.libre ? '<small>texte libre</small>' : o.plus_tard ? '<small>plus tard</small>' : `<label class="me-hc" title="Servi en salle : jamais envoyé en cuisine"><input type="checkbox" class="me" data-k="c.${c}.o.${i}.hc" ${o.hc ? 'checked' : ''}>salle</label>`}<input class="me me-sup" data-k="c.${c}.o.${i}.p" inputmode="decimal" value="${esc(prixTxt(o.p || ''))}" placeholder="+ €"><button class="btn petit danger-doux" data-a="me-opt-moins" data-c="${c}" data-i="${i}" aria-label="Retirer ce choix">✕</button></div>`).join('')}
+        <button class="btn petit" data-a="me-opt-plus" data-c="${c}">＋ Ajouter un choix</button></div>`).join('')}
+      <button class="btn petit" data-a="me-etape-plus">＋ Ajouter une étape</button>
+      <button class="btn principal large" data-a="me-ok">Enregistrer</button>
+      ${f.modif ? '<button class="btn lien" data-a="me-original">Revenir à l\'article d\'origine</button>' : ''}`;
   } else if (f.type === 'ajout-article') {
     contenu = `<h3>Ajouter un article</h3>
       <p class="aide">Carte <b>${NOMS_CARTES[f.carte]}</b> · catégorie <b>${esc(f.nomcat)}</b></p>
@@ -945,9 +960,9 @@ function vueGestionCarte() {
     <p class="chiffres"><span><b>${nb(p => p.ajout && !p.supprime)}</b> ajouté(s)</span><span><b>${nb(p => p.pause && !p.supprime)}</b> en pause</span><span><b>${nb(p => p.supprime)}</b> supprimé(s)</span></p>
     ${c.categories.map(cat => `<details class="gc-cat" data-gc="${esc(cat.id)}" ${S.gestion.cats.includes(cat.id) ? 'open' : ''}><summary><b>${esc(cat.nom)}</b> <small>${cat.plats.filter(p => !p.supprime).length} article(s)${cat.plats.some(p => p.pause && !p.supprime) ? ' · ⏸ ' + cat.plats.filter(p => p.pause && !p.supprime).length : ''}</small></summary>
       <ul class="gc-liste">${cat.plats.map(p => `<li class="${p.supprime ? 'supprime' : p.pause ? 'pause' : ''}">
-        <span class="gc-nom">${esc(p.nom)}${p.ajout ? ' <span class="tag-ajout">ajouté</span>' : ''}${p.pause && !p.supprime ? ' <span class="tag-pause">en pause</span>' : ''}${p.supprime ? ' <span class="tag-retire">supprimé</span>' : ''}<small>${p.prix != null ? euro(p.prix) : ''}</small></span>
+        <span class="gc-nom">${esc(p.nom)}${p.ajout ? ' <span class="tag-ajout">ajouté</span>' : ''}${p.modif && !p.ajout ? ' <span class="tag-ajout">modifié</span>' : ''}${p.pause && !p.supprime ? ' <span class="tag-pause">en pause</span>' : ''}${p.supprime ? ' <span class="tag-retire">supprimé</span>' : ''}<small>${p.prix != null ? euro(p.prix) : ''}${p.choix ? ` · ${p.choix.length} étape${p.choix.length > 1 ? 's' : ''} au choix` : ''}</small></span>
         <span class="gc-actions">${p.supprime ? `<button class="btn petit" data-a="gc" data-act="restaurer" data-id="${p.id}">↺ Remettre</button>`
-          : `<button class="btn petit" data-a="gc" data-act="${p.pause ? 'reprendre' : 'pause'}" data-id="${p.id}">${p.pause ? '▶ Reprendre' : '⏸ Pause'}</button><button class="btn petit danger-doux" data-a="gc" data-act="supprimer" data-id="${p.id}" data-nom="${esc(p.nom)}" data-ajout="${p.ajout ? 1 : ''}" aria-label="Supprimer ${esc(p.nom)}">🗑</button>`}</span></li>`).join('')}</ul>
+          : `<button class="btn petit" data-a="gc-modifier" data-id="${p.id}" aria-label="Modifier ${esc(p.nom)}">✎</button><button class="btn petit" data-a="gc" data-act="${p.pause ? 'reprendre' : 'pause'}" data-id="${p.id}">${p.pause ? '▶ Reprendre' : '⏸ Pause'}</button><button class="btn petit danger-doux" data-a="gc" data-act="supprimer" data-id="${p.id}" data-nom="${esc(p.nom)}" data-ajout="${p.ajout ? 1 : ''}" aria-label="Supprimer ${esc(p.nom)}">🗑</button>`}</span></li>`).join('')}</ul>
       <button class="btn petit" data-a="gc-ajouter" data-cat="${esc(cat.id)}" data-nomcat="${esc(cat.nom)}">＋ Ajouter un article dans « ${esc(cat.nom)} »</button></details>`).join('')}`;
 }
 // Garder ouvertes les catégories dépliées dans « Gérer la carte » malgré les rafraîchissements.
@@ -956,6 +971,16 @@ document.addEventListener('toggle', e => {
   const k = d.dataset.gc, l = S.gestion.cats.filter(x => x !== k);
   S.gestion.cats = d.open ? [...l, k] : l;
 }, true);
+/** Recopie les champs de la feuille « Modifier l'article » dans S.feuille.edit (avant un nouveau rendu). */
+function lireEdit() {
+  const e = S.feuille && S.feuille.edit; if (!e) return;
+  $app.querySelectorAll('.feuille .me').forEach(inp => {
+    const k = inp.dataset.k.split('.');
+    if (k.length === 1) e[k[0]] = inp.value;
+    else if (k.length === 3) e.choix[+k[1]].label = inp.value;
+    else e.choix[+k[1]].options[+k[3]][k[4]] = inp.type === 'checkbox' ? inp.checked : inp.value;
+  });
+}
 async function rechargerCarte() {
   const c = await api('carte'); S.carte = c; S.tables = c.tables || S.tables; carteActive.memo = null;
 }
@@ -1010,7 +1035,7 @@ function vueReglages() {
     <button class="btn" data-a="deconnexion">Se déconnecter de cet appareil</button>
     <button class="btn danger" data-a="deconnexion-partout">Déconnecter tous les appareils</button>
     <h2>Carte</h2>
-    <button class="btn ouvrir-stats" data-a="gc-ouvrir" aria-expanded="${S.gestion.ouvert}">🍽 Gérer la carte : ajouter, supprimer, mettre en pause <span>${S.gestion.ouvert ? '▾' : '›'}</span></button>
+    <button class="btn ouvrir-stats" data-a="gc-ouvrir" aria-expanded="${S.gestion.ouvert}">🍽 Gérer la carte : modifier, ajouter, supprimer, pause <span>${S.gestion.ouvert ? '▾' : '›'}</span></button>
     ${S.gestion.ouvert ? `<div class="bloc-stats gestion">${vueGestionCarte()}</div>` : ''}
     <h2>Autres</h2>
     <button class="btn ouvrir-stats" data-a="stats-ouvrir" aria-expanded="${S.stats.ouvert}">📊 Statistiques des plats <span>${S.stats.ouvert ? '▾' : '›'}</span></button>
@@ -1094,6 +1119,31 @@ const actions = {
     try { await api('carte_modif', { carte: S.gestion.carte, action: act, id: el.dataset.id }); await rechargerCarte(); toast({ pause: 'Mis en pause', reprendre: 'De nouveau disponible', supprimer: 'Supprimé de la carte', restaurer: 'Remis à la carte' }[act], 'ok'); }
     catch (e) { toast(e.message, 'alerte'); }
     rendre();
+  },
+  'gc-modifier'(el) {
+    let p = null; S.carte[S.gestion.carte].categories.forEach(c => c.plats.forEach(x => { if (x.id === el.dataset.id) p = x; }));
+    if (!p) return;
+    const edit = { nom: p.nom, prix: p.prix, desc: p.desc || '', choix: (p.choix || []).map((ch, c) => ({
+      label: ch.label, o: ch._o !== undefined ? ch._o : (p.modif ? null : c),
+      options: ch.options.map((o, i) => ({ n: o.n, p: o.p || '', o: o._o !== undefined ? o._o : (p.modif ? null : i), libre: o.libre, plus_tard: o.plus_tard, hc: o.hc })) })) };
+    S.feuille = { type: 'modif-article', carte: S.gestion.carte, id: p.id, modif: !!p.modif && !p.ajout, edit }; rendre();
+  },
+  'me-opt-plus'(el) { lireEdit(); S.feuille.edit.choix[+el.dataset.c].options.push({ n: '', p: '', o: null }); S.focus = `[data-k="c.${el.dataset.c}.o.${S.feuille.edit.choix[+el.dataset.c].options.length - 1}.n"]`; rendre(); },
+  'me-opt-moins'(el) { lireEdit(); S.feuille.edit.choix[+el.dataset.c].options.splice(+el.dataset.i, 1); rendre(); },
+  'me-etape-plus'() { lireEdit(); S.feuille.edit.choix.push({ label: '', o: null, options: [{ n: '', p: '', o: null }] }); S.focus = `[data-k="c.${S.feuille.edit.choix.length - 1}.label"]`; rendre(); },
+  'me-etape-moins'(el) { lireEdit(); if (!confirm('Supprimer cette étape et ses choix ?')) return; S.feuille.edit.choix.splice(+el.dataset.c, 1); rendre(); },
+  async 'me-ok'() {
+    lireEdit(); const f = S.feuille, e = f.edit;
+    try {
+      await api('carte_modif', { carte: f.carte, action: 'modifier', id: f.id, nom: e.nom, prix: e.prix == null ? '' : String(e.prix), desc: e.desc,
+        choix: e.choix.map(ch => ({ label: ch.label, o: ch.o, options: ch.options.map(o => ({ n: o.n, p: String(o.p || ''), o: o.o, hc: !!o.hc })) })) });
+      await rechargerCarte(); S.feuille = null; toast('Article modifié', 'ok'); rendre();
+    } catch (err) { toast(err.message, 'alerte'); }
+  },
+  async 'me-original'() {
+    const f = S.feuille; if (!confirm('Annuler toutes les modifications de cet article ?')) return;
+    try { await api('carte_modif', { carte: f.carte, action: 'annuler_modif', id: f.id }); await rechargerCarte(); S.feuille = null; toast('Article d\'origine remis', 'ok'); rendre(); }
+    catch (err) { toast(err.message, 'alerte'); }
   },
   'gc-ajouter'(el) { S.feuille = { type: 'ajout-article', carte: S.gestion.carte, cat: el.dataset.cat, nomcat: el.dataset.nomcat }; S.focus = '.aj-nom'; rendre(); },
   async 'gc-ajout-ok'() {

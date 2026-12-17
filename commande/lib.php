@@ -174,7 +174,7 @@ const CARTES_PERSO = ['place', 'emporter', 'uber'];
 function carte_perso(): array {
     $p = json_decode((string)reglage('carte_perso', '{}'), true);
     $p = is_array($p) ? $p : [];
-    foreach (CARTES_PERSO as $k) $p[$k] = ($p[$k] ?? []) + ['ajouts' => [], 'supprimes' => [], 'pauses' => []];
+    foreach (CARTES_PERSO as $k) $p[$k] = ($p[$k] ?? []) + ['ajouts' => [], 'supprimes' => [], 'pauses' => [], 'modifs' => []];
     return $p;
 }
 
@@ -182,6 +182,7 @@ function carte_perso(): array {
 function appliquer_perso(array $c, array $perso): array {
     foreach ($c['categories'] as &$cat) {
         foreach ($cat['plats'] as &$p) {
+            if (isset($perso['modifs'][$p['id']])) $p = modif_plat($p, $perso['modifs'][$p['id']]);
             if (in_array($p['id'], $perso['supprimes'], true)) $p['supprime'] = true;
             if (in_array($p['id'], $perso['pauses'], true)) $p['pause'] = true;
         }
@@ -192,12 +193,46 @@ function appliquer_perso(array $c, array $perso): array {
             $n = ['id' => $a['id'], 'nom' => $a['nom'], 'prix' => $a['prix'], 'desc' => $a['desc'] ?? '', 'ajout' => true];
             if (!empty($modele['boisson'])) $n['boisson'] = true;
             if (!empty($modele['hors_cuisine'])) $n['hors_cuisine'] = true;
+            if (isset($perso['modifs'][$a['id']])) $n = modif_plat($n, $perso['modifs'][$a['id']]);
+            if (!empty($modele['menu']) && !empty($n['choix'])) $n['menu'] = true;
             if (in_array($a['id'], $perso['pauses'], true)) $n['pause'] = true;
             $cat['plats'][] = $n;
         }
     }
     unset($cat);
     return $c;
+}
+
+/** Applique une modification (nom, prix, description, étapes et choix) ; les choix gardent les réglages d'origine (servi en salle, choix plus tard…). */
+function modif_plat(array $p, array $m): array {
+    $orig = $p['choix'] ?? [];
+    foreach (['nom', 'prix', 'desc'] as $k) if (array_key_exists($k, $m)) $p[$k] = $m[$k];
+    if (isset($m['choix'])) {
+        $choix = [];
+        foreach ($m['choix'] as $ch) {
+            $o0 = isset($ch['o']) && isset($orig[$ch['o']]) ? $orig[$ch['o']] : null;
+            $nv = $o0 ? $o0 : [];
+            unset($nv['_o']);
+            if ($o0) $nv['_o'] = (int)$ch['o'];  // index d'origine, renvoyé par l'appli à la prochaine modification
+            $nv['label'] = $ch['label'];
+            $modele = null;  // un choix ajouté prend le réglage « servi en salle » des autres choix de l'étape
+            if ($o0) foreach ($o0['options'] as $x) if (empty($x['libre']) && empty($x['plus_tard'])) { $modele = $x; break; }
+            $nv['options'] = [];
+            foreach ($ch['options'] as $o) {
+                $base = isset($o['o']) && $o0 && isset($o0['options'][$o['o']]) ? $o0['options'][$o['o']] : (($modele && !empty($modele['hc'])) ? ['hc' => true] : []);
+                unset($base['_o']);
+                if (isset($o['o']) && $o0 && isset($o0['options'][$o['o']])) $base['_o'] = (int)$o['o'];
+                $base['n'] = $o['n'];
+                if (!empty($o['p'])) $base['p'] = $o['p']; else unset($base['p']);
+                if (array_key_exists('hc', $o)) { if ($o['hc']) $base['hc'] = true; else unset($base['hc']); }  // « servi en salle » coché dans Réglages
+                $nv['options'][] = $base;
+            }
+            if ($nv['options']) $choix[] = $nv;
+        }
+        if ($choix) $p['choix'] = $choix; else unset($p['choix'], $p['menu']);
+    }
+    $p['modif'] = true;
+    return $p;
 }
 
 /** Cartes de l'appli : sur place, à emporter, et Uber Eats (la carte à emporter avec ses propres changements). */
@@ -234,6 +269,32 @@ function modifier_carte(array $d): array {
             elseif ($connu && !in_array($id, $p['supprimes'], true)) $p['supprimes'][] = $id;
             break;
         case 'restaurer': $p['supprimes'] = $sans($p['supprimes']); break;
+        case 'modifier':
+            if (!$connu) throw new InvalidArgumentException('Article introuvable.');
+            $nom = texte_court((string)($d['nom'] ?? ''), 60);
+            if ($nom === '') throw new InvalidArgumentException('Indiquez le nom de l\'article.');
+            $prix = str_replace(',', '.', trim((string)($d['prix'] ?? '')));
+            if ($prix !== '' && !is_numeric($prix)) throw new InvalidArgumentException('Prix invalide (ex. 9,50).');
+            $m = ['nom' => $nom, 'prix' => $prix === '' ? null : max(0, min(500, round((float)$prix, 2))), 'desc' => texte_court((string)($d['desc'] ?? ''), 160)];
+            if (isset($d['choix']) && is_array($d['choix'])) {
+                $m['choix'] = [];
+                foreach (array_slice($d['choix'], 0, 12) as $ch) {
+                    if (!is_array($ch)) continue;
+                    $label = texte_court((string)($ch['label'] ?? ''), 40);
+                    $opts = [];
+                    foreach (array_slice((array)($ch['options'] ?? []), 0, 40) as $o) {
+                        $n = texte_court((string)($o['n'] ?? ''), 60);
+                        if ($n === '') continue;
+                        $sup = str_replace(',', '.', trim((string)($o['p'] ?? '')));
+                        $opts[] = ['n' => $n, 'p' => is_numeric($sup) ? max(0, min(100, round((float)$sup, 2))) : 0, 'o' => isset($o['o']) && is_numeric($o['o']) ? (int)$o['o'] : null, 'hc' => !empty($o['hc'])];
+                    }
+                    if ($label === '' || !$opts) continue;
+                    $m['choix'][] = ['label' => $label, 'options' => $opts, 'o' => isset($ch['o']) && is_numeric($ch['o']) ? (int)$ch['o'] : null];
+                }
+            }
+            $p['modifs'][$id] = $m;
+            break;
+        case 'annuler_modif': unset($p['modifs'][$id]); break;
         case 'ajouter':
             $nom = texte_court((string)($d['nom'] ?? ''), 60);
             if ($nom === '') throw new InvalidArgumentException('Indiquez le nom de l\'article.');
