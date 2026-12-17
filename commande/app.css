@@ -438,3 +438,22 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 @media (max-width:560px){.mur-service{grid-template-columns:1fr}}
 .tag-serveur{display:inline-block;vertical-align:middle;margin-left:.35em;background:#efe7fb;color:#4b2a85;border-radius:999px;padding:.1em .55em;font-family:system-ui,sans-serif;font-size:.8rem;font-weight:700;white-space:nowrap}
 .carte-table .tag-serveur{margin:.15em 0 0;align-self:flex-start}
+/* Réglages › Gérer la carte */
+.gestion .onglets-carte{margin-bottom:.5em}
+.gc-cat{border-top:1px solid var(--trait);padding:.4em 0}
+.gc-cat summary{cursor:pointer;padding:.35em 0}
+.gc-cat summary small{color:var(--gris);margin-left:.3em}
+.gc-liste{list-style:none;margin:.2em 0 .5em;padding:0}
+.gc-liste li{display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:.35em 0;border-bottom:1px solid #f1ebe2}
+.gc-nom{flex:1;min-width:0}
+.gc-nom small{display:block;color:var(--gris)}
+.gc-actions{display:flex;gap:.3em;flex:none}
+.gc-liste li.pause .gc-nom{color:var(--gris)}
+.gc-liste li.supprime .gc-nom{color:var(--gris);text-decoration:line-through}
+.tag-ajout,.tag-pause{display:inline-block;border-radius:6px;padding:.05em .45em;font-size:.72rem;font-weight:800;text-decoration:none}
+.tag-ajout{background:#dff3e6;color:#1d6b3a}
+.tag-pause{background:#efe7fb;color:#4b2a85}
+.btn.danger-doux{color:#a11b1b;border-color:#f0c4c4}
+.ruban.pause{background:#4b2a85}
+.champ{display:block;margin:.6em 0;font-weight:700}
+.champ input{display:block;width:100%;margin-top:.25em;font:inherit;font-weight:400;padding:.6em .7em;border:1px solid var(--trait);border-radius:10px}
