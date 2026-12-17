@@ -99,8 +99,8 @@ const entete = (retour) => `<header class="entete">
 const IMG = '/images/emporter/';
 const EXTRA = {
   'ent-nems-au-porc-4-pcs': { img: 'nems.jpg', top: 1 },
-  'f-menu-du-midi': { img: 'plateau.jpg', top: 2, desc: 'Entrée, plat, garniture et boisson au choix' },
-  'f-menu-du-soir': { img: 'plateau.jpg', top: 2, desc: 'Entrée, plat, garniture et boisson au choix' },
+  'f-menu-du-midi': { top: 2, desc: 'Entrée, plat, garniture et boisson au choix' },
+  'f-menu-du-soir': { top: 2, desc: 'Entrée, plat, garniture et boisson au choix' },
   'sal-rouleau-de-printemps-1-pc': { img: 'rouleau.jpg', top: 3, desc: 'Porc et crevettes' },
   'sal-bo-bun-nem': { img: 'bobun.jpg', top: 4, desc: 'Bœuf citronnelle, nems, vermicelles, soja, carottes, salade' },
   'sal-bun-nem': { img: 'bobun.jpg' },
@@ -108,13 +108,11 @@ const EXTRA = {
   'vap-ha-kao-xiu-mai-6-pcs': { img: 'ha-kao.jpg', top: 6, desc: 'Raviolis vapeur aux crevettes (ha kao) et au porc (xiu mai)' },
   'ent-assiette-maison-12-pcs': { img: 'assiette-maison.jpg', top: 7 },
   'sou-soupe-pho-maison': { img: 'pho.jpg', top: 8, desc: 'Bouillon de bœuf, boulettes et émincé de bœuf, nouilles de riz, basilic, soja, oignons' },
-  'ter-canard-laque': { img: 'canard-laque.jpg', top: 9 },
+  'ter-canard-laque': { top: 9 },
   'sal-salade-thailandaise': { img: 'salade-thai.jpg', desc: 'Bœuf, basilic thaï, carottes, salade' },
-  'vap-raviolis-legumes-6-pcs': { img: 'raviolis-vapeur.jpg', veg: true },
+  'vap-raviolis-legumes-6-pcs': { veg: true },
   'vap-assiette-vapeur-9-pcs': { img: 'raviolis-vapeur.jpg' },
   'ter-poulet-au-curry': { img: 'poulet-curry.jpg' },
-  'ter-lard-de-porc-caramelise': { img: 'lard-porc-caramel.jpg' },
-  'ter-buf-a-la-citronnelle': { img: 'boeuf-du-chef.jpg' },
   'gar-nouilles-aux-legumes': { img: 'nouilles-legumes.jpg', veg: true },
   'sou-soupe-thai': { desc: 'Crevettes, raviolis, porc, lait de coco, piment, citron vert, ananas' },
   'sou-vermicelles-et-poulet': { desc: 'Poulet, champignons noirs, poireaux, vermicelles de riz' },
@@ -150,7 +148,7 @@ function tuilePlat(p) {
 
 function populaires() {
   const vus = new Set();
-  const tous = S.carte.categories.flatMap(c => c.plats).filter(p => info(p).top && !S.epuises.includes(p.id))
+  const tous = S.carte.categories.flatMap(c => c.plats).filter(p => info(p).top && info(p).img && !S.epuises.includes(p.id))
     .sort((a, b) => info(a).top - info(b).top)
     .filter(p => { const k = info(p).top; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 8);
   return `<section class="populaires"><h2>Les plus commandés</h2><p class="discret">Les préférés de nos clients à emporter</p>
