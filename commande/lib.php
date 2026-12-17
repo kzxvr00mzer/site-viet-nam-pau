@@ -366,7 +366,7 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             'hors_cuisine' => !empty($plat['hors_cuisine']),
         ];
         // Envoi par étapes : plat « à suivre », lancé plus tard avec « Envoyer la suite » (boissons exclues).
-        if ($mode === 'place' && !empty($b['suivre']) && empty($plat['boisson']) && empty($plat['hors_cuisine'])) $lignes[count($lignes) - 1]['suivre'] = true;
+        if ($mode === 'place' && !empty($b['suivre'])) $lignes[count($lignes) - 1]['suivre'] = true;
     }
     foreach ($lignes as $n => &$l) $l['_n'] = $n;  // tri stable (PHP 7.2) : même rang => ordre d'envoi
     unset($l);
@@ -412,7 +412,7 @@ function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, strin
         'prix' => $k === 0 && $plat['prix'] !== null ? round((float)$plat['prix'] + $sup, 2) : 0.0,
         'rang' => $rang, 'cat' => $cat, 'boisson' => $label === 'Boisson', 'hors_cuisine' => !empty($o0['hc']) || $plus_tard, 'a_demander' => $plus_tard,
         'menu' => $plat['court'] ?? $plat['nom'], 'part' => $k, 'groupe' => texte_court((string)($b['groupe'] ?? ''), 24),
-        'suivre' => !empty($b['suivre']) && $label !== 'Boisson' && empty($o0['hc']) && !$plus_tard,
+        'suivre' => !empty($b['suivre']) && !$plus_tard,
     ];
 }
 

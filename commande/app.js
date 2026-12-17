@@ -322,19 +322,20 @@ function contenuPanier(dansFeuille) {
 
 /** Une ligne du panier. Sur place, la poignée ⠿ permet de la glisser au-dessus ou en dessous de la barre. */
 function lignePanier(l, i, deplacable) {
-  const hors = horsLigne(l);
-  return `<li class="${l.suivre ? 'suivre' : ''}" data-ligne="${i}">
-      ${deplacable && !hors ? `<span class="poignee" data-poignee="${i}" aria-hidden="true">⠿</span>` : ''}
+  return `<li class="${l.suivre ? 'suivre' : ''} ${horsLigne(l) ? 'hors' : ''}" data-ligne="${i}">
+      ${deplacable && !l.a_demander ? `<span class="poignee" data-poignee="${i}" aria-hidden="true">⠿</span>` : ''}
       <button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>
-      <span class="actions">${deplacable && !hors ? `<button data-a="lsuivre" data-i="${i}" class="fleche" aria-label="${l.suivre ? 'Remonter : envoyer tout de suite' : 'Descendre : envoyer après'}">${l.suivre ? '↑' : '↓'}</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
+      <span class="actions">${deplacable && !l.a_demander ? `<button data-a="lsuivre" data-i="${i}" class="fleche" aria-label="${l.suivre ? 'Remonter : envoyer tout de suite' : 'Descendre : envoyer après'}">${l.suivre ? '↑' : '↓'}</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
     </li>`;
 }
 
 /** Sur place : au-dessus de la barre, envoyé tout de suite ; en dessous, gardé jusqu'à « Envoyer la suite ». */
 function zonesPanier() {
   const b = S.brouillon;
-  const haut = [], bas = [];
-  b.lignes.forEach((l, i) => (l.suivre ? bas : haut).push(lignePanier(l, i, true)));
+  const haut = [], bas = [], boissons = [];
+  // Les boissons (et ce qui est servi en salle) se rangent juste au-dessus de la barre, sauf si le serveur les a déplacées.
+  b.lignes.forEach((l, i) => (l.suivre ? bas : horsLigne(l) && !l.bouge ? boissons : haut).push(lignePanier(l, i, true)));
+  haut.push(...boissons);
   const auto = !bas.length && b.lignes.some(l => CATS_SUITE.includes(catLigne(l))) && b.lignes.some(l => { const c = catLigne(l); return c && !CATS_SUITE.includes(c) && !horsLigne(l); });
   return `<p class="zone-titre">🔥 Envoyé tout de suite</p>
     <ul class="lignes zone" data-zone="haut">${haut.join('') || '<li class="zone-vide">Aucun plat : tout est à envoyer après.</li>'}</ul>
@@ -379,7 +380,7 @@ function finGlisse(e) {
   const lignes = S.brouillon.lignes, l = lignes[g.i];
   if (barre && l && e.type === 'pointerup') {
     const r = barre.getBoundingClientRect();
-    l.suivre = e.clientY > r.top + r.height / 2;
+    l.suivre = e.clientY > r.top + r.height / 2; l.bouge = true;
     // place dans la zone : avant la ligne visée sous le doigt
     const cibles = [...$app.querySelectorAll(`[data-zone="${l.suivre ? 'bas' : 'haut'}"] li[data-ligne]`)].filter(x => +x.dataset.ligne !== g.i);
     const avant = cibles.find(x => { const rr = x.getBoundingClientRect(); return e.clientY < rr.top + rr.height / 2; });
@@ -1297,7 +1298,7 @@ const actions = {
     }
     S.envoi = false; rendre(); window.scrollTo(0, 0);
   },
-  lsuivre(el) { const l = S.brouillon.lignes[+el.dataset.i]; l.suivre = !l.suivre; sauver(); rendre(); },
+  lsuivre(el) { const l = S.brouillon.lignes[+el.dataset.i]; l.suivre = !l.suivre; if (horsLigne(l)) l.bouge = l.suivre; sauver(); rendre(); },
   etapes(el) {
     const oui = el.dataset.v === '1';
     S.brouillon.lignes.forEach(l => { l.suivre = oui && CATS_SUITE.includes(catLigne(l)) && !horsLigne(l); });
