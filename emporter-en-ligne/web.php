@@ -138,6 +138,10 @@ function web_carte(): array {
     foreach (carte()['emporter']['categories'] as $ci => $cat) foreach ($cat['plats'] as $pi => $p)
         foreach (($p['choix'] ?? []) as $hi => $ch) foreach ($ch['options'] as $oi => $o)
             if (!empty($o['libre'])) $c['categories'][$ci]['plats'][$pi]['choix'][$hi]['options'][$oi]['cache'] = true;
+    // Articles supprimés ou en pause dans Réglages : invisibles pour les clients.
+    foreach ($c['categories'] as &$cat) $cat['plats'] = array_values(array_filter($cat['plats'], function ($p) { return empty($p['supprime']) && empty($p['pause']); }));
+    unset($cat);
+    $c['categories'] = array_values(array_filter($c['categories'], function ($cat) { return count($cat['plats']) > 0; }));
     return $c;
 }
 

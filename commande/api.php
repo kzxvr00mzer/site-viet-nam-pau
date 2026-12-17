@@ -20,6 +20,10 @@ try {
     switch ($action) {
         case 'carte':
             json_sortie(carte() + ['tables' => NB_TABLES]);
+        case 'carte_modif':  // Réglages : gérer la carte (sur place, à emporter, Uber Eats)
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
+            modifier_carte($d);
+            json_sortie(['ok' => true]);
         case 'commander':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
             json_sortie(['commande' => creer_commande($d)]);
@@ -27,7 +31,7 @@ try {
             $cmds = commandes_du_jour();
             $imp = etat_imprimante();
             $imp['active'] = reglage('imprimante_active') === '1';
-            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'epuises' => epuises(), 'maintenant' => time()]);
+            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'epuises' => epuises(), 'carte_v' => substr(md5((string)reglage('carte_perso', '')), 0, 8), 'maintenant' => time()]);
         case 'statut':  // en_cours | prete | servie | annulee
             $etat = (string)($d['etat'] ?? '');
             if (!in_array($etat, ['en_cours', 'prete', 'servie', 'annulee'], true)) json_sortie(['erreur' => 'État inconnu.'], 400);

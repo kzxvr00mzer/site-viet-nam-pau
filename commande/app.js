@@ -15,6 +15,7 @@ const S = {
   commandes: [], imprimante: null, connu: null, reglages: null, epuises: [], boite: LS.get('boite', []), horsLigne: false,
   envoi: false, terminees: false, toast: null, archives: { jours: null, jour: '', commandes: null, q: '', clients: null },
   roue: { q: '', data: null },
+  gestion: { ouvert: false, carte: 'place', cats: [] },
   stats: { ouvert: false, periode: '7', du: '', au: '', service: '', mode: '', type: 'plat', data: null, charge: false },
 };
 if (S.brouillon.table && !S.brouillon.mode) S.brouillon.mode = 'place'; // brouillon de la version 1
@@ -136,16 +137,18 @@ const enCommande = () => S.carte && S.brouillon.mode && (S.brouillon.mode === 'e
 /* Carte du moment : les formules du midi jusqu'à 17 h, celles du soir ensuite. */
 function carteActive() {
   const sv = new Date().getHours() < 17 ? 'midi' : 'soir';
-  if (carteActive.memo && carteActive.memo.mode === S.brouillon.mode && carteActive.memo.sv === sv) return carteActive.memo.carte;
-  const brute = S.carte[S.brouillon.mode];
-  const carte = { nom: brute.nom, categories: brute.categories.map(c => {
+  const cle = S.brouillon.mode === 'emporter' && S.brouillon.canal === 'uber' && S.carte.uber ? 'uber' : S.brouillon.mode;
+  if (carteActive.memo && carteActive.memo.cle === cle && carteActive.memo.sv === sv) return carteActive.memo.carte;
+  const brute = S.carte[cle];
+  const carte = { nom: brute.nom, categories: brute.categories.map(c0 => {
+    const c = Object.assign({}, c0, { plats: c0.plats.filter(p => !p.supprime) });  // supprimés dans Réglages
     // À emporter : tous les menus (midi et soir) à toute heure, pour commander à l'avance.
     if (S.brouillon.mode === 'emporter') return c;
     const plats = c.plats.filter(p => !p.service || p.service === sv);
     const formules = c.plats.some(p => p.service);
     return Object.assign({}, c, { plats, nom: formules ? c.nom + (sv === 'midi' ? ' du midi' : ' du soir') : c.nom });
   }).filter(c => c.plats.length) };
-  carteActive.memo = { mode: S.brouillon.mode, sv, carte };
+  carteActive.memo = { cle, sv, carte };
   return carte;
 }
 const nomCmd = c => c.mode === 'emporter' ? (c.canal === 'uber' ? 'Uber Eats · ' : c.canal === 'web' ? 'En ligne · ' : 'Emporter · ') + c.table_nom : nomTable(c.table_nom);
@@ -217,9 +220,9 @@ function vueNouvelle() {
     cats.forEach(c => c.plats.forEach(p => { if (norm(p.nom + ' ' + (p.desc || '')).includes(nq)) plats.push(p); }));
   } else plats = (cats.find(c => c.id === S.cat) || cats[0]).plats;
   const tuiles = plats.map(p => `
-      <div class="tuile ${qtes[p.id] ? 'choisie' : ''} ${estEpuise(p.id) ? 'epuise' : ''}">
+      <div class="tuile ${qtes[p.id] ? 'choisie' : ''} ${estEpuise(p.id) || p.pause ? 'epuise' : ''}">
         <button class="tuile-btn" data-a="ajouter" data-id="${p.id}">
-          ${estEpuise(p.id) ? '<span class="ruban">Épuisé</span>' : ''}
+          ${p.pause ? '<span class="ruban pause">En pause</span>' : estEpuise(p.id) ? '<span class="ruban">Épuisé</span>' : ''}
           <span class="nom">${esc(p.nom)}</span>
           ${p.desc ? `<span class="desc">${esc(p.desc)}</span>` : ''}
           <span class="prix">${p.prix != null ? euro(p.prix) : ''}${p.choix && p.choix.some(ch => ch.options.length > 1) ? ' <em>· au choix</em>' : ''}</span>
@@ -470,6 +473,13 @@ function feuille() {
     contenu = `<h3>${esc(nomTable(f.table))} : vers quelle table ?</h3>
       <p class="aide">Table libre : les clients changent de table. Table colorée : les deux additions sont regroupées.</p>
       <div class="tables"><div class="grille">${boutons}</div></div>`;
+  } else if (f.type === 'ajout-article') {
+    contenu = `<h3>Ajouter un article</h3>
+      <p class="aide">Carte <b>${NOMS_CARTES[f.carte]}</b> · catégorie <b>${esc(f.nomcat)}</b></p>
+      <label class="champ">Nom<input class="aj-nom" maxlength="60" placeholder="ex. Bò bún spécial" autocomplete="off"></label>
+      <label class="champ">Prix (€)<input class="aj-prix" inputmode="decimal" placeholder="ex. 12,50" autocomplete="off"></label>
+      <label class="champ">Description (facultatif)<input class="aj-desc" maxlength="160" placeholder="ex. bœuf, vermicelles, cacahuètes" autocomplete="off"></label>
+      <button class="btn principal large" data-a="gc-ajout-ok">Ajouter à la carte</button>`;
   } else if (f.type === 'epuises') {
     const q = (f.q || '').trim().toLowerCase();
     const noms = new Map();
@@ -924,6 +934,32 @@ function vueStats() {
     ${st.charge && d ? '<p class="aide">Mise à jour…</p>' : ''}${corps}`;
 }
 
+/** Réglages › Gérer la carte : une carte par onglet (sur place, à emporter, Uber Eats). */
+const NOMS_CARTES = { place: 'Sur place', emporter: 'À emporter', uber: 'Uber Eats' };
+function vueGestionCarte() {
+  const k = S.gestion.carte, c = S.carte[k];
+  if (!c) return '<p class="aide">Carte indisponible.</p>';
+  const nb = f => c.categories.reduce((n, cat) => n + cat.plats.filter(f).length, 0);
+  return `<div class="filtres onglets-carte">${Object.keys(NOMS_CARTES).map(x => `<button class="puce ${x === k ? 'active' : ''}" data-a="gc-carte" data-k="${x}">${NOMS_CARTES[x]}</button>`).join('')}</div>
+    <p class="aide">${k === 'uber' ? 'Carte Uber Eats : la carte à emporter, avec ses propres changements. ' : ''}<b>⏸ Pause</b> : l'article reste affiché mais grisé et ne peut plus être commandé, jusqu'à « Reprendre ». <b>🗑 Supprimer</b> : il disparaît de la prise de commande (↺ pour le remettre).${k === 'emporter' ? ' Valable aussi pour la commande en ligne.' : ''}</p>
+    <p class="chiffres"><span><b>${nb(p => p.ajout && !p.supprime)}</b> ajouté(s)</span><span><b>${nb(p => p.pause && !p.supprime)}</b> en pause</span><span><b>${nb(p => p.supprime)}</b> supprimé(s)</span></p>
+    ${c.categories.map(cat => `<details class="gc-cat" data-gc="${esc(cat.id)}" ${S.gestion.cats.includes(cat.id) ? 'open' : ''}><summary><b>${esc(cat.nom)}</b> <small>${cat.plats.filter(p => !p.supprime).length} article(s)${cat.plats.some(p => p.pause && !p.supprime) ? ' · ⏸ ' + cat.plats.filter(p => p.pause && !p.supprime).length : ''}</small></summary>
+      <ul class="gc-liste">${cat.plats.map(p => `<li class="${p.supprime ? 'supprime' : p.pause ? 'pause' : ''}">
+        <span class="gc-nom">${esc(p.nom)}${p.ajout ? ' <span class="tag-ajout">ajouté</span>' : ''}${p.pause && !p.supprime ? ' <span class="tag-pause">en pause</span>' : ''}${p.supprime ? ' <span class="tag-retire">supprimé</span>' : ''}<small>${p.prix != null ? euro(p.prix) : ''}</small></span>
+        <span class="gc-actions">${p.supprime ? `<button class="btn petit" data-a="gc" data-act="restaurer" data-id="${p.id}">↺ Remettre</button>`
+          : `<button class="btn petit" data-a="gc" data-act="${p.pause ? 'reprendre' : 'pause'}" data-id="${p.id}">${p.pause ? '▶ Reprendre' : '⏸ Pause'}</button><button class="btn petit danger-doux" data-a="gc" data-act="supprimer" data-id="${p.id}" data-nom="${esc(p.nom)}" data-ajout="${p.ajout ? 1 : ''}" aria-label="Supprimer ${esc(p.nom)}">🗑</button>`}</span></li>`).join('')}</ul>
+      <button class="btn petit" data-a="gc-ajouter" data-cat="${esc(cat.id)}" data-nomcat="${esc(cat.nom)}">＋ Ajouter un article dans « ${esc(cat.nom)} »</button></details>`).join('')}`;
+}
+// Garder ouvertes les catégories dépliées dans « Gérer la carte » malgré les rafraîchissements.
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches || !d.matches('.gc-cat')) return;
+  const k = d.dataset.gc, l = S.gestion.cats.filter(x => x !== k);
+  S.gestion.cats = d.open ? [...l, k] : l;
+}, true);
+async function rechargerCarte() {
+  const c = await api('carte'); S.carte = c; S.tables = c.tables || S.tables; carteActive.memo = null;
+}
+
 function vueReglages() {
   const r = S.reglages;
   const cuisine = LS.get('mode_cuisine', false);
@@ -973,6 +1009,9 @@ function vueReglages() {
     </details>
     <button class="btn" data-a="deconnexion">Se déconnecter de cet appareil</button>
     <button class="btn danger" data-a="deconnexion-partout">Déconnecter tous les appareils</button>
+    <h2>Carte</h2>
+    <button class="btn ouvrir-stats" data-a="gc-ouvrir" aria-expanded="${S.gestion.ouvert}">🍽 Gérer la carte : ajouter, supprimer, mettre en pause <span>${S.gestion.ouvert ? '▾' : '›'}</span></button>
+    ${S.gestion.ouvert ? `<div class="bloc-stats gestion">${vueGestionCarte()}</div>` : ''}
     <h2>Autres</h2>
     <button class="btn ouvrir-stats" data-a="stats-ouvrir" aria-expanded="${S.stats.ouvert}">📊 Statistiques des plats <span>${S.stats.ouvert ? '▾' : '›'}</span></button>
     ${S.stats.ouvert ? `<div class="bloc-stats">${vueStats()}</div>` : ''}
@@ -1047,6 +1086,23 @@ const actions = {
     await rafraichir();
     actions['voir-table']({ dataset: { t: f.table } });
   },
+  'gc-ouvrir'() { S.gestion.ouvert = !S.gestion.ouvert; rendre(); },
+  'gc-carte'(el) { S.gestion.carte = el.dataset.k; rendre(); },
+  async gc(el) {
+    const act = el.dataset.act;
+    if (act === 'supprimer' && !confirm(el.dataset.ajout ? `Supprimer définitivement « ${el.dataset.nom} » ?` : `Supprimer « ${el.dataset.nom} » de la carte ${NOMS_CARTES[S.gestion.carte]} ? (↺ pour le remettre)`)) return;
+    try { await api('carte_modif', { carte: S.gestion.carte, action: act, id: el.dataset.id }); await rechargerCarte(); toast({ pause: 'Mis en pause', reprendre: 'De nouveau disponible', supprimer: 'Supprimé de la carte', restaurer: 'Remis à la carte' }[act], 'ok'); }
+    catch (e) { toast(e.message, 'alerte'); }
+    rendre();
+  },
+  'gc-ajouter'(el) { S.feuille = { type: 'ajout-article', carte: S.gestion.carte, cat: el.dataset.cat, nomcat: el.dataset.nomcat }; S.focus = '.aj-nom'; rendre(); },
+  async 'gc-ajout-ok'() {
+    const f = S.feuille, v = c => ($app.querySelector(c) || {}).value || '';
+    try {
+      await api('carte_modif', { carte: f.carte, action: 'ajouter', cat: f.cat, nom: v('.aj-nom'), prix: v('.aj-prix'), desc: v('.aj-desc') });
+      await rechargerCarte(); S.feuille = null; toast('Article ajouté', 'ok'); rendre();
+    } catch (e) { toast(e.message, 'alerte'); }
+  },
   'stats-ouvrir'() { S.stats.ouvert = !S.stats.ouvert; if (S.stats.ouvert) chargerStats(); else rendre(); },
   'stats-f'(el) { S.stats[el.dataset.f] = el.dataset.v; if (el.dataset.f === 'periode') chargerStats(); else rendre(); },
   'stats-du'(el) { S.stats.du = el.value; chargerStats(); },
@@ -1104,6 +1160,7 @@ const actions = {
   ajouter(el) {
     const p = plat(el.dataset.id);
     if (!p) return;
+    if (p.pause) { toast(p.nom + ' est en pause (Réglages › Gérer la carte).', 'alerte'); return; }
     if (estEpuise(p.id)) { toast(p.nom + ' est épuisé aujourd\'hui.', 'alerte'); return; }
     if (p.choix) {
       S.feuille = { type: 'choix', id: p.id, choix: p.choix.map(ch => ch.options.length === 1 ? 0 : -1), libres: [], note: '', qte: 1 };
@@ -1371,6 +1428,8 @@ async function rafraichir() {
   if (S.boite.length) await viderBoite();
   const avant = S.connu;
   S.commandes = j.commandes; S.imprimante = j.imprimante;
+  if (j.carte_v && S.carteV && j.carte_v !== S.carteV) { try { await rechargerCarte(); } catch (e) { /* au prochain passage */ } }  // carte changée sur un autre téléphone
+  if (j.carte_v) S.carteV = j.carte_v;
   if (JSON.stringify(j.epuises || []) !== JSON.stringify(S.epuises)) { S.epuises = j.epuises || []; carteActive.memo = null; }
   const ids = new Set(j.commandes.map(c => c.id));
   if (avant) {
@@ -1381,7 +1440,7 @@ async function rafraichir() {
     if (pretes.length && !LS.get('mode_cuisine', false)) { bip(2); toast('Prête : ' + pretes.map(nomCmd).join(', '), 'ok'); }
   }
   S.connu = { ids, etats: Object.fromEntries(j.commandes.map(c => [c.id, c.etat])) };
-  const empreinte = JSON.stringify([j.commandes, j.imprimante]);
+  const empreinte = JSON.stringify([j.commandes, j.imprimante, j.carte_v]);
   if (S.vue === 'roue' && !S.roue.edit && !saisieEnCours()) chargerRoue();
   if ((empreinte === rafraichir.derniere && S.vue !== 'cuisine') || S.vue === 'archives' || S.vue === 'roue') { rafraichir.derniere = empreinte; return; }
   rafraichir.derniere = empreinte;

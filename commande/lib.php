@@ -162,27 +162,111 @@ function en_tetes_prives(): void {
     header('Referrer-Policy: no-referrer');
 }
 
-function carte(): array {
+function carte_brute(): array {
     static $c = null;
     if ($c === null) $c = json_decode((string)file_get_contents(__DIR__ . '/menu.json'), true);
     return $c;
 }
 
+/* ---------- Carte modifiée dans Réglages : articles ajoutés, supprimés, en pause (sur place, à emporter, Uber Eats) ---------- */
+const CARTES_PERSO = ['place', 'emporter', 'uber'];
+
+function carte_perso(): array {
+    $p = json_decode((string)reglage('carte_perso', '{}'), true);
+    $p = is_array($p) ? $p : [];
+    foreach (CARTES_PERSO as $k) $p[$k] = ($p[$k] ?? []) + ['ajouts' => [], 'supprimes' => [], 'pauses' => []];
+    return $p;
+}
+
+/** Applique les changements : « supprime » et « pause » marqués (pas retirés, les indices restent stables), ajouts en fin de catégorie. */
+function appliquer_perso(array $c, array $perso): array {
+    foreach ($c['categories'] as &$cat) {
+        foreach ($cat['plats'] as &$p) {
+            if (in_array($p['id'], $perso['supprimes'], true)) $p['supprime'] = true;
+            if (in_array($p['id'], $perso['pauses'], true)) $p['pause'] = true;
+        }
+        unset($p);
+        $modele = $cat['plats'][0] ?? [];
+        foreach ($perso['ajouts'] as $a) {
+            if (($a['cat'] ?? '') !== $cat['id']) continue;
+            $n = ['id' => $a['id'], 'nom' => $a['nom'], 'prix' => $a['prix'], 'desc' => $a['desc'] ?? '', 'ajout' => true];
+            if (!empty($modele['boisson'])) $n['boisson'] = true;
+            if (!empty($modele['hors_cuisine'])) $n['hors_cuisine'] = true;
+            if (in_array($a['id'], $perso['pauses'], true)) $n['pause'] = true;
+            $cat['plats'][] = $n;
+        }
+    }
+    unset($cat);
+    return $c;
+}
+
+/** Cartes de l'appli : sur place, à emporter, et Uber Eats (la carte à emporter avec ses propres changements). */
+function carte(): array {
+    static $c = null;
+    if ($c !== null) return $c;
+    $b = carte_brute(); $perso = carte_perso();
+    $c = $b;
+    $c['place'] = appliquer_perso($b['place'], $perso['place']);
+    $c['emporter'] = appliquer_perso($b['emporter'], $perso['emporter']);
+    $c['uber'] = appliquer_perso($b['emporter'], $perso['uber']);
+    $c['uber']['nom'] = 'Uber Eats';
+    return $c;
+}
+
+/** Réglages : ajouter / supprimer / remettre / mettre en pause / reprendre un article d'une carte. */
+function modifier_carte(array $d): array {
+    $k = in_array($d['carte'] ?? '', CARTES_PERSO, true) ? (string)$d['carte'] : '';
+    if ($k === '') throw new InvalidArgumentException('Carte inconnue.');
+    $perso = carte_perso(); $p = &$perso[$k];
+    $id = (string)($d['id'] ?? '');
+    $base = carte_brute()[$k === 'uber' ? 'emporter' : $k];
+    $connu = false;
+    foreach ($base['categories'] as $cat) foreach ($cat['plats'] as $x) if ($x['id'] === $id) $connu = true;
+    foreach ($p['ajouts'] as $a) if ($a['id'] === $id) $connu = true;
+    $sans = function (array $l) use ($id) { return array_values(array_diff($l, [$id])); };
+    switch ($d['action'] ?? '') {
+        case 'pause':     if ($connu && !in_array($id, $p['pauses'], true)) $p['pauses'][] = $id; break;
+        case 'reprendre': $p['pauses'] = $sans($p['pauses']); break;
+        case 'supprimer':
+            $ajout = false;
+            foreach ($p['ajouts'] as $a) if ($a['id'] === $id) $ajout = true;
+            if ($ajout) { $p['ajouts'] = array_values(array_filter($p['ajouts'], function ($a) use ($id) { return $a['id'] !== $id; })); $p['pauses'] = $sans($p['pauses']); }
+            elseif ($connu && !in_array($id, $p['supprimes'], true)) $p['supprimes'][] = $id;
+            break;
+        case 'restaurer': $p['supprimes'] = $sans($p['supprimes']); break;
+        case 'ajouter':
+            $nom = texte_court((string)($d['nom'] ?? ''), 60);
+            if ($nom === '') throw new InvalidArgumentException('Indiquez le nom de l\'article.');
+            if (!is_numeric(str_replace(',', '.', (string)($d['prix'] ?? '')))) throw new InvalidArgumentException('Indiquez le prix (ex. 9,50).');
+            $prix = max(0, min(500, round((float)str_replace(',', '.', (string)$d['prix']), 2)));
+            $cat = (string)($d['cat'] ?? ''); $ok = false;
+            foreach ($base['categories'] as $c) if ($c['id'] === $cat) $ok = true;
+            if (!$ok) throw new InvalidArgumentException('Catégorie inconnue.');
+            if (count($p['ajouts']) >= 200) throw new InvalidArgumentException('Trop d\'articles ajoutés.');
+            $p['ajouts'][] = ['id' => 'aj-' . $k . '-' . bin2hex(random_bytes(4)), 'nom' => $nom, 'prix' => $prix, 'cat' => $cat, 'desc' => texte_court((string)($d['desc'] ?? ''), 160)];
+            break;
+        default: throw new InvalidArgumentException('Action inconnue.');
+    }
+    unset($p);
+    set_reglage('carte_perso', json_encode($perso, JSON_UNESCAPED_UNICODE));
+    return $perso;
+}
+
 function mode_valide($m): string { return $m === 'emporter' ? 'emporter' : 'place'; }
 
-/** Index des plats d'une carte (place | emporter) : id => [plat, rang de la catégorie, id catégorie]. */
+/** Index des plats d'une carte (place | emporter | uber) : id => [plat, rang de la catégorie, id catégorie]. Articles supprimés exclus. */
 function plats_index(string $mode): array {
     static $idx = [];
     if (isset($idx[$mode])) return $idx[$mode];
     $idx[$mode] = [];
     foreach (carte()[$mode]['categories'] as $rang => $cat)
-        foreach ($cat['plats'] as $p) $idx[$mode][$p['id']] = [$p, $rang, $cat['id']];
+        foreach ($cat['plats'] as $p) if (empty($p['supprime'])) $idx[$mode][$p['id']] = [$p, $rang, $cat['id']];
     return $idx[$mode];
 }
 
 /** Vérifie les lignes envoyées par le téléphone et les reconstruit d'après la carte. */
-function lignes_valides(array $brutes, string $mode): array {
-    $idx = plats_index($mode);
+function lignes_valides(array $brutes, string $mode, string $canal = ''): array {
+    $idx = plats_index($mode === 'emporter' && $canal === 'uber' ? 'uber' : $mode);
     $lignes = [];
     foreach ($brutes as $b) {
         if (!is_array($b)) continue;
@@ -194,6 +278,7 @@ function lignes_valides(array $brutes, string $mode): array {
             $plat = ['nom' => $nom, 'prix' => $prix, 'choix' => []]; $rang = 50; $cat = 'perso';
         } elseif (isset($idx[$id])) {
             [$plat, $rang, $cat] = $idx[$id];
+            if (!empty($plat['pause'])) throw new InvalidArgumentException($plat['nom'] . ' est en pause : retirez-le de la commande.');
         } else continue;
         $qte = max(1, min(99, (int)($b['qte'] ?? 1)));
         if ($mode === 'place' && !empty($plat['menu']) && isset($b['part'])) {  // menu éclaté : une ligne par plat
@@ -293,7 +378,7 @@ function creer_commande(array $d, array $opts = []): array {
         $st->execute([$cle, date('Y-m-d', time() - 86400)]);
         if ($deja = (int)$st->fetchColumn()) return commande($deja);
     }
-    $lignes = lignes_valides((array)($d['lignes'] ?? []), $mode);
+    $lignes = lignes_valides((array)($d['lignes'] ?? []), $mode, (string)($opts['canal'] ?? ($d['canal'] ?? '')));
     if (!$lignes) throw new InvalidArgumentException('La commande est vide.');
     $ep = epuises();
     foreach ($lignes as $l) if (in_array($l['id'], $ep, true)) throw new InvalidArgumentException($l['nom'] . ' est épuisé : retirez-le de la commande.');
