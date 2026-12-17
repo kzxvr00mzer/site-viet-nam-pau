@@ -75,6 +75,8 @@ function db(): PDO {
     $pdo->exec('CREATE TABLE IF NOT EXISTS tickets (
         id INTEGER PRIMARY KEY AUTOINCREMENT, commande_id INTEGER, type TEXT, cree INTEGER,
         etat TEXT DEFAULT "attente", envoye INTEGER, fini INTEGER, erreur TEXT)');
+    $tcols = array_column($pdo->query('PRAGMA table_info(tickets)')->fetchAll(), 'name');
+    if (!in_array('contenu', $tcols, true)) $pdo->exec('ALTER TABLE tickets ADD COLUMN contenu TEXT');  // copie du ticket tel qu'envoyé à l'imprimante
     return $pdo;
 }
 
@@ -787,12 +789,11 @@ function ticket_blocs(array $c, string $type): array {
     if ($c['mode'] === 'emporter') $ajoute($c['canal'] === 'uber' ? ' UBER EATS ' : ($c['canal'] === 'web' ? ' EN LIGNE - PAYÉE ' : ' À EMPORTER '), 2, true, true, true);
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
-    $ajoute($c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 3, true, true);
-    if ($c['retrait'] !== '') $ajoute('Retrait à ' . str_replace(':', 'h', $c['retrait']), 2, true, true);
-    $info = 'N° ' . $c['numero'] . '  -  ' . $c['heure'];
-    if ($c['couverts']) $info .= '  -  ' . $c['couverts'] . ' couv.';
-    $ajoute($info, 1, false, true);
-    if ($c['serveur'] !== '') $ajoute('Serveur : ' . $c['serveur'], 1, false, true);
+    // En-tête compact (demande de Kevin) : la table à gauche, heure, couverts et serveur à droite sur la même ligne ; pas de numéro.
+    $ajoute($c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 2, true);
+    $droite = array_filter([str_replace(':', 'h', (string)($c['heure'] ?? '')), $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
+    if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
+    if ($c['retrait'] !== '') $ajoute('Retrait à ' . str_replace(':', 'h', $c['retrait']), 2, true);
     $trait();
     $attente = [];
     foreach ($c['lignes'] as $l) {
@@ -833,6 +834,13 @@ function ticket_xml(array $c, string $type): string {
     $x = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en" smooth="true"/>';
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $x .= '<text align="left" dw="false" dh="false" em="false" reverse="false">' . str_repeat('-', 42) . '&#10;</text>'; continue; }
+        if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
+            $g = str_repeat('    ', $b['retrait']) . $b['t'];
+            $pad = max(1, 42 - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
+            $x .= sprintf('<text align="left" dw="%s" dh="%s" em="%s" reverse="false">%s</text><text dw="false" dh="false" em="false">%s&#10;</text>',
+                $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
+            continue;
+        }
         $x .= sprintf('<text align="%s" dw="%s" dh="%s" em="%s" reverse="%s">%s&#10;</text>',
             $b['centre'] ? 'center' : 'left', $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false',
             $b['gras'] ? 'true' : 'false', $b['inverse'] ? 'true' : 'false',
@@ -852,6 +860,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
         if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
         $pt = $tailles[$b['taille']]; $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
+        if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
         $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = '';
         $lignes = [];
         foreach ($mots as $m) {
@@ -860,7 +869,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             if ($ligne !== '' && $bb[2] - $bb[0] > $dispo) { $lignes[] = $ligne; $ligne = $m; } else $ligne = $essai;
         }
         $lignes[] = $ligne;
-        foreach ($lignes as $l) $rangs[] = $b + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round($pt * 1.55)];
+        foreach ($lignes as $n => $l) $rangs[] = ($n ? array_diff_key($b, ['droite' => 1]) : $b) + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round($pt * 1.55)];
     }
     // 2. Dessin.
     $hauteur = array_sum(array_column($rangs, 'h')) + 40;
@@ -880,6 +889,10 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
         $encre = $noir;
         if ($r['inverse']) { imagefilledrectangle($im, $x - 10, $y + 2, $x + $w + 10, $y + $r['h'] - 2, $noir); $encre = $blanc; }
         imagettftext($im, $r['pt'], 0, $x, $base, $encre, $r['f'], $r['l']);
+        if (!empty($r['droite'])) {
+            $bd = imagettfbbox($tailles[1], 0, $police[false], $r['droite']);
+            imagettftext($im, $tailles[1], 0, $largeur - $marge - ($bd[2] - $bd[0]), $base, $noir, $police[false], $r['droite']);
+        }
         $y += $r['h'];
     }
     ob_start();
@@ -903,10 +916,29 @@ function prendre_tickets(int $max): array {
         $c = $t['type'] === 'test' ? ['suite' => 0] : commande((int)$t['commande_id']);
         if (!$c) { $pdo->prepare('UPDATE tickets SET etat = "erreur", erreur = "commande introuvable" WHERE id = ?')->execute([$t['id']]); continue; }
         $pdo->prepare('UPDATE tickets SET etat = "envoye", envoye = ? WHERE id = ?')->execute([time(), $t['id']]);
+        if (empty($t['contenu']) && $t['type'] !== 'test')
+            $pdo->prepare('UPDATE tickets SET contenu = ? WHERE id = ?')->execute([json_encode(ticket_blocs($c, $t['type']), JSON_UNESCAPED_UNICODE), $t['id']]);
         $tickets[] = ['ticket' => $t, 'commande' => $c];
     }
     $pdo->commit();
     return $tickets;
+}
+
+/** Tickets cuisine du jour (les plus récents d'abord), avec leur contenu tel qu'imprimé. */
+function tickets_du_jour(): array {
+    $st = db()->prepare('SELECT t.id, t.commande_id, t.type, t.cree, t.etat, t.fini, t.erreur, t.contenu FROM tickets t WHERE t.cree >= ? AND t.type != "test" ORDER BY t.id DESC LIMIT 150');
+    $st->execute([strtotime('today')]);
+    $res = [];
+    foreach ($st->fetchAll() as $t) {
+        $c = commande((int)$t['commande_id']);
+        if (!$c) continue;
+        $blocs = $t['contenu'] ? json_decode($t['contenu'], true) : null;
+        $res[] = ['id' => (int)$t['id'], 'commande' => (int)$t['commande_id'], 'type' => $t['type'], 'heure' => date('H:i', (int)$t['cree']),
+                  'etat' => $t['etat'], 'erreur' => (string)$t['erreur'], 'imprime_a' => $t['fini'] ? date('H:i', (int)$t['fini']) : '',
+                  'table' => $c['table_nom'], 'mode' => $c['mode'], 'canal' => $c['canal'], 'serveur' => $c['serveur'],
+                  'copie' => is_array($blocs), 'blocs' => is_array($blocs) ? $blocs : ticket_blocs($c, $t['type'])];
+    }
+    return $res;
 }
 
 function ticket_par_id(int $id): ?array {
