@@ -789,9 +789,9 @@ function ticket_blocs(array $c, string $type): array {
     if ($c['mode'] === 'emporter') $ajoute($c['canal'] === 'uber' ? ' UBER EATS ' : ($c['canal'] === 'web' ? ' EN LIGNE - PAYÉE ' : ' À EMPORTER '), 2, true, true, true);
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
-    // En-tête compact (demande de Kevin) : la table à gauche, couverts et serveur à droite sur la même ligne ; ni numéro ni heure.
+    // En-tête compact (demande de Kevin) : la table à gauche, heure, couverts et serveur à droite sur la même ligne ; pas de numéro.
     $ajoute($c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 2, true);
-    $droite = array_filter([$c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
+    $droite = array_filter([str_replace(':', 'h', (string)($c['heure'] ?? '')), $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
     if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
     if ($c['retrait'] !== '') $ajoute('Retrait à ' . str_replace(':', 'h', $c['retrait']), 2, true);
     $trait();
