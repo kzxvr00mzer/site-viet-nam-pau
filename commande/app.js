@@ -437,7 +437,7 @@ function feuille() {
       <button class="btn principal large" data-a="valider-note">OK</button>
       <button class="btn lien" data-a="supprimer-ligne">${l.groupe ? 'Retirer tout le menu' : 'Retirer ce plat'}</button>`;
   } else if (f.type === 'tickets') {
-    contenu = `<h3>Tickets cuisine d'aujourd'hui</h3>
+    contenu = `<h3>${f.table ? 'Tickets · ' + esc(nomTable(f.table)) : 'Tickets cuisine d\'aujourd\'hui'}</h3>
       <p class="aide">Les tickets de la cuisine, les plus récents en haut, tels qu'ils sont (ou seraient) imprimés.${S.imprimante && S.imprimante.active ? '' : ' Pas encore d\'imprimante : ce sont des tickets fictifs.'}</p>
       ${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? `<p class="vide petit">Aucun ticket aujourd'hui.</p>`
         : f.tickets.map(ticketJourHtml).join('')}`;
@@ -869,7 +869,7 @@ function carteService(cmds, t) {
     <footer>
       ${attente ? `<button class="btn feu" data-a="envoyer-suite" data-t="${esc(t)}">🔥 Envoyer la suite (${attente})</button>` : ''}
       ${emp ? `<button class="btn principal" data-a="statut" data-id="${c0.id}" data-e="servie">${c0.canal === 'uber' ? 'Remise au livreur' : 'Remise'}</button><button class="btn" data-a="apercu" data-id="${c0.id}">🧾</button>`
-        : `<button class="btn" data-a="ajouter-table" data-t="${esc(t)}">＋ Ajouter</button><button class="btn" data-a="voir-table" data-t="${esc(t)}" aria-label="Fiche de la table">⋯</button>`}
+        : `<button class="btn" data-a="ajouter-table" data-t="${esc(t)}">＋ Ajouter</button><button class="btn" data-a="voir-tickets" data-t="${esc(t)}" data-ids="${cmds.map(c => c.id).join(',')}">🧾 Tickets</button><button class="btn" data-a="voir-table" data-t="${esc(t)}" aria-label="Fiche de la table">⋯</button>`}
     </footer>
   </article>`;
 }
@@ -1372,9 +1372,10 @@ const actions = {
     catch (e) { toast(e.message, 'alerte'); }
   },
   actions(el) { S.feuille = { type: 'actions', id: +el.dataset.id }; rendre(); },
-  async 'voir-tickets'() {
-    S.feuille = { type: 'tickets', tickets: null }; rendre();
-    try { const j = await api('tickets_jour'); if (S.feuille && S.feuille.type === 'tickets') { S.feuille.tickets = j.tickets; rendre(); } }
+  async 'voir-tickets'(el) {
+    const ids = el && el.dataset.ids ? el.dataset.ids.split(',').map(Number) : null;  // carte d'une table : ses tickets seulement
+    S.feuille = { type: 'tickets', tickets: null, table: ids ? el.dataset.t : null }; rendre();
+    try { const j = await api('tickets_jour', ids ? { ids } : {}); if (S.feuille && S.feuille.type === 'tickets') { S.feuille.tickets = j.tickets; rendre(); } }
     catch (e) { toast(e.message, 'alerte'); }
   },
   async reimprimer(el) { try { await api('reimprimer', { id: +el.dataset.id }); toast('Ticket renvoyé à l\'imprimante.'); } catch (e) { toast(e.message, 'alerte'); } S.feuille = null; rafraichir(); },
