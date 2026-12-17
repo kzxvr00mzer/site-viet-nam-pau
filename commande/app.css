@@ -473,3 +473,5 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .ticket-entete .tk{width:auto;margin-left:auto;font-size:.8rem}
 .tk-imprime{color:var(--vert);font-weight:700}
 .ticket-jour .rouleau{margin:.2em 0 .4em}
+.ticket .avec-droite{display:flex;justify-content:space-between;align-items:baseline;gap:.6em}
+.ticket .avec-droite .droite{font-size:14px;font-weight:400;white-space:nowrap}

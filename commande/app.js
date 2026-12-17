@@ -535,7 +535,7 @@ function feuille() {
 /* Aperçu fidèle du ticket : mêmes lignes que celles envoyées à l'imprimante (80 mm). */
 function ticketHtml(blocs) {
   return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' :
-    `<p class="t${b.taille}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`).join('')}
+    (b.droite ? `<p class="t${b.taille}${b.gras ? ' g' : ''} avec-droite"><span>${esc(b.t)}</span><span class="droite">${esc(b.droite)}</span></p>` : `<p class="t${b.taille}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`)).join('')}
     </div></div>`;
 }
 
