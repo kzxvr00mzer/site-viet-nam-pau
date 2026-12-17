@@ -438,8 +438,8 @@ function feuille() {
       <button class="btn lien" data-a="supprimer-ligne">${l.groupe ? 'Retirer tout le menu' : 'Retirer ce plat'}</button>`;
   } else if (f.type === 'tickets') {
     contenu = `<h3>Tickets cuisine d'aujourd'hui</h3>
-      <p class="aide">Les tickets envoyés à l'imprimante de la cuisine, les plus récents en haut, tels qu'ils ont été imprimés.</p>
-      ${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? `<p class="vide petit">Aucun ticket aujourd'hui.${S.imprimante && S.imprimante.active ? '' : ' L\'imprimante n\'est pas activée (Réglages).'}</p>`
+      <p class="aide">Les tickets de la cuisine, les plus récents en haut, tels qu'ils sont (ou seraient) imprimés.${S.imprimante && S.imprimante.active ? '' : ' Pas encore d\'imprimante : ce sont des tickets fictifs.'}</p>
+      ${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? `<p class="vide petit">Aucun ticket aujourd'hui.</p>`
         : f.tickets.map(ticketJourHtml).join('')}`;
   } else if (f.type === 'apercu') {
     const cmdA = S.commandes.find(x => x.id === f.id);
@@ -454,7 +454,7 @@ function feuille() {
       ${recap(cmds)}
       <details class="envois" ${f.ouvert ? 'open' : ''}><summary>Détail des envois · retirer un article</summary>${cmds.map(c => `<div class="envoi"><b>n° ${c.numero} · ${c.heure}</b>${c.suite ? ' <span class="suite">SUITE</span>' : ''} <small>${etatTxt(c)}</small>
         <ul>${c.lignes.map((l, i) => `<li class="ligne-envoi"><span>${libelleLigne(l)}</span>${l.a_demander ? '' : l.retire ? `<button class="btn petit" data-a="remettre-ligne" data-id="${c.id}" data-i="${i}">↺ Remettre</button>` : `<button class="btn petit retirer" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer">✕ Retirer</button>`}</li>`).join('')}</ul>${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}</div>`).join('')}</details>
-      <details class="envois tickets-table" ${f.ticketsOuvert ? 'open' : ''} data-a-toggle="tickets"><summary>🧾 Tickets imprimés pour cette table${f.tickets ? ` (${f.tickets.length})` : ''}</summary>${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? `<p class="aide">Aucun ticket pour cette table.${S.imprimante && S.imprimante.active ? '' : ' L\'imprimante n\'est pas activée (Réglages).'}</p>` : f.tickets.map(ticketJourHtml).join('')}</details>`}
+      <details class="envois tickets-table" ${f.ticketsOuvert ? 'open' : ''} data-a-toggle="tickets"><summary>🧾 Tickets imprimés pour cette table${f.tickets ? ` (${f.tickets.length})` : ''}</summary>${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? '<p class="aide">Aucun ticket pour cette table.</p>' : f.tickets.map(ticketJourHtml).join('')}</details>`}
       ${(() => { const d = []; cmds.forEach(c => c.lignes.forEach((l, i) => { if (l.a_demander) d.push(`<li><span>🍨 <b>${l.qte}×</b> dessert du ${esc(l.menu || 'menu')}</span><button class="btn petit" data-a="dessert-choix" data-id="${c.id}" data-i="${i}">Choisir</button></li>`); }));
         return d.length ? `<div class="bloc-dessert"><b>À demander au client</b><ul>${d.join('')}</ul></div>` : ''; })()}
       ${(() => { const n = cmds.reduce((s, c) => s + c.lignes.filter(l => l.suivre).reduce((t, l) => t + l.qte, 0), 0);
@@ -531,7 +531,7 @@ function feuille() {
 
 /* Aperçu fidèle du ticket : mêmes lignes que celles envoyées à l'imprimante (80 mm). */
 /** Un ticket de la liste « Tickets cuisine » (du jour ou d'une table) : en-tête, état, rendu et Réimprimer. */
-const etatTicket = t => ({ imprime: `✓ imprimé${t.imprime_a ? ' à ' + t.imprime_a.replace(':', 'h') : ''}`, envoye: 'envoyé, en cours', attente: 'en attente d\'impression', erreur: '⚠ non imprimé' + (t.erreur ? ' (' + t.erreur + ')' : ''), expire: '⚠ non imprimé (imprimante hors ligne)' }[t.etat] || t.etat);
+const etatTicket = t => ({ imprime: `✓ imprimé${t.imprime_a ? ' à ' + t.imprime_a.replace(':', 'h') : ''}`, envoye: 'envoyé, en cours', attente: 'en attente d\'impression', erreur: '⚠ non imprimé' + (t.erreur ? ' (' + t.erreur + ')' : ''), expire: '⚠ non imprimé (imprimante hors ligne)', fictif: 'ticket fictif (pas d\'imprimante)' }[t.etat] || t.etat);
 function ticketJourHtml(t) {
   return `<div class="ticket-jour etat-${t.etat}">
     <p class="ticket-entete"><b>${esc(t.mode === 'emporter' ? t.table : nomTable(t.table))}</b> · ${t.heure.replace(':', 'h')}${t.type === 'reimpression' ? ' · réimpression' : ''}${t.serveur ? ' · ' + esc(t.serveur) : ''}<span class="tk tk-${t.etat}">${etatTicket(t)}</span></p>

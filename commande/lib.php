@@ -481,8 +481,7 @@ function creer_commande(array $d, array $opts = []): array {
                    $cuisine, $cuisine ? 'en_cours' : 'servie', $cle, $canal]);
     $id = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE commandes SET seance = ? WHERE id = ?')->execute([$seance ?: $id, $id]);
-    if ($cuisine && $jour === date('Y-m-d') && reglage('imprimante_active') === '1')
-        $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
+    if ($cuisine && $jour === date('Y-m-d')) ticket_a_imprimer($id);
     $pdo->commit();
     return commande($id);
 }
@@ -699,8 +698,7 @@ function inserer_suite(array $c0, string $table, array $lancees, string $serveur
         ->execute([$jour, (int)$st->fetchColumn(), time(), $table, 0, texte_court($serveur, 20),
                    json_encode($lancees, JSON_UNESCAPED_UNICODE), $c0['service'], $c0['seance']]);
     $id = (int)$pdo->lastInsertId();
-    if (reglage('imprimante_active') === '1')
-        $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
+    ticket_a_imprimer($id);
     return $id;
 }
 
@@ -924,6 +922,17 @@ function prendre_tickets(int $max): array {
     return $tickets;
 }
 
+/** Ticket cuisine d'une commande : à imprimer si l'imprimante est activée, sinon « fictif » (gardé pour l'historique, jamais imprimé). */
+function ticket_a_imprimer(int $id): void {
+    if (reglage('imprimante_active') === '1') {
+        db()->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
+        return;
+    }
+    $c = commande($id);
+    db()->prepare('INSERT INTO tickets (commande_id, type, cree, etat, contenu) VALUES (?, "commande", ?, "fictif", ?)')
+        ->execute([$id, time(), $c ? json_encode(ticket_blocs($c, 'commande'), JSON_UNESCAPED_UNICODE) : null]);
+}
+
 /** Tickets cuisine du jour (les plus récents d'abord), avec leur contenu tel qu'imprimé. */
 function tickets_du_jour(?array $ids = null): array {
     $filtre = '';
@@ -942,8 +951,19 @@ function tickets_du_jour(?array $ids = null): array {
         $res[] = ['id' => (int)$t['id'], 'commande' => (int)$t['commande_id'], 'type' => $t['type'], 'heure' => date('H:i', (int)$t['cree']),
                   'etat' => $t['etat'], 'erreur' => (string)$t['erreur'], 'imprime_a' => $t['fini'] ? date('H:i', (int)$t['fini']) : '',
                   'table' => $c['table_nom'], 'mode' => $c['mode'], 'canal' => $c['canal'], 'serveur' => $c['serveur'],
-                  'copie' => is_array($blocs), 'blocs' => is_array($blocs) ? $blocs : ticket_blocs($c, $t['type'])];
+                  'copie' => is_array($blocs), 'blocs' => is_array($blocs) ? $blocs : ticket_blocs($c, $t['type']), 't' => (int)$t['cree']];
     }
+    // Commandes cuisine du jour sans aucun ticket (imprimante pas encore installée) : ticket fictif, tel qu'il serait imprimé.
+    $avec = array_flip(array_column($res, 'commande'));
+    $st = db()->prepare('SELECT id FROM commandes WHERE jour = ? AND cuisine = 1 AND etat != "annulee"' . str_replace('t.commande_id', 'id', $filtre) . ' ORDER BY id DESC LIMIT 150');
+    $st->execute([date('Y-m-d')]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $cid) {
+        if (isset($avec[(int)$cid]) || !($c = commande((int)$cid))) continue;
+        $res[] = ['id' => 0, 'commande' => (int)$cid, 'type' => 'commande', 'heure' => $c['heure'], 'etat' => 'fictif', 'erreur' => '', 'imprime_a' => '',
+                  'table' => $c['table_nom'], 'mode' => $c['mode'], 'canal' => $c['canal'], 'serveur' => $c['serveur'],
+                  'copie' => false, 'blocs' => ticket_blocs($c, 'commande'), 't' => (int)$c['cree']];
+    }
+    usort($res, function ($a, $b) { return [$b['t'], $b['id']] <=> [$a['t'], $a['id']]; });
     return $res;
 }
 
