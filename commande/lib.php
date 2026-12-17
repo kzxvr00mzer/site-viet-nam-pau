@@ -925,8 +925,14 @@ function prendre_tickets(int $max): array {
 }
 
 /** Tickets cuisine du jour (les plus récents d'abord), avec leur contenu tel qu'imprimé. */
-function tickets_du_jour(): array {
-    $st = db()->prepare('SELECT t.id, t.commande_id, t.type, t.cree, t.etat, t.fini, t.erreur, t.contenu FROM tickets t WHERE t.cree >= ? AND t.type != "test" ORDER BY t.id DESC LIMIT 150');
+function tickets_du_jour(?array $ids = null): array {
+    $filtre = '';
+    if ($ids !== null) {  // fiche d'une table : seulement ses commandes
+        $ids = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, 100);
+        if (!$ids) return [];
+        $filtre = ' AND t.commande_id IN (' . implode(',', $ids) . ')';
+    }
+    $st = db()->prepare('SELECT t.id, t.commande_id, t.type, t.cree, t.etat, t.fini, t.erreur, t.contenu FROM tickets t WHERE t.cree >= ? AND t.type != "test"' . $filtre . ' ORDER BY t.id DESC LIMIT 150');
     $st->execute([strtotime('today')]);
     $res = [];
     foreach ($st->fetchAll() as $t) {

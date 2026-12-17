@@ -437,14 +437,10 @@ function feuille() {
       <button class="btn principal large" data-a="valider-note">OK</button>
       <button class="btn lien" data-a="supprimer-ligne">${l.groupe ? 'Retirer tout le menu' : 'Retirer ce plat'}</button>`;
   } else if (f.type === 'tickets') {
-    const etatT = t => ({ imprime: `✓ imprimé${t.imprime_a ? ' à ' + t.imprime_a.replace(':', 'h') : ''}`, envoye: 'envoyé, en cours', attente: 'en attente d\'impression', erreur: '⚠ non imprimé' + (t.erreur ? ' (' + t.erreur + ')' : ''), expire: '⚠ non imprimé (imprimante hors ligne)' }[t.etat] || t.etat);
     contenu = `<h3>Tickets cuisine d'aujourd'hui</h3>
       <p class="aide">Les tickets envoyés à l'imprimante de la cuisine, les plus récents en haut, tels qu'ils ont été imprimés.</p>
       ${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? `<p class="vide petit">Aucun ticket aujourd'hui.${S.imprimante && S.imprimante.active ? '' : ' L\'imprimante n\'est pas activée (Réglages).'}</p>`
-        : f.tickets.map(t => `<div class="ticket-jour etat-${t.etat}">
-          <p class="ticket-entete"><b>${esc(t.mode === 'emporter' ? t.table : nomTable(t.table))}</b> · ${t.heure.replace(':', 'h')}${t.type === 'reimpression' ? ' · réimpression' : ''}${t.serveur ? ' · ' + esc(t.serveur) : ''}<span class="tk tk-${t.etat}">${etatT(t)}</span></p>
-          ${ticketHtml(t.blocs)}
-          ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="reimprimer" data-id="${t.commande}">Réimprimer</button>` : ''}</div>`).join('')}`;
+        : f.tickets.map(ticketJourHtml).join('')}`;
   } else if (f.type === 'apercu') {
     const cmdA = S.commandes.find(x => x.id === f.id);
     contenu = cmdA && cmdA.cuisine === 0 ? `<h3>Ticket cuisine</h3><p class="aide">Rien pour la cuisine (boissons, glaces) : rien n'est envoyé ni imprimé.</p>` : `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande (sans les boissons ni les glaces).</p>
@@ -457,7 +453,8 @@ function feuille() {
       <p class="aide">Installée à ${cmds[0].heure} · ${cmds.length} envoi${cmds.length > 1 ? 's' : ''} en cuisine · service du ${cmds[0].service}</p>
       ${recap(cmds)}
       <details class="envois" ${f.ouvert ? 'open' : ''}><summary>Détail des envois · retirer un article</summary>${cmds.map(c => `<div class="envoi"><b>n° ${c.numero} · ${c.heure}</b>${c.suite ? ' <span class="suite">SUITE</span>' : ''} <small>${etatTxt(c)}</small>
-        <ul>${c.lignes.map((l, i) => `<li class="ligne-envoi"><span>${libelleLigne(l)}</span>${l.a_demander ? '' : l.retire ? `<button class="btn petit" data-a="remettre-ligne" data-id="${c.id}" data-i="${i}">↺ Remettre</button>` : `<button class="btn petit retirer" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer">✕ Retirer</button>`}</li>`).join('')}</ul>${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}</div>`).join('')}</details>`}
+        <ul>${c.lignes.map((l, i) => `<li class="ligne-envoi"><span>${libelleLigne(l)}</span>${l.a_demander ? '' : l.retire ? `<button class="btn petit" data-a="remettre-ligne" data-id="${c.id}" data-i="${i}">↺ Remettre</button>` : `<button class="btn petit retirer" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer">✕ Retirer</button>`}</li>`).join('')}</ul>${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}</div>`).join('')}</details>
+      <details class="envois tickets-table" ${f.ticketsOuvert ? 'open' : ''} data-a-toggle="tickets"><summary>🧾 Tickets imprimés pour cette table${f.tickets ? ` (${f.tickets.length})` : ''}</summary>${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? `<p class="aide">Aucun ticket pour cette table.${S.imprimante && S.imprimante.active ? '' : ' L\'imprimante n\'est pas activée (Réglages).'}</p>` : f.tickets.map(ticketJourHtml).join('')}</details>`}
       ${(() => { const d = []; cmds.forEach(c => c.lignes.forEach((l, i) => { if (l.a_demander) d.push(`<li><span>🍨 <b>${l.qte}×</b> dessert du ${esc(l.menu || 'menu')}</span><button class="btn petit" data-a="dessert-choix" data-id="${c.id}" data-i="${i}">Choisir</button></li>`); }));
         return d.length ? `<div class="bloc-dessert"><b>À demander au client</b><ul>${d.join('')}</ul></div>` : ''; })()}
       ${(() => { const n = cmds.reduce((s, c) => s + c.lignes.filter(l => l.suivre).reduce((t, l) => t + l.qte, 0), 0);
@@ -533,6 +530,14 @@ function feuille() {
 }
 
 /* Aperçu fidèle du ticket : mêmes lignes que celles envoyées à l'imprimante (80 mm). */
+/** Un ticket de la liste « Tickets cuisine » (du jour ou d'une table) : en-tête, état, rendu et Réimprimer. */
+const etatTicket = t => ({ imprime: `✓ imprimé${t.imprime_a ? ' à ' + t.imprime_a.replace(':', 'h') : ''}`, envoye: 'envoyé, en cours', attente: 'en attente d\'impression', erreur: '⚠ non imprimé' + (t.erreur ? ' (' + t.erreur + ')' : ''), expire: '⚠ non imprimé (imprimante hors ligne)' }[t.etat] || t.etat);
+function ticketJourHtml(t) {
+  return `<div class="ticket-jour etat-${t.etat}">
+    <p class="ticket-entete"><b>${esc(t.mode === 'emporter' ? t.table : nomTable(t.table))}</b> · ${t.heure.replace(':', 'h')}${t.type === 'reimpression' ? ' · réimpression' : ''}${t.serveur ? ' · ' + esc(t.serveur) : ''}<span class="tk tk-${t.etat}">${etatTicket(t)}</span></p>
+    ${ticketHtml(t.blocs)}
+    ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="reimprimer" data-id="${t.commande}">Réimprimer</button>` : ''}</div>`;
+}
 function ticketHtml(blocs) {
   return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' :
     (b.droite ? `<p class="t${b.taille}${b.gras ? ' g' : ''} avec-droite"><span>${esc(b.t)}</span><span class="droite">${esc(b.droite)}</span></p>` : `<p class="t${b.taille}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`)).join('')}
@@ -992,6 +997,9 @@ function lireEdit() {
     else e.choix[+k[1]].options[+k[3]][k[4]] = inp.type === 'checkbox' ? inp.checked : inp.value;
   });
 }
+document.addEventListener('toggle', e => {
+  if (e.target.matches && e.target.matches('.tickets-table') && S.feuille) S.feuille.ticketsOuvert = e.target.open;
+}, true);
 async function rechargerCarte() {
   const c = await api('carte'); S.carte = c; S.tables = c.tables || S.tables; carteActive.memo = null;
 }
@@ -1178,7 +1186,10 @@ const actions = {
   async 'voir-table'(el) {
     const t = el.dataset.t;
     S.feuille = { type: 'table', table: t, commandes: null }; rendre();
-    try { const j = await api('table', { table: t }); if (S.feuille && S.feuille.table === t) { S.feuille.commandes = j.commandes; rendre(); } }
+    try {
+      const j = await api('table', { table: t }); if (S.feuille && S.feuille.table === t) { S.feuille.commandes = j.commandes; rendre(); }
+      const k = await api('tickets_jour', { ids: j.commandes.map(c => c.id) }); if (S.feuille && S.feuille.table === t) { S.feuille.tickets = k.tickets; rendre(); }
+    }
     catch (e) { toast(e.message, 'alerte'); }
   },
   'ajouter-table'(el) {
