@@ -66,7 +66,7 @@ try {
         case 'ticket':  // aperçu du ticket cuisine, tel que l'imprimante l'imprimerait
             json_sortie(['blocs' => ticket_blocs(commande(cmd_id($d)), 'commande')]);
         case 'tickets_jour':  // tickets envoyés à l'imprimante de la cuisine aujourd'hui
-            json_sortie(['tickets' => tickets_du_jour()]);
+            json_sortie(['tickets' => tickets_du_jour(isset($d['ids']) ? (array)$d['ids'] : null)]);
         case 'reimprimer':
             $cr = commande(cmd_id($d));
             if ($cr && (int)$cr['cuisine'] === 0) json_sortie(['erreur' => 'Boissons uniquement : rien à imprimer en cuisine.'], 400);
