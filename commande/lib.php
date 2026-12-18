@@ -804,8 +804,8 @@ function ticket_blocs(array $c, string $type): array {
     // À emporter / Uber Eats / en ligne, aussi compact : « UBER » en blanc sur noir puis le nom à gauche, « pour 15h50 » à droite (sans le serveur : la ligne tient sur 80 mm).
     $heure = str_replace(':', 'h', (string)($c['heure'] ?? ''));
     if ($c['mode'] === 'emporter') {
-        $ajoute($nom_table, 2, true);
-        $b[count($b) - 1]['ajuste'] = true;  // nom du client un peu plus petit, et réduit encore s'il est long (demande de Kevin)
+        $ajoute($nom_table, 1, false);  // nom du client petit et sans gras (demande de Kevin)
+        $b[count($b) - 1]['ajuste'] = true;  // réduit encore s'il est long (demande de Kevin)
         $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'En ligne' : 'Emporter');
         $droite = [$c['retrait'] !== '' ? 'pour ' . str_replace(':', 'h', $c['retrait']) : 'dès que prêt'];
     } else {
@@ -905,10 +905,10 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             $lignes[] = $ligne;
             return $lignes;
         };
-        if (!empty($b['ajuste'])) {  // plus grande taille (25 à 18 pt) qui tient sur une ligne à côté du texte de droite
+        if (!empty($b['ajuste'])) {  // plus grande taille (22 à 16 pt) qui tient sur une ligne à côté du texte de droite
             $tient = function (int $d) use ($b, $f, &$pt) {
-                for ($pt = 25; $pt >= 18; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $d) return true; }
-                $pt = 18; return false;
+                for ($pt = 22; $pt >= 16; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $d) return true; }
+                $pt = 16; return false;
             };
             if (!$tient($dispo) && !empty($b['droite'])) { $bdr = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $tient($dispo + ($bdr[2] - $bdr[0]) + 16); }  // sinon le texte de droite passera dessous (plus bas)
         }
