@@ -1069,6 +1069,7 @@ const ROUE_LOTS = [
 const ROUE_MIN_LOTS = 2;
 const ROUE_MAX_LOTS = 10;
 const ROUE_JOURS = 30;           // validité d'un gain
+const ROUE_TOUR_DEFAUT = 1797614100;  // 18/12/2026 18h15 : remise à zéro demandée par Kevin, chaque téléphone peut rejouer une fois
 const ROUE_MAX_PAR_IP = 15;      // tirages par adresse internet et par 24 h (Wi-Fi du restaurant partagé)
 
 function roue_db(): PDO {
@@ -1160,11 +1161,12 @@ function roue_ticket($code): ?array {
 function roue_tirer(string $appareil): array {
     if (!preg_match('/^[a-f0-9]{16,64}$/', $appareil)) throw new InvalidArgumentException('Rechargez la page puis réessayez.');
     $pdo = roue_db();
-    $st = $pdo->prepare('SELECT * FROM roue WHERE appareil = ? ORDER BY cree DESC LIMIT 1');
-    $st->execute([$appareil]);
+    $tour = roue_tour();
+    $st = $pdo->prepare('SELECT * FROM roue WHERE appareil = ? AND cree >= ? ORDER BY cree DESC LIMIT 1');
+    $st->execute([$appareil, $tour]);
     if ($r = $st->fetch()) return roue_formater($r);
     $st = $pdo->prepare('SELECT COUNT(*) FROM roue WHERE ip = ? AND cree > ?');
-    $st->execute([ip(), time() - 86400]);
+    $st->execute([ip(), max(time() - 86400, $tour - 1)]);
     if ((int)$st->fetchColumn() >= ROUE_MAX_PAR_IP) throw new InvalidArgumentException('Trop de participations depuis ce réseau aujourd\'hui. Demandez au restaurant.');
     $lots = roue_lots();
     $poids = array_map(function ($l) { return (int)round((float)$l['pct'] * 10); }, $lots);  // au dixième de pourcent
@@ -1181,6 +1183,11 @@ function roue_tirer(string $appareil): array {
     $pdo->prepare('INSERT INTO roue (code, lot, cree, appareil, ip, nom, detail) VALUES (?, ?, ?, ?, ?, ?, ?)')
         ->execute([$code, $lot, time(), $appareil, ip(), $lots[$lot]['nom'], $lots[$lot]['detail']]);
     return roue_ticket($code);
+}
+
+/** Début de la manche en cours : un téléphone qui a joué avant peut rejouer une fois (bouton de l'onglet 🎁). */
+function roue_tour(): int {
+    return max(ROUE_TOUR_DEFAUT, (int)reglage('roue_tour', '0'));
 }
 
 /** Le restaurant remet le lot : le ticket passe « utilisé » (une seule fois). */
@@ -1212,7 +1219,7 @@ function roue_liste(string $q = ''): array {
         $stats['parlot'][$nom] = ($stats['parlot'][$nom] ?? 0) + 1;
     }
     arsort($stats['parlot']);
-    return ['tickets' => $tickets, 'stats' => $stats, 'lots' => roue_lots(), 'pin' => reglage('roue_pin') !== null,
+    return ['tickets' => $tickets, 'stats' => $stats, 'lots' => roue_lots(), 'pin' => reglage('roue_pin') !== null, 'tour' => roue_tour(),
             'min' => ROUE_MIN_LOTS, 'max' => ROUE_MAX_LOTS];
 }
 

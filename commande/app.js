@@ -1068,6 +1068,9 @@ function vueReglages() {
     <button class="btn" data-a="roue-pin">Enregistrer le PIN</button>
     <p class="aide">Pour vos essais : la roue retient chaque téléphone. Ce bouton efface le ticket de <b>ce</b> téléphone pour pouvoir rejouer (les clients n'y ont pas accès).</p>
     <button class="btn" data-a="roue-rejouer">Rejouer à la roue sur ce téléphone</button>
+    <p class="aide">Remise à zéro : chaque téléphone qui a déjà joué peut rejouer <b>une</b> fois. Les gains déjà gagnés restent valables.
+      ${S.roue && S.roue.data && S.roue.data.tour ? `Dernière remise à zéro : ${new Date(S.roue.data.tour * 1000).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</p>
+    <button class="btn" data-a="roue-nouveau-tour">Tout le monde peut rejouer une fois</button>
 
     <h2>Sécurité</h2>
     <details><summary>Changer le mot de passe</summary>
@@ -1435,6 +1438,11 @@ const actions = {
   'roue-retirer'(el) { S.roue.edit.splice(+el.dataset.i, 1); rendre(); },
   async 'roue-enregistrer'() {
     try { await api('roue_lots', { lots: S.roue.edit }); S.roue.edit = null; toast('Roue enregistrée : les clients voient les nouveaux lots.', 'ok'); await chargerRoue(); rendre(); window.scrollTo(0, 0); }
+    catch (e) { toast(e.message, 'alerte'); }
+  },
+  async 'roue-nouveau-tour'() {
+    if (!confirm('Remettre la roue à zéro ? Chaque téléphone qui a déjà joué pourra rejouer une fois.')) return;
+    try { await api('roue_nouveau_tour', {}); toast('C\'est fait : chaque téléphone peut rejouer une fois.', 'ok'); await chargerRoue(); rendre(); }
     catch (e) { toast(e.message, 'alerte'); }
   },
   'roue-rejouer'() {

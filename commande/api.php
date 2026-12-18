@@ -108,6 +108,9 @@ try {
             json_sortie(roue_liste((string)($d['q'] ?? '')));
         case 'roue_lots':     // nouveaux lots et pourcentages de la roue
             json_sortie(['lots' => roue_set_lots(array_values((array)($d['lots'] ?? [])))]);
+        case 'roue_nouveau_tour':   // tout le monde peut rejouer une fois (les gains déjà tirés restent valables)
+            set_reglage('roue_tour', (string)time());
+            json_sortie(['ok' => true, 'tour' => roue_tour()]);
         case 'roue_valider':
             json_sortie(['ticket' => roue_valider($d['code'] ?? '', 'appli')]);
         case 'roue_pin':
