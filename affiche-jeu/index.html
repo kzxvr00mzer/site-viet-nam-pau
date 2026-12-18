@@ -43,6 +43,34 @@ body.a6 .slot:nth-child(2n)::after { border-right: 0; }
 body.a6x2 .slot:nth-child(n+3) { visibility: hidden; }
 body.a6x2 .slot:nth-child(-n+2)::after { border-bottom: .2mm dashed #b9aea0; }
 body.a5 .slot:nth-child(n+2) { display: none; }
+body.x6 .sheet { width: 297mm; height: 210mm; display: grid; grid-template-columns: repeat(3, 99mm); grid-template-rows: repeat(2, 105mm); }
+body.x6 .slot { position: relative; }
+body.x6 .slot::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-right: .2mm dashed #b9aea0; border-bottom: .2mm dashed #b9aea0; }
+body.x6 .slot:nth-child(3n)::after { border-right: 0; }
+body.x6 .slot:nth-child(n+4)::after { border-bottom: 0; }
+body.x6 .card { width: 99mm; height: 105mm; }
+body:not(.x6) .slot:nth-child(n+5) { display: none; }
+/* Flyer carré (6 par A4 paysage) : version resserrée */
+body.x6 .inner { inset: 3cqw; padding: 3.4cqw 4.4cqw 2.4cqw; }
+body.x6 .inner::before { inset: .9cqw; }
+body.x6 .top .logo { width: 6.4cqw; height: 6.4cqw; }
+body.x6 .brand { font-size: 4.4cqw; }
+body.x6 .orn, body.x6 .sub { display: none; }
+body.x6 .kick { margin-top: 2.6cqw; font-size: 2.2cqw; }
+body.x6 h1 { margin-top: 1.2cqw; font-size: 6.6cqw; }
+body.x6 .lots { margin-top: 2.6cqw; }
+body.x6 .lots li { padding: 1.9cqw 1.4cqw; gap: 1.8cqw; }
+body.x6 .lots li:nth-child(even) { padding-left: 2.4cqw; }
+body.x6 .ico { width: 7.4cqw; height: 7.4cqw; }
+body.x6 .lots b { font-size: 3cqw; }
+body.x6 .lots small { font-size: 2cqw; letter-spacing: .06em; }
+body.x6 .qrbox { padding: 2cqw 3cqw; gap: 3.6cqw; }
+body.x6 .qr { width: 24cqw; height: 24cqw; }
+body.x6 .steps { gap: 1.4cqw; }
+body.x6 .steps li { font-size: 3.1cqw; gap: 2cqw; }
+body.x6 .steps b { width: 5cqw; height: 5cqw; font-size: 2.7cqw; }
+body.x6 .foot { margin-top: 1.6cqw; font-size: 2.2cqw; line-height: 1.4; }
+
 .slot { width: 100%; height: 100%; display: grid; place-items: center; }
 body.a6 .card { width: 105mm; height: 148mm; }
 body.a5 .card { width: 148mm; height: 210mm; }
@@ -158,12 +186,47 @@ h1 em { display: block; font-style: italic; font-weight: 500; color: var(--ink);
     <label><input type="radio" name="mode" value="a5" checked><span>1 affiche A5 (tables, comptoir)</span></label>
     <label><input type="radio" name="mode" value="a6x2"><span>2 flyers A6 sur A4</span></label>
     <label><input type="radio" name="mode" value="a6x4"><span>4 flyers A6 sur A4</span></label>
+    <label><input type="radio" name="mode" value="x6"><span>6 flyers sur A4 paysage (sacs à emporter)</span></label>
   </div>
   <button class="print" type="button" onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF</button>
   <p class="hint" id="hint"></p>
 </div>
 <main class="sheets">
   <div class="sheet">
+    <div class="slot"><article class="card">
+  <div class="inner">
+    <header class="top"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#e2b552"/><circle cx="24" cy="24" r="21.4" fill="#b3202a"/><circle cx="24" cy="24" r="18.6" fill="none" stroke="#e2b552" stroke-width="1" stroke-dasharray=".1 2.6" stroke-linecap="round"/><g fill="none" stroke="#fff3dc" stroke-width="1.6" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><g stroke-linecap="round"><path d="M25.6 24.6 37 9.6" stroke="#fff3dc" stroke-width="1.9"/><path d="M28.4 25.2 39.4 11.6" stroke="#fff3dc" stroke-width="1.9"/><path d="M35.2 12 37 9.6M37.6 13.9 39.4 11.6" stroke="#e2b552" stroke-width="2"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/><path d="M10.5 25.6h27" stroke="#f1d48e" stroke-width="1.6" stroke-linecap="round"/><path d="M14.2 30.2q1.4-1.6 2.8 0t2.8 0 2.8 0 2.8 0 2.8 0 2.8 0" fill="none" stroke="#b3202a" stroke-width="1.1"/><path d="M19.5 36.8h9" stroke="#e2b552" stroke-width="2.2" stroke-linecap="round"/></svg><span class="brand">Le Vietnam <em>Pau</em></span></header>
+    <p class="kick">Votre avis compte</p>
+    <h1>Un avis Google,<em>un cadeau à gagner</em></h1>
+    <div class="orn" aria-hidden="true"><span></span><i></i><span></span></div>
+    <p class="sub">Partagez votre expérience sur Google, puis tournez la roue pour remporter l'un de nos cadeaux.</p>
+    <ul class="lots">
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nem"/></svg></span><span><b>Nems ou Samoussas</b><small>4 pièces offertes</small></span></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-porc"/></svg></span><span><b>Bo Bun nem ou Porc caramel</b><small>1 plat offert</small></span></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-brochette"/></svg></span><span><b>Brochettes Yakitori</b><small>offertes</small></span></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nougat"/></svg></span><span><b>Perles de coco ou Nougat mou</b><small>dessert offert</small></span></li>
+    </ul>
+    <div class="qrbox"><svg class="qr" viewBox="-2 -2 37 37" role="img" aria-label="QR code vers viet-nam-pau.fr/jeu"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path stroke="#2a1214" d="M0 0.5h7m1 0h2m5 0h3m2 0h1m1 0h3m1 0h7m-33 1h1m5 0h1m1 0h3m1 0h1m1 0h1m3 0h2m1 0h3m2 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1m5 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-24 1h1m3 0h7m1 0h1m1 0h1m-21 1h1m2 0h1m3 0h1m1 0h1m4 0h2m2 0h1m1 0h2m2 0h3m1 0h2m-33 1h1m1 0h1m4 0h1m1 0h2m1 0h2m6 0h1m5 0h1m2 0h1m1 0h2m-29 1h6m2 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h1m3 0h1m1 0h1m-32 1h1m2 0h2m1 0h4m1 0h1m3 0h1m2 0h2m2 0h1m1 0h2m2 0h1m1 0h1m-32 1h1m2 0h5m2 0h4m5 0h1m4 0h1m1 0h1m1 0h1m2 0h2m-33 1h1m2 0h3m6 0h1m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h1m3 0h1m2 0h4m1 0h8m1 0h4m3 0h2m-32 1h2m1 0h2m2 0h1m2 0h5m6 0h2m1 0h3m1 0h2m2 0h1m-32 1h1m2 0h5m1 0h1m1 0h2m3 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h2m-30 1h4m1 0h3m1 0h1m3 0h1m3 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-30 1h2m1 0h1m1 0h3m2 0h1m6 0h2m6 0h3m1 0h3m-33 1h5m2 0h1m2 0h2m2 0h2m2 0h1m2 0h1m3 0h1m2 0h1m2 0h1m-30 1h5m3 0h3m3 0h1m2 0h1m1 0h4m2 0h1m3 0h1m-31 1h4m4 0h1m2 0h1m4 0h1m5 0h2m4 0h2m1 0h1m-33 1h3m3 0h1m1 0h1m1 0h4m1 0h4m2 0h1m1 0h5m1 0h2m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h4m2 0h1m2 0h1m-33 1h1m1 0h2m2 0h1m1 0h2m1 0h1m1 0h1m1 0h4m2 0h1m1 0h6m2 0h1m-24 1h1m1 0h1m6 0h6m1 0h1m3 0h2m1 0h2m-33 1h7m2 0h2m1 0h1m2 0h2m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m3 0h3m2 0h1m4 0h3m1 0h1m3 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m4 0h1m3 0h1m1 0h1m2 0h1m3 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h2m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m2 0h3m1 0h4m2 0h3m1 0h3m1 0h2m1 0h1m1 0h1m-33 1h1m5 0h1m3 0h1m1 0h1m3 0h1m4 0h1m1 0h7m-30 1h7m3 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h2m1 0h5" shape-rendering="crispEdges"/><g transform="translate(13 13) scale(.1458)"><circle cx="24" cy="24" r="24" fill="#fff"/><circle cx="24" cy="24" r="21" fill="#e2b552"/><circle cx="24" cy="24" r="19.4" fill="#b3202a"/><g fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/></g></svg><ol class="steps"><li><b>1</b>Scannez le QR code</li><li><b>2</b>Laissez un avis Google</li><li><b>3</b>Tournez la roue</li></ol></div>
+    <footer class="foot">Une participation par personne · Lot valable dès 4&nbsp;€ d'achat<br>Lot à présenter au comptoir</footer>
+  </div>
+</article></div>
+    <div class="slot"><article class="card">
+  <div class="inner">
+    <header class="top"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#e2b552"/><circle cx="24" cy="24" r="21.4" fill="#b3202a"/><circle cx="24" cy="24" r="18.6" fill="none" stroke="#e2b552" stroke-width="1" stroke-dasharray=".1 2.6" stroke-linecap="round"/><g fill="none" stroke="#fff3dc" stroke-width="1.6" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><g stroke-linecap="round"><path d="M25.6 24.6 37 9.6" stroke="#fff3dc" stroke-width="1.9"/><path d="M28.4 25.2 39.4 11.6" stroke="#fff3dc" stroke-width="1.9"/><path d="M35.2 12 37 9.6M37.6 13.9 39.4 11.6" stroke="#e2b552" stroke-width="2"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/><path d="M10.5 25.6h27" stroke="#f1d48e" stroke-width="1.6" stroke-linecap="round"/><path d="M14.2 30.2q1.4-1.6 2.8 0t2.8 0 2.8 0 2.8 0 2.8 0 2.8 0" fill="none" stroke="#b3202a" stroke-width="1.1"/><path d="M19.5 36.8h9" stroke="#e2b552" stroke-width="2.2" stroke-linecap="round"/></svg><span class="brand">Le Vietnam <em>Pau</em></span></header>
+    <p class="kick">Votre avis compte</p>
+    <h1>Un avis Google,<em>un cadeau à gagner</em></h1>
+    <div class="orn" aria-hidden="true"><span></span><i></i><span></span></div>
+    <p class="sub">Partagez votre expérience sur Google, puis tournez la roue pour remporter l'un de nos cadeaux.</p>
+    <ul class="lots">
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nem"/></svg></span><span><b>Nems ou Samoussas</b><small>4 pièces offertes</small></span></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-porc"/></svg></span><span><b>Bo Bun nem ou Porc caramel</b><small>1 plat offert</small></span></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-brochette"/></svg></span><span><b>Brochettes Yakitori</b><small>offertes</small></span></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nougat"/></svg></span><span><b>Perles de coco ou Nougat mou</b><small>dessert offert</small></span></li>
+    </ul>
+    <div class="qrbox"><svg class="qr" viewBox="-2 -2 37 37" role="img" aria-label="QR code vers viet-nam-pau.fr/jeu"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path stroke="#2a1214" d="M0 0.5h7m1 0h2m5 0h3m2 0h1m1 0h3m1 0h7m-33 1h1m5 0h1m1 0h3m1 0h1m1 0h1m3 0h2m1 0h3m2 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1m5 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-24 1h1m3 0h7m1 0h1m1 0h1m-21 1h1m2 0h1m3 0h1m1 0h1m4 0h2m2 0h1m1 0h2m2 0h3m1 0h2m-33 1h1m1 0h1m4 0h1m1 0h2m1 0h2m6 0h1m5 0h1m2 0h1m1 0h2m-29 1h6m2 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h1m3 0h1m1 0h1m-32 1h1m2 0h2m1 0h4m1 0h1m3 0h1m2 0h2m2 0h1m1 0h2m2 0h1m1 0h1m-32 1h1m2 0h5m2 0h4m5 0h1m4 0h1m1 0h1m1 0h1m2 0h2m-33 1h1m2 0h3m6 0h1m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h1m3 0h1m2 0h4m1 0h8m1 0h4m3 0h2m-32 1h2m1 0h2m2 0h1m2 0h5m6 0h2m1 0h3m1 0h2m2 0h1m-32 1h1m2 0h5m1 0h1m1 0h2m3 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h2m-30 1h4m1 0h3m1 0h1m3 0h1m3 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-30 1h2m1 0h1m1 0h3m2 0h1m6 0h2m6 0h3m1 0h3m-33 1h5m2 0h1m2 0h2m2 0h2m2 0h1m2 0h1m3 0h1m2 0h1m2 0h1m-30 1h5m3 0h3m3 0h1m2 0h1m1 0h4m2 0h1m3 0h1m-31 1h4m4 0h1m2 0h1m4 0h1m5 0h2m4 0h2m1 0h1m-33 1h3m3 0h1m1 0h1m1 0h4m1 0h4m2 0h1m1 0h5m1 0h2m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h4m2 0h1m2 0h1m-33 1h1m1 0h2m2 0h1m1 0h2m1 0h1m1 0h1m1 0h4m2 0h1m1 0h6m2 0h1m-24 1h1m1 0h1m6 0h6m1 0h1m3 0h2m1 0h2m-33 1h7m2 0h2m1 0h1m2 0h2m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m3 0h3m2 0h1m4 0h3m1 0h1m3 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m4 0h1m3 0h1m1 0h1m2 0h1m3 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h2m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m2 0h3m1 0h4m2 0h3m1 0h3m1 0h2m1 0h1m1 0h1m-33 1h1m5 0h1m3 0h1m1 0h1m3 0h1m4 0h1m1 0h7m-30 1h7m3 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h2m1 0h5" shape-rendering="crispEdges"/><g transform="translate(13 13) scale(.1458)"><circle cx="24" cy="24" r="24" fill="#fff"/><circle cx="24" cy="24" r="21" fill="#e2b552"/><circle cx="24" cy="24" r="19.4" fill="#b3202a"/><g fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/></g></svg><ol class="steps"><li><b>1</b>Scannez le QR code</li><li><b>2</b>Laissez un avis Google</li><li><b>3</b>Tournez la roue</li></ol></div>
+    <footer class="foot">Une participation par personne · Lot valable dès 4&nbsp;€ d'achat<br>Lot à présenter au comptoir</footer>
+  </div>
+</article></div>
     <div class="slot"><article class="card">
   <div class="inner">
     <header class="top"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#e2b552"/><circle cx="24" cy="24" r="21.4" fill="#b3202a"/><circle cx="24" cy="24" r="18.6" fill="none" stroke="#e2b552" stroke-width="1" stroke-dasharray=".1 2.6" stroke-linecap="round"/><g fill="none" stroke="#fff3dc" stroke-width="1.6" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><g stroke-linecap="round"><path d="M25.6 24.6 37 9.6" stroke="#fff3dc" stroke-width="1.9"/><path d="M28.4 25.2 39.4 11.6" stroke="#fff3dc" stroke-width="1.9"/><path d="M35.2 12 37 9.6M37.6 13.9 39.4 11.6" stroke="#e2b552" stroke-width="2"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/><path d="M10.5 25.6h27" stroke="#f1d48e" stroke-width="1.6" stroke-linecap="round"/><path d="M14.2 30.2q1.4-1.6 2.8 0t2.8 0 2.8 0 2.8 0 2.8 0 2.8 0" fill="none" stroke="#b3202a" stroke-width="1.1"/><path d="M19.5 36.8h9" stroke="#e2b552" stroke-width="2.2" stroke-linecap="round"/></svg><span class="brand">Le Vietnam <em>Pau</em></span></header>
@@ -240,12 +303,13 @@ h1 em { display: block; font-style: italic; font-weight: 500; color: var(--ink);
     a4: "Format A4 : papier A4, marges : aucune, cochez « Graphiques d'arrière-plan ». À poser devant la caisse.",
     a5: "Format A5 : choisissez du papier A5, ou du A4 avec « Ajuster à la page ». Pensez à cocher « Graphiques d'arrière-plan ».",
     a6x2: "Feuille A4 : 2 flyers A6 en haut de la page, à découper le long des pointillés. Cochez « Graphiques d'arrière-plan », marges : aucune.",
+    x6: "Feuille A4 à l'horizontale (paysage) : 6 flyers à découper le long des pointillés. Cochez « Graphiques d'arrière-plan », marges : aucune.",
     a6x4: "Feuille A4 : 4 flyers A6, à découper le long des pointillés. Cochez « Graphiques d'arrière-plan », marges : aucune."
   };
   function set(mode) {
     if (!hints[mode]) mode = "a5";
-    document.body.className = mode === "a5" || mode === "a4" ? mode : "a6 " + mode;
-    document.getElementById("page-size").textContent = "@page { size: " + (mode === "a5" ? "A5" : "A4") + " portrait; margin: 0; }";
+    document.body.className = mode === "a5" || mode === "a4" || mode === "x6" ? mode : "a6 " + mode;
+    document.getElementById("page-size").textContent = "@page { size: " + (mode === "a5" ? "A5" : "A4") + (mode === "x6" ? " landscape" : " portrait") + "; margin: 0; }";
     document.getElementById("hint").textContent = hints[mode];
     var r = document.querySelector('input[value="' + mode + '"]'); if (r) r.checked = true;
     history.replaceState(null, "", "#" + mode);
