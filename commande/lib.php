@@ -776,6 +776,7 @@ function etat_imprimante(): array {
 function ticket_blocs(array $c, string $type): array {
     $b = [];
     $ajoute = function (string $t, int $taille = 1, bool $gras = false, bool $centre = false, bool $inverse = false, int $retrait = 0) use (&$b) {
+        $t = preg_replace('/\((\d+)\s*pcs?\.?\)/iu', '($1p)', $t) ?? $t;  // « (4 pcs) » → « (4p) » : ticket plus court (demande de Kevin)
         $b[] = compact('t', 'taille', 'gras', 'centre', 'inverse', 'retrait');
     };
     $trait = function () use ($ajoute) { $ajoute('---'); };
@@ -884,7 +885,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
         if ($b['t'] === '===') { $rangs[] = ['trait' => true, 'plein' => true, 'h' => 26]; continue; }
-        $pt = !empty($b['plat']) ? 25 : $tailles[$b['taille']]; $f = $police[$b['gras']];
+        $pt = !empty($b['plat']) ? 23 : $tailles[$b['taille']]; $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
         if (!empty($b['badge'])) { $bd = imagettfbbox(18, 0, $police[true], $b['badge']); $dispo -= ($bd[2] - $bd[0]) + 28; }
