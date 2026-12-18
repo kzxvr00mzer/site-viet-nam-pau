@@ -798,14 +798,19 @@ function ticket_blocs(array $c, string $type): array {
             return $b;
         }
     }
-    if ($c['mode'] === 'emporter') $ajoute($c['canal'] === 'uber' ? ' UBER EATS ' : ($c['canal'] === 'web' ? ' EN LIGNE - PAYÉE ' : ' À EMPORTER '), 2, true, true, true);
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
     // En-tête compact (demande de Kevin) : la table à gauche, heure, couverts et serveur à droite sur la même ligne ; pas de numéro.
-    $ajoute($nom_table, 2, true);
-    $droite = array_filter([str_replace(':', 'h', (string)($c['heure'] ?? '')), $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
+    // À emporter / Uber Eats / en ligne, aussi compact : « UBER DUPONT » à gauche, « retrait 15h50 » à droite (sans le serveur : la ligne tient sur 80 mm).
+    $heure = str_replace(':', 'h', (string)($c['heure'] ?? ''));
+    if ($c['mode'] === 'emporter') {
+        $ajoute(($c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'EN LIGNE' : 'EMPORTER')) . ' ' . $nom_table, 2, true);
+        $droite = [$c['retrait'] !== '' ? 'retrait ' . str_replace(':', 'h', $c['retrait']) : 'dès que prêt'];
+    } else {
+        $ajoute($nom_table, 2, true);
+        $droite = array_filter([$heure, $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
+    }
     if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
-    if ($c['retrait'] !== '') $ajoute('Retrait à ' . str_replace(':', 'h', $c['retrait']), 2, true);
     $trait();
     $attente = [];
     foreach ($c['lignes'] as $l) {
