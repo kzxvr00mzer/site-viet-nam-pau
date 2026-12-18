@@ -442,6 +442,11 @@ function feuille() {
       <button class="btn principal large" data-a="valider-perso">Ajouter à la commande</button>`;
   } else if (f.type === 'panier') {
     contenu = contenuPanier(true);
+  } else if (f.type === 'prenom') {
+    contenu = `<h3>👤 Qui utilise ce téléphone ?</h3>
+      <p class="aide">Votre prénom est gardé en mémoire sur ce téléphone. Il apparaît sur les tickets et à côté de vos tables. Modifiable dans Réglages.</p>
+      <label class="champ">Prénom du serveur<input type="text" class="prenom-serveur" maxlength="20" data-champ="serveur" value="${esc(LS.get('serveur', ''))}" autocomplete="given-name" enterkeyhint="done"></label>
+      <button class="btn principal large" data-a="fermer">OK</button>`;
   } else if (f.type === 'note') {
     const l = S.brouillon.lignes[f.i];
     contenu = `<h3>${esc(l.nom)}</h3>
@@ -1485,7 +1490,7 @@ $app.addEventListener('input', e => {
   if (!c) return;
   if (c === 'note-cmd') { S.brouillon.note = el.value; sauver(); }
   else if (c === 'client') { S.brouillon.client = el.value; sauver(); }
-  else if (c === 'serveur') LS.set('serveur', el.value.trim());
+  else if (c === 'serveur') { LS.set('serveur', el.value.trim()); clearTimeout(S.tServeur); S.tServeur = setTimeout(() => api('serveur', { serveur: LS.get('serveur', '') }).catch(() => {}), 600); }
   else if (c === 'client-archive') {
     S.archives.q = el.value; S.archives.clients = null; S.focus = '[data-champ="client-archive"]'; rendre();
     clearTimeout(chercherClient.t); chercherClient.t = setTimeout(chercherClient, 300);
@@ -1550,6 +1555,10 @@ async function rafraichir() {
   S.commandes = j.commandes; S.imprimante = j.imprimante;
   if (j.carte_v && S.carteV && j.carte_v !== S.carteV) { try { await rechargerCarte(); } catch (e) { /* au prochain passage */ } }  // carte changée sur un autre téléphone
   if (j.carte_v) S.carteV = j.carte_v;
+  // Prénom du serveur : gardé sur le téléphone et sur le serveur (si le téléphone l'a oublié, on le reprend)
+  if (j.serveur && !LS.get('serveur', '')) LS.set('serveur', j.serveur);
+  else if (!j.serveur && LS.get('serveur', '') && !S.serveurEnvoye) { S.serveurEnvoye = true; api('serveur', { serveur: LS.get('serveur', '') }).catch(() => {}); }
+  if (!LS.get('serveur', '') && !S.feuille && !S.prenomDemande) { S.prenomDemande = true; S.feuille = { type: 'prenom' }; S.focus = '.prenom-serveur'; rendre(); }
   if (JSON.stringify(j.epuises || []) !== JSON.stringify(S.epuises)) { S.epuises = j.epuises || []; carteActive.memo = null; }
   const ids = new Set(j.commandes.map(c => c.id));
   if (avant) {

@@ -38,6 +38,8 @@ function db(): PDO {
     $pdo->exec('PRAGMA busy_timeout = 5000');
     $pdo->exec('CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS jetons (hash TEXT PRIMARY KEY, expire INTEGER)');
+    // Prénom du serveur gardé aussi côté serveur, pour chaque téléphone connecté (si le téléphone efface sa mémoire).
+    if (!in_array('serveur', array_column($pdo->query('PRAGMA table_info(jetons)')->fetchAll(), 'name'), true)) $pdo->exec('ALTER TABLE jetons ADD COLUMN serveur TEXT DEFAULT ""');
     $pdo->exec('CREATE TABLE IF NOT EXISTS essais (ip TEXT, t INTEGER)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS commandes (
         id INTEGER PRIMARY KEY AUTOINCREMENT, jour TEXT, numero INTEGER, cree INTEGER,
@@ -149,6 +151,15 @@ function est_connecte(): bool {
     $st = db()->prepare('SELECT 1 FROM jetons WHERE hash = ?');
     $st->execute([hash('sha256', $j)]);
     return (bool)$st->fetchColumn();
+}
+
+/** Prénom du serveur de ce téléphone (lié à sa connexion). */
+function serveur_appareil(?string $nouveau = null): string {
+    $h = hash('sha256', $_COOKIE[COOKIE_NAME] ?? '');
+    if ($nouveau !== null) db()->prepare('UPDATE jetons SET serveur = ? WHERE hash = ?')->execute([texte_court($nouveau, 20), $h]);
+    $st = db()->prepare('SELECT serveur FROM jetons WHERE hash = ?');
+    $st->execute([$h]);
+    return (string)$st->fetchColumn();
 }
 
 function deconnecter(bool $partout = false): void {
