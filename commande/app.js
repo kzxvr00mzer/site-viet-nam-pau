@@ -295,12 +295,17 @@ function libelleLigne(l) {
   return `${l.suivre ? '<span class="tag-suivre">⏸ à suivre</span> ' : ''}<b>${l.qte}×</b> ${l.a_demander ? `<span class="tag-dessert">🍨 ${esc(l.nom)}</span>` : esc(l.nom)}${l.menu ? `<small class="menu-de">${esc(l.menu)}</small>` : ''}${l.options.length ? `<small>${esc(l.options.join(' · '))}</small>` : ''}${l.note ? `<small class="note">! ${esc(l.note)}</small>` : ''}`;
 }
 
+const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const heureDans = min => hhmm(new Date(Date.now() + min * 60000));
+
 function contenuPanier(dansFeuille) {
   const b = S.brouillon;
   const titre = b.mode === 'place' ? `${esc(nomTable(b.table))}${b.couverts ? ` · ${b.couverts} couverts` : ''}` : libGenre(b);
   if (!b.lignes.length) return `<h3>${titre}</h3><p class="vide petit">Touchez un plat pour l'ajouter.</p>`;
   const heures = [];
-  if (b.mode === 'emporter') {
+  const uber = b.mode === 'emporter' && b.canal === 'uber';
+  if (uber && !b.retrait) { b.retrait = heureDans(30); sauver(); }  // Uber Eats : 30 min après maintenant, réglable (demande de Kevin)
+  if (b.mode === 'emporter' && !uber) {
     const d = new Date(); d.setMinutes(Math.ceil((d.getMinutes() + 15) / 5) * 5, 0, 0);
     for (let i = 0; i < 4; i++) { heures.push(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); d.setMinutes(d.getMinutes() + 15); }
   }
@@ -308,12 +313,19 @@ function contenuPanier(dansFeuille) {
     ${b.mode === 'place' ? zonesPanier() : `<ul class="lignes">${b.lignes.map((l, i) => lignePanier(l, i, false)).join('')}</ul>`}
     ${b.mode === 'emporter' ? `
       <label class="champ">Nom du client (obligatoire)<input type="text" maxlength="20" data-champ="client" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off"></label>
-      <div class="champ"><span>Retrait</span><div class="puces">
+      ${uber ? `<div class="champ"><span>Heure de retrait</span>
+        <div class="heure-retrait">
+          <button class="pas" data-a="retrait-pas" data-d="-5" aria-label="5 minutes plus tôt">−5<small>min</small></button>
+          <input type="time" data-champ="retrait" value="${esc(b.retrait)}" aria-label="Heure de retrait" step="300">
+          <button class="pas" data-a="retrait-pas" data-d="5" aria-label="5 minutes plus tard">+5<small>min</small></button>
+        </div>
+        <div class="puces dans">${[15, 30, 45].map(m => `<button class="puce ${b.retrait === heureDans(m) ? 'active' : ''}" data-a="retrait" data-h="${heureDans(m)}">dans ${m} min</button>`).join('')}</div>
+      </div>` : `<div class="champ"><span>Retrait</span><div class="puces">
         <button class="puce ${!b.retrait ? 'active' : ''}" data-a="retrait" data-h="">Dès que prêt</button>
         ${heures.map(h => `<button class="puce ${b.retrait === h ? 'active' : ''}" data-a="retrait" data-h="${h}">${h.replace(':', 'h')}</button>`).join('')}
         ${b.retrait && !heures.includes(b.retrait) ? `<button class="puce active" data-a="retrait" data-h="${b.retrait}">${b.retrait.replace(':', 'h')}</button>` : ''}
         <input type="time" class="puce" data-champ="retrait" value="${b.retrait && !heures.includes(b.retrait) ? esc(b.retrait) : ''}" aria-label="Autre heure">
-      </div></div>` : ''}
+      </div></div>`}` : ''}
     <label class="champ">Note pour la cuisine<input type="text" maxlength="200" data-champ="note-cmd" value="${esc(b.note)}" placeholder="allergie, enfant, servir les entrées d'abord…"></label>
     <p class="total">Total indicatif <b>${euro(total())}</b></p>
     <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(horsLigne) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
@@ -1212,7 +1224,7 @@ const actions = {
   mode(el) {
     const m = el.dataset.m;
     if (!m) { if (S.brouillon.lignes.length && !confirm('Abandonner la commande en cours ?')) return; S.brouillon = vide(); }
-    else { S.brouillon.mode = m === 'uber' ? 'emporter' : m; S.brouillon.canal = m === 'uber' ? 'uber' : ''; S.cat = null; S.recherche = ''; if (m !== 'place') S.focus = '.nom-client'; }
+    else { S.brouillon.mode = m === 'uber' ? 'emporter' : m; S.brouillon.canal = m === 'uber' ? 'uber' : ''; S.brouillon.retrait = m === 'uber' ? heureDans(30) : ''; S.cat = null; S.recherche = ''; if (m !== 'place') S.focus = '.nom-client'; }
     sauver(); rendre(); window.scrollTo(0, 0);
   },
   changer() {
@@ -1295,7 +1307,12 @@ const actions = {
   'valider-note'() { S.brouillon.lignes[S.feuille.i].note = S.feuille.note.trim(); sauver(); S.feuille = S.feuille.retour ? { type: 'panier' } : null; rendre(); },
   'supprimer-ligne'() { const g = S.brouillon.lignes[S.feuille.i].groupe; if (g) S.brouillon.lignes = S.brouillon.lignes.filter(x => x.groupe !== g); else S.brouillon.lignes.splice(S.feuille.i, 1); sauver(); S.feuille = S.feuille.retour && S.brouillon.lignes.length ? { type: 'panier' } : null; rendre(); },
   retrait(el) { S.brouillon.retrait = el.dataset.h; sauver(); rendre(); },
-  vider() { if (confirm('Vider cette commande ?')) { const m = S.brouillon.mode, t = S.brouillon.table; S.brouillon = vide(); S.brouillon.mode = m; S.brouillon.table = t; sauver(); S.feuille = null; rendre(); } },
+  'retrait-pas'(el) {
+    const [h, m] = (S.brouillon.retrait || heureDans(30)).split(':').map(Number);
+    const d = new Date(); d.setHours(h, m + +el.dataset.d, 0, 0);
+    S.brouillon.retrait = hhmm(d); sauver(); rendre();
+  },
+  vider() { if (confirm('Vider cette commande ?')) { const m = S.brouillon.mode, t = S.brouillon.table, ca = S.brouillon.canal; S.brouillon = vide(); S.brouillon.mode = m; S.brouillon.table = t; S.brouillon.canal = ca; sauver(); S.feuille = null; rendre(); } },
   async envoyer() {
     if (S.envoi) return;
     const b = S.brouillon;
