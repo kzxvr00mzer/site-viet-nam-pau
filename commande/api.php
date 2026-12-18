@@ -61,6 +61,8 @@ try {
             json_sortie(['jours' => jours_archives()]);
         case 'archive':
             json_sortie(['commandes' => commandes_jour((string)($d['jour'] ?? ''))]);
+        case 'stats_raz':     // remise à zéro des statistiques (code demandé)
+            json_sortie(stats_remise_a_zero((string)($d['pin'] ?? '')));
         case 'stats':
             json_sortie(stats_plats((string)($d['du'] ?? ''), (string)($d['au'] ?? '')));
         case 'clients':

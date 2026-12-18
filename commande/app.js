@@ -442,6 +442,14 @@ function feuille() {
       <button class="btn principal large" data-a="valider-perso">Ajouter à la commande</button>`;
   } else if (f.type === 'panier') {
     contenu = contenuPanier(true);
+  } else if (f.type === 'stats-raz') {
+    const pin = S.stats.data && S.stats.data.pin;
+    contenu = `<h3>Remettre les statistiques à zéro ?</h3>
+      <p class="aide">Les statistiques repartiront de zéro à partir de maintenant. Les commandes, les tables et les archives ne sont pas effacées.</p>
+      ${pin ? '' : '<p class="aide"><b>Premier usage :</b> le code que vous tapez devient le code de remise à zéro.</p>'}
+      <label class="champ">Code de sécurité<input type="password" class="pin-stats" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      <button class="btn danger large" data-a="stats-raz-ok">Remettre à zéro</button>
+      <button class="btn large" data-a="fermer">Annuler</button>`;
   } else if (f.type === 'prenom') {
     contenu = `<h3>👤 Qui utilise ce téléphone ?</h3>
       <p class="aide">Votre prénom est gardé en mémoire sur ce téléphone. Il apparaît sur les tickets et à côté de vos tables. Modifiable dans Réglages.</p>
@@ -991,7 +999,9 @@ function vueStats() {
     <div class="puces">${puce('service', '', 'Midi + soir')}${puce('service', 'midi', 'Midi')}${puce('service', 'soir', 'Soir')}</div>
     <div class="puces">${puce('mode', '', 'Tout')}${puce('mode', 'place', 'Sur place')}${puce('mode', 'emporter', 'À emporter')}${puce('mode', 'uber', 'Uber Eats')}</div>
     <div class="puces">${puce('type', 'plat', 'Plats')}${puce('type', 'menu', 'Menus')}${puce('type', 'boisson', 'Boissons')}</div>
-    ${st.charge && d ? '<p class="aide">Mise à jour…</p>' : ''}${corps}`;
+    ${st.charge && d ? '<p class="aide">Mise à jour…</p>' : ''}${corps}
+    ${d && d.depuis ? `<p class="aide">Statistiques comptées depuis la remise à zéro du ${new Date(d.depuis * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.</p>` : ''}
+    <button class="btn danger" data-a="stats-raz">Remettre les statistiques à zéro…</button>`;
 }
 
 /** Réglages › Gérer la carte : une carte par onglet (sur place, à emporter, Uber Eats). */
@@ -1203,6 +1213,13 @@ const actions = {
       await api('carte_modif', { carte: f.carte, action: 'ajouter', cat: f.cat, nom: v('.aj-nom'), prix: v('.aj-prix'), desc: v('.aj-desc') });
       await rechargerCarte(); S.feuille = null; toast('Article ajouté', 'ok'); rendre();
     } catch (e) { toast(e.message, 'alerte'); }
+  },
+  'stats-raz'() { S.feuille = { type: 'stats-raz' }; S.focus = '.pin-stats'; rendre(); },
+  async 'stats-raz-ok'() {
+    const i = document.querySelector('.pin-stats'), pin = i ? i.value.trim() : '';
+    if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code (4 à 8 chiffres).', 'alerte'); return; }
+    try { await api('stats_raz', { pin }); S.feuille = null; toast('Statistiques remises à zéro.'); chargerStats(); }
+    catch (e) { toast(e.message, 'alerte'); if (i) { i.value = ''; i.focus(); } }
   },
   'stats-ouvrir'() { S.stats.ouvert = !S.stats.ouvert; if (S.stats.ouvert) chargerStats(); else rendre(); },
   'stats-f'(el) { S.stats[el.dataset.f] = el.dataset.v; if (el.dataset.f === 'periode') chargerStats(); else rendre(); },
