@@ -77,7 +77,7 @@ try {
             json_sortie([
                 'imprimante_url' => $base . 'imprimante.php',
                 'star_url' => $base . 'star.php?cle=' . reglage('imprimante_id'),
-                'modele' => reglage('imprimante_modele', 'epson'),  // Kevin a pris une Epson TM-m30III
+                'modele' => 'epson',  // Kevin a pris une Epson TM-m30III : choix Star retiré de l'appli
                 'imprimante_id' => reglage('imprimante_id'),
                 'imprimante_active' => reglage('imprimante_active') === '1',
                 'sans_accents' => reglage('ticket_sans_accents') === '1',
