@@ -801,11 +801,11 @@ function ticket_blocs(array $c, string $type): array {
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
     // En-tête compact (demande de Kevin) : la table à gauche, heure, couverts et serveur à droite sur la même ligne ; pas de numéro.
-    // À emporter / Uber Eats / en ligne, aussi compact : « UBER EATS » en blanc sur noir puis le nom à gauche, « pour 15h50 » à droite (sans le serveur : la ligne tient sur 80 mm).
+    // À emporter / Uber Eats / en ligne, aussi compact : « UBER » en blanc sur noir puis le nom à gauche, « pour 15h50 » à droite (sans le serveur : la ligne tient sur 80 mm).
     $heure = str_replace(':', 'h', (string)($c['heure'] ?? ''));
     if ($c['mode'] === 'emporter') {
         $ajoute($nom_table, 2, true);
-        $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER EATS' : ($c['canal'] === 'web' ? 'EN LIGNE' : 'EMPORTER');
+        $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'EN LIGNE' : 'EMPORTER');
         $droite = [$c['retrait'] !== '' ? 'pour ' . str_replace(':', 'h', $c['retrait']) : 'dès que prêt'];
     } else {
         $ajoute($nom_table, 2, true);
@@ -930,7 +930,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
         $w = $bb[2] - $bb[0];
         $x = $r['centre'] ? (int)(($largeur - $w) / 2) : $marge + $r['retrait'] * 36;
         $base = $y + (int)round($r['pt'] * 1.2);
-        if (!empty($r['badge'])) {  // « UBER EATS » en blanc sur noir, puis le texte
+        if (!empty($r['badge'])) {  // « UBER » en blanc sur noir, puis le texte
             $bd = imagettfbbox(18, 0, $police[true], $r['badge']); $wb = $bd[2] - $bd[0];
             imagefilledrectangle($im, $x, $base - 18 - 7, $x + $wb + 16, $base + 7, $noir);
             imagettftext($im, 18, 0, $x + 8, $base, $blanc, $police[true], $r['badge']);
