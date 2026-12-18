@@ -488,3 +488,6 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .tk-fictif{color:#4b2a85;font-weight:700}
 .ticket .tbadge{font-size:13px;font-weight:700;padding:.1em .45em;margin-right:.3em;vertical-align:.2em}
 .ticket hr.plein{border-top:4px solid #000}
+
+.etapes-imp{margin:.3em 0 .6em 1.2em;padding:0;font-size:.9rem;line-height:1.4}
+.etapes-imp li{margin:.25em 0}

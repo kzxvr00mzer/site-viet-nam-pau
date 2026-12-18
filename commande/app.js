@@ -1054,8 +1054,15 @@ function vueReglages() {
       ${r.modele === 'star' ? `
       <p>Dans la page de réglage de l'imprimante (son adresse IP dans un navigateur, ou l'appli Star Quick Setup Utility), rubrique <em>Star CloudPRNT</em> : activer CloudPRNT et saisir</p>
       <dl><dt>URL du serveur</dt><dd><code>${esc(r.star_url)}</code></dd><dt>Intervalle</dt><dd>3 secondes</dd></dl>` : `
-      <p>Dans la page de réglage de l'imprimante<br><em>TM-i Settings › Services › Server Direct Print</em> :</p>
-      <dl><dt>URL</dt><dd><code>${esc(r.imprimante_url)}</code></dd><dt>ID</dt><dd><code>${esc(r.imprimante_id)}</code></dd><dt>Intervalle</dt><dd>3 secondes</dd></dl>`}
+      <p><b>Epson TM-m30III</b>, une seule fois :</p>
+      <ol class="etapes-imp">
+        <li>Wi-Fi : installez l'appli <em>Epson TM Utility</em> sur un téléphone et reliez l'imprimante au Wi-Fi du restaurant (papier 80 mm, réglage d'origine).</li>
+        <li>Une fois reliée, elle imprime une feuille avec son adresse IP (sinon : imprimante éteinte, maintenez <em>Feed</em> en l'allumant).</li>
+        <li>Tapez cette adresse dans le navigateur d'un ordinateur ou téléphone du même Wi-Fi, puis <em>Administrator Login</em> (mot de passe : étiquette au dos de l'imprimante).</li>
+        <li><em>TM-i Settings › Services › Server Direct Print</em> : cochez <em>Enable</em> et recopiez :</li>
+      </ol>
+      <dl><dt>URL</dt><dd><code>${esc(r.imprimante_url)}</code></dd><dt>ID</dt><dd><code>${esc(r.imprimante_id)}</code></dd><dt>Intervalle</dt><dd>3 secondes</dd></dl>
+      <p class="aide">Puis <em>Apply</em> et redémarrage de l'imprimante. Si un écran demande le « Device ID », il doit rester <code>local_printer</code>. Quand l'état passe à « connectée », touchez « Imprimer un ticket de test ».</p>`}
       <p>État : ${imp.jamais_vue ? 'jamais connectée' : imp.en_ligne ? '<b class="ok">en ligne</b>' : '<b class="ko">hors ligne</b>'}${imp.derniere_visite ? ` (dernier contact ${new Date(imp.derniere_visite * 1000).toLocaleString('fr-FR')})` : ''}</p>
       <button class="btn" data-a="test">Imprimer un ticket de test</button>
       ${r.modele === 'epson' ? `<label class="interrupteur"><input type="checkbox" data-a="sans-accents" ${r.sans_accents ? 'checked' : ''}><span>Tickets sans accents</span><small>À cocher seulement si les accents s'impriment mal.</small></label>` : ''}
