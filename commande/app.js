@@ -714,10 +714,12 @@ function vueRoueLots() {
   const champ = (i, k, label, max, extra = '') => `<label class="champ">${label}<input data-champ="lot" data-i="${i}" data-k="${k}" maxlength="${max}" value="${esc(e[i][k])}" ${extra}></label>`;
   return `<div class="titre-etape"><button class="retour" data-a="roue-annuler" aria-label="Retour">‹</button><h2>Lots de la roue</h2></div>
     ${apercuRoue()}
+    <p class="aide">Les flèches ↑ ↓ changent l'ordre des lots : sur la roue, ils se suivent dans le sens des aiguilles d'une montre à partir du haut.</p>
     <p class="aide">Chaque lot occupe une part égale de la roue ; c'est le pourcentage qui décide de sa chance de tomber. Le total doit faire 100 %. Les tickets déjà gagnés ne changent pas.</p>
     ${e.map((l, i) => `<section class="lot-edit">
       <div class="lot-tete"><b>Lot ${i + 1}</b>
-        <label class="pct">Chance<input data-champ="lot" data-i="${i}" data-k="pct" inputmode="decimal" maxlength="5" value="${esc(String(l.pct).replace('.', ','))}"> %</label>
+        <span class="ordre"><button class="btn petit" data-a="roue-deplacer" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Monter ce lot">↑</button><button class="btn petit" data-a="roue-deplacer" data-i="${i}" data-d="1" ${i === e.length - 1 ? 'disabled' : ''} aria-label="Descendre ce lot">↓</button></span>
+        <label class="pct" aria-label="Chance de tomber"><input data-champ="lot" data-i="${i}" data-k="pct" inputmode="decimal" maxlength="5" value="${esc(String(l.pct).replace('.', ','))}"> %</label>
         ${e.length > d.min ? `<button class="btn petit danger" data-a="roue-retirer" data-i="${i}" aria-label="Retirer ce lot">✕</button>` : ''}</div>
       ${champ(i, 'nom', 'Nom du gain (sur le ticket)', 60)}
       ${champ(i, 'detail', 'Précision (petit texte sous le nom)', 90)}
@@ -1425,6 +1427,11 @@ const actions = {
   'roue-modifier'() { S.roue.edit = S.roue.data.lots.map(l => Object.assign({}, l)); rendre(); window.scrollTo(0, 0); },
   'roue-annuler'() { S.roue.edit = null; rendre(); window.scrollTo(0, 0); },
   'roue-ajouter'() { S.roue.edit.push({ nom: '', detail: '', roue1: '', roue2: '', pct: '' }); rendre(); },
+  'roue-deplacer'(el) {  // change l'ordre des lots (= l'ordre des parts sur la roue, dans le sens des aiguilles d'une montre)
+    const e = S.roue.edit, i = +el.dataset.i, j = i + +el.dataset.d;
+    if (j < 0 || j >= e.length) return;
+    [e[i], e[j]] = [e[j], e[i]]; rendre();
+  },
   'roue-retirer'(el) { S.roue.edit.splice(+el.dataset.i, 1); rendre(); },
   async 'roue-enregistrer'() {
     try { await api('roue_lots', { lots: S.roue.edit }); S.roue.edit = null; toast('Roue enregistrée : les clients voient les nouveaux lots.', 'ok'); await chargerRoue(); rendre(); window.scrollTo(0, 0); }

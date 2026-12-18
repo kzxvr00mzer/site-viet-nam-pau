@@ -348,8 +348,12 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .apercu-roue .aide{margin:.3em 0 0}
 .lot-edit{background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);padding:.6em .9em .2em;margin:.7em 0}
 .lot-edit .champ{margin:.5em 0}
-.lot-tete{display:flex;align-items:center;gap:.8em}
-.lot-tete b{margin-right:auto}
+.lot-tete{display:flex;flex-wrap:wrap;align-items:center;gap:.5em .8em}
+.lot-tete .ordre{display:flex;gap:.3em}
+.lot-tete .ordre .btn{min-width:38px;padding:.4em .5em;font-size:1.05rem}
+.lot-tete .ordre .btn[disabled]{opacity:.35}
+.lot-tete b{white-space:nowrap}
+.lot-tete .pct{margin-left:auto}
 .lot-tete .pct{display:flex;align-items:center;gap:.35em;font-weight:600}
 .lot-tete .pct input{width:4.2em;font:inherit;font-size:1.05rem;font-weight:700;text-align:right;padding:.45em;border:1px solid var(--trait);border-radius:10px}
 .lot-edit .deux{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
