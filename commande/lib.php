@@ -671,7 +671,8 @@ function envoyer_suite(string $table, string $serveur = ''): array {
         if ($c['etat'] === 'annulee') continue;
         $garde = []; $carte = []; $faits = [];
         foreach ($c['lignes'] as $k => $l) {
-            if (est_a_suivre($l)) { unset($l['suivre']); $lancees[] = $l; continue; }
+            // « annonce » : le plat figure déjà, sous le trait plein, sur un ticket imprimé plus tôt.
+            if (est_a_suivre($l)) { unset($l['suivre']); $l['annonce'] = 1; $lancees[] = $l; continue; }
             if (in_array($k, $c['faits'], true)) $faits[] = count($garde);
             $garde[] = $l;
         }
@@ -784,11 +785,21 @@ function ticket_blocs(array $c, string $type): array {
         $ajoute(date('d/m/Y H:i'), 1, false, true);
         return $b;
     }
+    $nom_table = $c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']);
+    if ($c['suite']) {  // « Envoyer la suite » : la cuisine a déjà les plats sur le premier ticket, on imprime juste « TABLE 25 SUITE » (demande de Kevin)
+        $cuis = array_filter($c['lignes'], function ($l) { return !est_boisson($l); });
+        $deja = $cuis && !array_filter($cuis, function ($l) { return empty($l['annonce']); });
+        if ($deja) {
+            if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
+            $ajoute($nom_table . ' SUITE', 2, true);
+            return $b;
+        }
+    }
     if ($c['mode'] === 'emporter') $ajoute($c['canal'] === 'uber' ? ' UBER EATS ' : ($c['canal'] === 'web' ? ' EN LIGNE - PAYÉE ' : ' À EMPORTER '), 2, true, true, true);
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
     // En-tête compact (demande de Kevin) : la table à gauche, heure, couverts et serveur à droite sur la même ligne ; pas de numéro.
-    $ajoute($c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']), 2, true);
+    $ajoute($nom_table, 2, true);
     $droite = array_filter([str_replace(':', 'h', (string)($c['heure'] ?? '')), $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
     if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
     if ($c['retrait'] !== '') $ajoute('Retrait à ' . str_replace(':', 'h', $c['retrait']), 2, true);
@@ -804,7 +815,11 @@ function ticket_blocs(array $c, string $type): array {
     }
     if ($attente) {  // pour prévoir, sans lancer : un ticket « SUITE » sortira quand le serveur l'enverra
         $ajoute('===');  // trait plein en gras (demande de Kevin) : en dessous, plats à suivre, à ne pas lancer
-        foreach ($attente as $l) $ajoute($l['qte'] . ' x ' . $l['nom'], 1, false, false, false, 1);
+        foreach ($attente as $l) {  // en petit, avec options et notes : le ticket « SUITE » ne les redonnera pas
+            $ajoute($l['qte'] . ' x ' . $l['nom'], 1, false, false, false, 1);
+            foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 2);
+            if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 2);
+        }
     }
     if ($c['note'] !== '') { $trait(); $ajoute('NOTE : ' . $c['note'], 1, true); }
     $trait();
