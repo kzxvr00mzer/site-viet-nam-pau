@@ -67,6 +67,7 @@ h1 { margin: 2.6cqw 0 0; font: 700 7.4cqw/1.02 var(--f-display); font-variation-
 .lots li { display: flex; align-items: center; gap: 2.4cqw; padding: 1cqw 2.4cqw 1cqw 1cqw; border-radius: 99cqw; background: #fff; box-shadow: inset 0 0 0 .3cqw rgba(226,181,82,.8); }
 .lots b { font-size: 3.4cqw; line-height: 1.2; font-weight: 700; color: var(--ink); }
 .ico { flex: none; width: 6.6cqw; height: 6.6cqw; display: grid; place-items: center; border-radius: 50%; background: var(--gold-soft); font-size: 4.2cqw; line-height: 1; }
+.ico svg { width: 86%; height: 86%; }
 .qrbox { margin-top: auto; justify-content: center; display: flex; align-items: center; gap: 3.6cqw; width: 100%; padding: 2.4cqw; border-radius: 3.2cqw; background: var(--lacquer); color: #fff; box-shadow: inset 0 0 0 .6cqw var(--gold); }
 .qr { flex: none; width: 27cqw; height: 27cqw; border-radius: 1.6cqw; background: #fff; padding: 0; outline: .6cqw solid #fff; }
 .qrbox p { margin: 0; text-align: left; font: 600 4.6cqw/1.15 var(--f-display); font-variation-settings: "SOFT" 100; }
@@ -83,6 +84,66 @@ h1 { margin: 2.6cqw 0 0; font: 700 7.4cqw/1.02 var(--f-display); font-variation-
 </style>
 </head>
 <body class="a5">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gNem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b54a"/><stop offset=".55" stop-color="#d98a22"/><stop offset="1" stop-color="#a95c12"/></linearGradient>
+    <linearGradient id="gBol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8323c"/><stop offset="1" stop-color="#8a1820"/></linearGradient>
+    <linearGradient id="gPorc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8662a"/><stop offset="1" stop-color="#6e3410"/></linearGradient>
+    <linearGradient id="gNoug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#eadfc8"/></linearGradient>
+  </defs>
+  <symbol id="i-nem" viewBox="0 0 48 48">
+    <path d="M7 33c4-9 12-16 22-21 6-3 11 1 9 7-4 9-13 16-23 20-7 3-11-1-8-6Z" fill="#7fb24a"/>
+    <path d="M9 35c3 2 7 2 10 0" stroke="#5a8a2e" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <g transform="rotate(-38 24 24)">
+      <rect x="7" y="17" width="34" height="13" rx="6.5" fill="url(#gNem)" stroke="#8a4a0e" stroke-width="1.2"/>
+      <path d="M14 18.5v10M20 18v11M26 18v11M32 18.5v10" stroke="#a95c12" stroke-width="1" opacity=".55"/>
+      <g fill="#ffd98a" opacity=".85"><circle cx="11.5" cy="21" r="1"/><circle cx="17" cy="20.5" r=".9"/><circle cx="23" cy="21.5" r="1.1"/><circle cx="29" cy="20.5" r=".9"/><circle cx="35" cy="21.5" r="1"/><circle cx="20" cy="25" r=".8"/><circle cx="32" cy="25.5" r=".8"/></g>
+      <ellipse cx="38.5" cy="23.5" rx="2.3" ry="5.3" fill="#c77a1c" stroke="#8a4a0e" stroke-width="1"/>
+      <path d="M38.2 20.5c1 1 1 5 0 6" stroke="#8a4a0e" stroke-width=".8" fill="none"/>
+    </g>
+  </symbol>
+  <symbol id="i-porc" viewBox="0 0 48 48">
+    <g fill="none" stroke="#9a8a7a" stroke-width="1.6" stroke-linecap="round" opacity=".7"><path d="M17 11c-2-2 2-3.5 0-5.5"/><path d="M24 10c-2-2 2-3.5 0-5.5"/><path d="M31 11c-2-2 2-3.5 0-5.5"/></g>
+    <ellipse cx="24" cy="23" rx="18" ry="4.5" fill="#fffaf0" stroke="#7d1219" stroke-width="1.2"/>
+    <g stroke="#4a200a" stroke-width=".8">
+      <rect x="11" y="15.5" width="8" height="7" rx="2" fill="url(#gPorc)" transform="rotate(-10 15 19)"/>
+      <rect x="18.5" y="13.5" width="8.5" height="7.5" rx="2" fill="url(#gPorc)" transform="rotate(8 22.7 17.2)"/>
+      <rect x="26.5" y="15" width="8" height="7" rx="2" fill="url(#gPorc)" transform="rotate(-6 30.5 18.5)"/>
+      <rect x="15" y="18.5" width="7.5" height="5.5" rx="2" fill="url(#gPorc)"/>
+      <rect x="24" y="18.5" width="8" height="5.5" rx="2" fill="url(#gPorc)" transform="rotate(5 28 21)"/>
+      <rect x="32" y="19" width="6" height="4.5" rx="1.8" fill="url(#gPorc)"/>
+    </g>
+    <g fill="#f4e2c0" opacity=".9"><rect x="13" y="16.5" width="4" height="1.3" rx=".6" transform="rotate(-10 15 17)"/><rect x="20.5" y="14.8" width="4.5" height="1.3" rx=".6" transform="rotate(8 22.7 15.5)"/><rect x="28.5" y="16" width="4" height="1.3" rx=".6"/></g>
+    <g fill="#5aa03a"><circle cx="17" cy="15" r="1.1"/><circle cx="26" cy="12.8" r="1"/><circle cx="33" cy="16.6" r="1.1"/><circle cx="21" cy="19.5" r=".9"/></g>
+    <path d="M6 23h36c0 10-8 17-18 17S6 33 6 23Z" fill="url(#gBol)" stroke="#5e0e14" stroke-width="1.2"/>
+    <path d="M10 28h28" stroke="#e2b552" stroke-width="1.6"/>
+    <path d="M17 40h14l-1.5 3h-11Z" fill="#7d1219"/>
+  </symbol>
+  <symbol id="i-brochette" viewBox="0 0 48 48">
+    <g transform="rotate(-40 24 24)">
+      <rect x="1" y="22.6" width="46" height="2.8" rx="1.4" fill="#d9b27a" stroke="#9a7444" stroke-width=".7"/>
+      <g stroke="#3e1a08" stroke-width=".9">
+        <rect x="8" y="16" width="8" height="16" rx="3" fill="#7a3a16"/>
+        <rect x="17.5" y="15.5" width="8" height="17" rx="3" fill="#8c4419"/>
+        <rect x="27" y="16" width="8" height="16" rx="3" fill="#7a3a16"/>
+      </g>
+      <g fill="#c4752e" opacity=".9"><rect x="9.5" y="18" width="1.6" height="12" rx=".8"/><rect x="19" y="17.5" width="1.6" height="13" rx=".8"/><rect x="28.5" y="18" width="1.6" height="12" rx=".8"/></g>
+      <path d="M8.5 21h7M8.5 27h7M18 21h7M18 27h7M27.5 21h7M27.5 27h7" stroke="#2e1206" stroke-width="1.2" opacity=".55"/>
+      <g fill="#fff6dc"><circle cx="12" cy="19" r=".7"/><circle cx="14" cy="29" r=".7"/><circle cx="22" cy="18" r=".7"/><circle cx="20" cy="30" r=".7"/><circle cx="31" cy="24" r=".7"/><circle cx="33" cy="19" r=".7"/></g>
+      <path d="M44 24l3 0" stroke="#9a7444" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="i-nougat" viewBox="0 0 48 48">
+    <path d="M10 19 3 14l1 7-2 3 2 3-1 7 7-5Z" fill="#f7e6ee" stroke="#c48a9e" stroke-width="1"/>
+    <path d="M38 19l7-5-1 7 2 3-2 3 1 7-7-5Z" fill="#f7e6ee" stroke="#c48a9e" stroke-width="1"/>
+    <rect x="9" y="15" width="30" height="18" rx="3" fill="url(#gNoug)" stroke="#a88a5a" stroke-width="1.2"/>
+    <g fill="#c98d3e" stroke="#8a5a1e" stroke-width=".5"><ellipse cx="15" cy="21" rx="2.2" ry="1.5" transform="rotate(20 15 21)"/><ellipse cx="23" cy="26" rx="2.2" ry="1.5" transform="rotate(-15 23 26)"/><ellipse cx="31" cy="20.5" rx="2.2" ry="1.5" transform="rotate(30 31 20.5)"/><ellipse cx="34" cy="28" rx="2" ry="1.4"/><ellipse cx="16" cy="29" rx="2" ry="1.4" transform="rotate(-25 16 29)"/></g>
+    <g fill="#2a1a10"><circle cx="20" cy="19.5" r=".6"/><circle cx="27" cy="22" r=".6"/><circle cx="12.5" cy="25" r=".6"/><circle cx="29" cy="29" r=".6"/><circle cx="36" cy="23.5" r=".6"/></g>
+    <rect x="9" y="15" width="30" height="5" rx="2.5" fill="#fff" opacity=".45"/>
+    <rect x="20" y="13.6" width="8" height="20.8" fill="#b3202a" opacity=".9"/><rect x="20" y="13.6" width="8" height="20.8" fill="none" stroke="#e2b552" stroke-width=".8"/>
+  </symbol>
+</svg>
+
 <div class="toolbar">
   <h2>Affiche « Roue des avis »</h2>
   <div class="modes" role="radiogroup" aria-label="Format d'impression">
@@ -102,10 +163,10 @@ h1 { margin: 2.6cqw 0 0; font: 700 7.4cqw/1.02 var(--f-display); font-variation-
     <h1>Un avis Google,<br>un cadeau à gagner&nbsp;! <span class="gift">🎁</span></h1>
     <p class="sub">Merci de votre visite au Vietnam Pau&nbsp;! Scannez le QR code, laissez-nous un avis sur Google, puis tournez la roue pour gagner&nbsp;:</p>
     <ul class="lots">
-      <li><span class="ico">🥟</span><b>4 Nems ou 4 Samoussas offerts</b></li>
-      <li><span class="ico">🍜</span><b>1 Bo Bun nem ou 1 Porc caramel offert</b></li>
-      <li><span class="ico">🍢</span><b>Brochettes Yakitori offertes</b></li>
-      <li><span class="ico">🥥</span><b>Perles de coco ou Nougat mou offerts</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nem"/></svg></span><b>4 Nems ou 4 Samoussas offerts</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-porc"/></svg></span><b>1 Bo Bun nem ou 1 Porc caramel offert</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-brochette"/></svg></span><b>Brochettes Yakitori offertes</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nougat"/></svg></span><b>Perles de coco ou Nougat mou offerts</b></li>
     </ul>
     <p class="avis">⭐ Votre avis compte énormément pour notre restaurant familial&nbsp;!</p>
     <div class="qrbox"><svg class="qr" viewBox="-2 -2 37 37" role="img" aria-label="QR code vers viet-nam-pau.fr/jeu"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path stroke="#2a1214" d="M0 0.5h7m1 0h2m5 0h3m2 0h1m1 0h3m1 0h7m-33 1h1m5 0h1m1 0h3m1 0h1m1 0h1m3 0h2m1 0h3m2 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1m5 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-24 1h1m3 0h7m1 0h1m1 0h1m-21 1h1m2 0h1m3 0h1m1 0h1m4 0h2m2 0h1m1 0h2m2 0h3m1 0h2m-33 1h1m1 0h1m4 0h1m1 0h2m1 0h2m6 0h1m5 0h1m2 0h1m1 0h2m-29 1h6m2 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h1m3 0h1m1 0h1m-32 1h1m2 0h2m1 0h4m1 0h1m3 0h1m2 0h2m2 0h1m1 0h2m2 0h1m1 0h1m-32 1h1m2 0h5m2 0h4m5 0h1m4 0h1m1 0h1m1 0h1m2 0h2m-33 1h1m2 0h3m6 0h1m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h1m3 0h1m2 0h4m1 0h8m1 0h4m3 0h2m-32 1h2m1 0h2m2 0h1m2 0h5m6 0h2m1 0h3m1 0h2m2 0h1m-32 1h1m2 0h5m1 0h1m1 0h2m3 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h2m-30 1h4m1 0h3m1 0h1m3 0h1m3 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-30 1h2m1 0h1m1 0h3m2 0h1m6 0h2m6 0h3m1 0h3m-33 1h5m2 0h1m2 0h2m2 0h2m2 0h1m2 0h1m3 0h1m2 0h1m2 0h1m-30 1h5m3 0h3m3 0h1m2 0h1m1 0h4m2 0h1m3 0h1m-31 1h4m4 0h1m2 0h1m4 0h1m5 0h2m4 0h2m1 0h1m-33 1h3m3 0h1m1 0h1m1 0h4m1 0h4m2 0h1m1 0h5m1 0h2m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h4m2 0h1m2 0h1m-33 1h1m1 0h2m2 0h1m1 0h2m1 0h1m1 0h1m1 0h4m2 0h1m1 0h6m2 0h1m-24 1h1m1 0h1m6 0h6m1 0h1m3 0h2m1 0h2m-33 1h7m2 0h2m1 0h1m2 0h2m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m3 0h3m2 0h1m4 0h3m1 0h1m3 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m4 0h1m3 0h1m1 0h1m2 0h1m3 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h2m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m2 0h3m1 0h4m2 0h3m1 0h3m1 0h2m1 0h1m1 0h1m-33 1h1m5 0h1m3 0h1m1 0h1m3 0h1m4 0h1m1 0h7m-30 1h7m3 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h2m1 0h5" shape-rendering="crispEdges"/><g transform="translate(13 13) scale(.1458)"><circle cx="24" cy="24" r="24" fill="#fff"/><circle cx="24" cy="24" r="21" fill="#e2b552"/><circle cx="24" cy="24" r="19.4" fill="#b3202a"/><g fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/></g></svg><p>Scannez avec l'appareil photo de votre téléphone</p></div>
@@ -118,10 +179,10 @@ h1 { margin: 2.6cqw 0 0; font: 700 7.4cqw/1.02 var(--f-display); font-variation-
     <h1>Un avis Google,<br>un cadeau à gagner&nbsp;! <span class="gift">🎁</span></h1>
     <p class="sub">Merci de votre visite au Vietnam Pau&nbsp;! Scannez le QR code, laissez-nous un avis sur Google, puis tournez la roue pour gagner&nbsp;:</p>
     <ul class="lots">
-      <li><span class="ico">🥟</span><b>4 Nems ou 4 Samoussas offerts</b></li>
-      <li><span class="ico">🍜</span><b>1 Bo Bun nem ou 1 Porc caramel offert</b></li>
-      <li><span class="ico">🍢</span><b>Brochettes Yakitori offertes</b></li>
-      <li><span class="ico">🥥</span><b>Perles de coco ou Nougat mou offerts</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nem"/></svg></span><b>4 Nems ou 4 Samoussas offerts</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-porc"/></svg></span><b>1 Bo Bun nem ou 1 Porc caramel offert</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-brochette"/></svg></span><b>Brochettes Yakitori offertes</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nougat"/></svg></span><b>Perles de coco ou Nougat mou offerts</b></li>
     </ul>
     <p class="avis">⭐ Votre avis compte énormément pour notre restaurant familial&nbsp;!</p>
     <div class="qrbox"><svg class="qr" viewBox="-2 -2 37 37" role="img" aria-label="QR code vers viet-nam-pau.fr/jeu"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path stroke="#2a1214" d="M0 0.5h7m1 0h2m5 0h3m2 0h1m1 0h3m1 0h7m-33 1h1m5 0h1m1 0h3m1 0h1m1 0h1m3 0h2m1 0h3m2 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1m5 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-24 1h1m3 0h7m1 0h1m1 0h1m-21 1h1m2 0h1m3 0h1m1 0h1m4 0h2m2 0h1m1 0h2m2 0h3m1 0h2m-33 1h1m1 0h1m4 0h1m1 0h2m1 0h2m6 0h1m5 0h1m2 0h1m1 0h2m-29 1h6m2 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h1m3 0h1m1 0h1m-32 1h1m2 0h2m1 0h4m1 0h1m3 0h1m2 0h2m2 0h1m1 0h2m2 0h1m1 0h1m-32 1h1m2 0h5m2 0h4m5 0h1m4 0h1m1 0h1m1 0h1m2 0h2m-33 1h1m2 0h3m6 0h1m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h1m3 0h1m2 0h4m1 0h8m1 0h4m3 0h2m-32 1h2m1 0h2m2 0h1m2 0h5m6 0h2m1 0h3m1 0h2m2 0h1m-32 1h1m2 0h5m1 0h1m1 0h2m3 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h2m-30 1h4m1 0h3m1 0h1m3 0h1m3 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-30 1h2m1 0h1m1 0h3m2 0h1m6 0h2m6 0h3m1 0h3m-33 1h5m2 0h1m2 0h2m2 0h2m2 0h1m2 0h1m3 0h1m2 0h1m2 0h1m-30 1h5m3 0h3m3 0h1m2 0h1m1 0h4m2 0h1m3 0h1m-31 1h4m4 0h1m2 0h1m4 0h1m5 0h2m4 0h2m1 0h1m-33 1h3m3 0h1m1 0h1m1 0h4m1 0h4m2 0h1m1 0h5m1 0h2m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h4m2 0h1m2 0h1m-33 1h1m1 0h2m2 0h1m1 0h2m1 0h1m1 0h1m1 0h4m2 0h1m1 0h6m2 0h1m-24 1h1m1 0h1m6 0h6m1 0h1m3 0h2m1 0h2m-33 1h7m2 0h2m1 0h1m2 0h2m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m3 0h3m2 0h1m4 0h3m1 0h1m3 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m4 0h1m3 0h1m1 0h1m2 0h1m3 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h2m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m2 0h3m1 0h4m2 0h3m1 0h3m1 0h2m1 0h1m1 0h1m-33 1h1m5 0h1m3 0h1m1 0h1m3 0h1m4 0h1m1 0h7m-30 1h7m3 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h2m1 0h5" shape-rendering="crispEdges"/><g transform="translate(13 13) scale(.1458)"><circle cx="24" cy="24" r="24" fill="#fff"/><circle cx="24" cy="24" r="21" fill="#e2b552"/><circle cx="24" cy="24" r="19.4" fill="#b3202a"/><g fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/></g></svg><p>Scannez avec l'appareil photo de votre téléphone</p></div>
@@ -134,10 +195,10 @@ h1 { margin: 2.6cqw 0 0; font: 700 7.4cqw/1.02 var(--f-display); font-variation-
     <h1>Un avis Google,<br>un cadeau à gagner&nbsp;! <span class="gift">🎁</span></h1>
     <p class="sub">Merci de votre visite au Vietnam Pau&nbsp;! Scannez le QR code, laissez-nous un avis sur Google, puis tournez la roue pour gagner&nbsp;:</p>
     <ul class="lots">
-      <li><span class="ico">🥟</span><b>4 Nems ou 4 Samoussas offerts</b></li>
-      <li><span class="ico">🍜</span><b>1 Bo Bun nem ou 1 Porc caramel offert</b></li>
-      <li><span class="ico">🍢</span><b>Brochettes Yakitori offertes</b></li>
-      <li><span class="ico">🥥</span><b>Perles de coco ou Nougat mou offerts</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nem"/></svg></span><b>4 Nems ou 4 Samoussas offerts</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-porc"/></svg></span><b>1 Bo Bun nem ou 1 Porc caramel offert</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-brochette"/></svg></span><b>Brochettes Yakitori offertes</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nougat"/></svg></span><b>Perles de coco ou Nougat mou offerts</b></li>
     </ul>
     <p class="avis">⭐ Votre avis compte énormément pour notre restaurant familial&nbsp;!</p>
     <div class="qrbox"><svg class="qr" viewBox="-2 -2 37 37" role="img" aria-label="QR code vers viet-nam-pau.fr/jeu"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path stroke="#2a1214" d="M0 0.5h7m1 0h2m5 0h3m2 0h1m1 0h3m1 0h7m-33 1h1m5 0h1m1 0h3m1 0h1m1 0h1m3 0h2m1 0h3m2 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1m5 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-24 1h1m3 0h7m1 0h1m1 0h1m-21 1h1m2 0h1m3 0h1m1 0h1m4 0h2m2 0h1m1 0h2m2 0h3m1 0h2m-33 1h1m1 0h1m4 0h1m1 0h2m1 0h2m6 0h1m5 0h1m2 0h1m1 0h2m-29 1h6m2 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h1m3 0h1m1 0h1m-32 1h1m2 0h2m1 0h4m1 0h1m3 0h1m2 0h2m2 0h1m1 0h2m2 0h1m1 0h1m-32 1h1m2 0h5m2 0h4m5 0h1m4 0h1m1 0h1m1 0h1m2 0h2m-33 1h1m2 0h3m6 0h1m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h1m3 0h1m2 0h4m1 0h8m1 0h4m3 0h2m-32 1h2m1 0h2m2 0h1m2 0h5m6 0h2m1 0h3m1 0h2m2 0h1m-32 1h1m2 0h5m1 0h1m1 0h2m3 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h2m-30 1h4m1 0h3m1 0h1m3 0h1m3 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-30 1h2m1 0h1m1 0h3m2 0h1m6 0h2m6 0h3m1 0h3m-33 1h5m2 0h1m2 0h2m2 0h2m2 0h1m2 0h1m3 0h1m2 0h1m2 0h1m-30 1h5m3 0h3m3 0h1m2 0h1m1 0h4m2 0h1m3 0h1m-31 1h4m4 0h1m2 0h1m4 0h1m5 0h2m4 0h2m1 0h1m-33 1h3m3 0h1m1 0h1m1 0h4m1 0h4m2 0h1m1 0h5m1 0h2m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h4m2 0h1m2 0h1m-33 1h1m1 0h2m2 0h1m1 0h2m1 0h1m1 0h1m1 0h4m2 0h1m1 0h6m2 0h1m-24 1h1m1 0h1m6 0h6m1 0h1m3 0h2m1 0h2m-33 1h7m2 0h2m1 0h1m2 0h2m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m3 0h3m2 0h1m4 0h3m1 0h1m3 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m4 0h1m3 0h1m1 0h1m2 0h1m3 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h2m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m2 0h3m1 0h4m2 0h3m1 0h3m1 0h2m1 0h1m1 0h1m-33 1h1m5 0h1m3 0h1m1 0h1m3 0h1m4 0h1m1 0h7m-30 1h7m3 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h2m1 0h5" shape-rendering="crispEdges"/><g transform="translate(13 13) scale(.1458)"><circle cx="24" cy="24" r="24" fill="#fff"/><circle cx="24" cy="24" r="21" fill="#e2b552"/><circle cx="24" cy="24" r="19.4" fill="#b3202a"/><g fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/></g></svg><p>Scannez avec l'appareil photo de votre téléphone</p></div>
@@ -150,10 +211,10 @@ h1 { margin: 2.6cqw 0 0; font: 700 7.4cqw/1.02 var(--f-display); font-variation-
     <h1>Un avis Google,<br>un cadeau à gagner&nbsp;! <span class="gift">🎁</span></h1>
     <p class="sub">Merci de votre visite au Vietnam Pau&nbsp;! Scannez le QR code, laissez-nous un avis sur Google, puis tournez la roue pour gagner&nbsp;:</p>
     <ul class="lots">
-      <li><span class="ico">🥟</span><b>4 Nems ou 4 Samoussas offerts</b></li>
-      <li><span class="ico">🍜</span><b>1 Bo Bun nem ou 1 Porc caramel offert</b></li>
-      <li><span class="ico">🍢</span><b>Brochettes Yakitori offertes</b></li>
-      <li><span class="ico">🥥</span><b>Perles de coco ou Nougat mou offerts</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nem"/></svg></span><b>4 Nems ou 4 Samoussas offerts</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-porc"/></svg></span><b>1 Bo Bun nem ou 1 Porc caramel offert</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-brochette"/></svg></span><b>Brochettes Yakitori offertes</b></li>
+      <li><span class="ico"><svg viewBox="0 0 48 48"><use href="#i-nougat"/></svg></span><b>Perles de coco ou Nougat mou offerts</b></li>
     </ul>
     <p class="avis">⭐ Votre avis compte énormément pour notre restaurant familial&nbsp;!</p>
     <div class="qrbox"><svg class="qr" viewBox="-2 -2 37 37" role="img" aria-label="QR code vers viet-nam-pau.fr/jeu"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path stroke="#2a1214" d="M0 0.5h7m1 0h2m5 0h3m2 0h1m1 0h3m1 0h7m-33 1h1m5 0h1m1 0h3m1 0h1m1 0h1m3 0h2m1 0h3m2 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1m5 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-24 1h1m3 0h7m1 0h1m1 0h1m-21 1h1m2 0h1m3 0h1m1 0h1m4 0h2m2 0h1m1 0h2m2 0h3m1 0h2m-33 1h1m1 0h1m4 0h1m1 0h2m1 0h2m6 0h1m5 0h1m2 0h1m1 0h2m-29 1h6m2 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h1m3 0h1m1 0h1m-32 1h1m2 0h2m1 0h4m1 0h1m3 0h1m2 0h2m2 0h1m1 0h2m2 0h1m1 0h1m-32 1h1m2 0h5m2 0h4m5 0h1m4 0h1m1 0h1m1 0h1m2 0h2m-33 1h1m2 0h3m6 0h1m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h1m3 0h1m2 0h4m1 0h8m1 0h4m3 0h2m-32 1h2m1 0h2m2 0h1m2 0h5m6 0h2m1 0h3m1 0h2m2 0h1m-32 1h1m2 0h5m1 0h1m1 0h2m3 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h2m-30 1h4m1 0h3m1 0h1m3 0h1m3 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-30 1h2m1 0h1m1 0h3m2 0h1m6 0h2m6 0h3m1 0h3m-33 1h5m2 0h1m2 0h2m2 0h2m2 0h1m2 0h1m3 0h1m2 0h1m2 0h1m-30 1h5m3 0h3m3 0h1m2 0h1m1 0h4m2 0h1m3 0h1m-31 1h4m4 0h1m2 0h1m4 0h1m5 0h2m4 0h2m1 0h1m-33 1h3m3 0h1m1 0h1m1 0h4m1 0h4m2 0h1m1 0h5m1 0h2m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h4m2 0h1m2 0h1m-33 1h1m1 0h2m2 0h1m1 0h2m1 0h1m1 0h1m1 0h4m2 0h1m1 0h6m2 0h1m-24 1h1m1 0h1m6 0h6m1 0h1m3 0h2m1 0h2m-33 1h7m2 0h2m1 0h1m2 0h2m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m3 0h3m2 0h1m4 0h3m1 0h1m3 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m4 0h1m3 0h1m1 0h1m2 0h1m3 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h2m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m2 0h3m1 0h4m2 0h3m1 0h3m1 0h2m1 0h1m1 0h1m-33 1h1m5 0h1m3 0h1m1 0h1m3 0h1m4 0h1m1 0h7m-30 1h7m3 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h2m1 0h5" shape-rendering="crispEdges"/><g transform="translate(13 13) scale(.1458)"><circle cx="24" cy="24" r="24" fill="#fff"/><circle cx="24" cy="24" r="21" fill="#e2b552"/><circle cx="24" cy="24" r="19.4" fill="#b3202a"/><g fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/></g></svg><p>Scannez avec l'appareil photo de votre téléphone</p></div>
