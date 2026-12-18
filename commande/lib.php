@@ -852,23 +852,25 @@ function texte_imprimable(string $s): string {
     return preg_replace('/[^\x{0020}-\x{00FF}\n]/u', '?', $s) ?? $s;
 }
 
-/** Epson : ePOS-Print XML (80 mm, 42 caractères par ligne en police A). */
+/** Epson TM-m30III : ePOS-Print XML (papier 80 mm : 48 caractères par ligne en police A, 64 en police B). */
+const EPSON_COLS = 48;
+const EPSON_COLS_B = 64;
 function ticket_xml(array $c, string $type): string {
     $x = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en" smooth="true"/>';
     foreach (ticket_blocs($c, $type) as $b) {
-        if ($b['t'] === '---') { $x .= '<text align="left" dw="false" dh="false" em="false" reverse="false">' . str_repeat('-', 42) . '&#10;</text>'; continue; }
-        if ($b['t'] === '===') { $x .= '<text align="left" dw="false" dh="false" em="true" reverse="false">' . str_repeat('=', 42) . '&#10;</text>'; continue; }
+        if ($b['t'] === '---') { $x .= '<text align="left" dw="false" dh="false" em="false" reverse="false">' . str_repeat('-', EPSON_COLS) . '&#10;</text>'; continue; }
+        if ($b['t'] === '===') { $x .= '<text align="left" dw="false" dh="false" em="true" reverse="false">' . str_repeat('=', EPSON_COLS) . '&#10;</text>'; continue; }
         if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
             $g = str_repeat('    ', $b['retrait']) . $b['t'];
             $badge = !empty($b['badge']) ? ' ' . $b['badge'] . ' ' : '';  // petit texte blanc sur noir avant le nom
-            $pad = max(1, 42 - mb_strlen($badge) - ($badge ? 1 : 0) - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
+            $pad = max(1, EPSON_COLS - mb_strlen($badge) - ($badge ? 1 : 0) - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
             if ($badge) $x .= '<text align="left" dw="false" dh="false" em="true" reverse="true">' . x($badge) . '</text><text reverse="false"> </text>';
             $x .= sprintf('<text align="left" dw="%s" dh="%s" em="%s" reverse="false">%s</text><text dw="false" dh="false" em="false">%s&#10;</text>',
                 $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
         }
         $ligne = str_repeat('    ', $b['retrait']) . $b['t'];
-        $petite = !empty($b['plat']) && mb_strlen($ligne) > 42 && mb_strlen($ligne) <= 56;  // police B (56 car.) pour garder le plat sur une ligne
+        $petite = !empty($b['plat']) && mb_strlen($ligne) > EPSON_COLS && mb_strlen($ligne) <= EPSON_COLS_B;  // police B (64 car.) pour garder le plat sur une ligne
         $x .= sprintf('%s<text align="%s" dw="%s" dh="%s" em="%s" reverse="%s">%s&#10;</text>%s',
             $petite ? '<text font="font_b"/>' : '', $b['centre'] ? 'center' : 'left', $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false',
             $b['gras'] ? 'true' : 'false', $b['inverse'] ? 'true' : 'false',

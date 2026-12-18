@@ -77,7 +77,7 @@ try {
             json_sortie([
                 'imprimante_url' => $base . 'imprimante.php',
                 'star_url' => $base . 'star.php?cle=' . reglage('imprimante_id'),
-                'modele' => reglage('imprimante_modele', 'star'),
+                'modele' => reglage('imprimante_modele', 'epson'),  // Kevin a pris une Epson TM-m30III
                 'imprimante_id' => reglage('imprimante_id'),
                 'imprimante_active' => reglage('imprimante_active') === '1',
                 'sans_accents' => reglage('ticket_sans_accents') === '1',
@@ -88,7 +88,7 @@ try {
         case 'option':
             $cle = (string)($d['cle'] ?? '');
             if ($cle === 'imprimante_modele') {
-                set_reglage($cle, ($d['valeur'] ?? '') === 'epson' ? 'epson' : 'star');
+                set_reglage($cle, ($d['valeur'] ?? '') === 'star' ? 'star' : 'epson');
                 json_sortie(['ok' => true]);
             }
             if (!in_array($cle, ['imprimante_active', 'ticket_sans_accents'], true)) json_sortie(['erreur' => 'Option inconnue.'], 400);
