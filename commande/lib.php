@@ -798,14 +798,21 @@ function ticket_blocs(array $c, string $type): array {
             return $b;
         }
     }
-    if ($c['mode'] === 'emporter') $ajoute($c['canal'] === 'uber' ? ' UBER EATS ' : ($c['canal'] === 'web' ? ' EN LIGNE - PAYÉE ' : ' À EMPORTER '), 2, true, true, true);
     if ($c['suite']) $ajoute(' SUITE ', 2, true, true, true);
     if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
     // En-tête compact (demande de Kevin) : la table à gauche, heure, couverts et serveur à droite sur la même ligne ; pas de numéro.
-    $ajoute($nom_table, 2, true);
-    $droite = array_filter([str_replace(':', 'h', (string)($c['heure'] ?? '')), $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
+    // À emporter / Uber Eats / en ligne, aussi compact : « UBER » en blanc sur noir puis le nom à gauche, « pour 15h50 » à droite (sans le serveur : la ligne tient sur 80 mm).
+    $heure = str_replace(':', 'h', (string)($c['heure'] ?? ''));
+    if ($c['mode'] === 'emporter') {
+        $ajoute($nom_table, 2, true);
+        $b[count($b) - 1]['ajuste'] = true;  // nom du client un peu plus petit, et réduit encore s'il est long (demande de Kevin)
+        $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'EN LIGNE' : 'EMPORTER');
+        $droite = [$c['retrait'] !== '' ? 'pour ' . str_replace(':', 'h', $c['retrait']) : 'dès que prêt'];
+    } else {
+        $ajoute($nom_table, 2, true);
+        $droite = array_filter([$heure, $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
+    }
     if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
-    if ($c['retrait'] !== '') $ajoute('Retrait à ' . str_replace(':', 'h', $c['retrait']), 2, true);
     $trait();
     $attente = [];
     foreach ($c['lignes'] as $l) {
@@ -852,7 +859,9 @@ function ticket_xml(array $c, string $type): string {
         if ($b['t'] === '===') { $x .= '<text align="left" dw="false" dh="false" em="true" reverse="false">' . str_repeat('=', 42) . '&#10;</text>'; continue; }
         if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
             $g = str_repeat('    ', $b['retrait']) . $b['t'];
-            $pad = max(1, 42 - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
+            $badge = !empty($b['badge']) ? ' ' . $b['badge'] . ' ' : '';  // petit texte blanc sur noir avant le nom
+            $pad = max(1, 42 - mb_strlen($badge) - ($badge ? 1 : 0) - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
+            if ($badge) $x .= '<text align="left" dw="false" dh="false" em="true" reverse="true">' . x($badge) . '</text><text reverse="false"> </text>';
             $x .= sprintf('<text align="left" dw="%s" dh="%s" em="%s" reverse="false">%s</text><text dw="false" dh="false" em="false">%s&#10;</text>',
                 $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
@@ -878,15 +887,40 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
         $pt = !empty($b['plat']) ? 25 : $tailles[$b['taille']]; $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
-        $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = '';
-        $lignes = [];
-        foreach ($mots as $m) {
-            $essai = $ligne === '' ? $m : $ligne . ' ' . $m;
-            $bb = imagettfbbox($pt, 0, $f, $essai);
-            if ($ligne !== '' && $bb[2] - $bb[0] > $dispo) { $lignes[] = $ligne; $ligne = $m; } else $ligne = $essai;
+        if (!empty($b['badge'])) { $bd = imagettfbbox(18, 0, $police[true], $b['badge']); $dispo -= ($bd[2] - $bd[0]) + 28; }
+        $decoupe = function (int $dispo) use ($b, &$pt, $f) {
+            $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = ''; $lignes = [];
+            foreach ($mots as $m) {
+                // mot plus large que la ligne (ex. « JEAN-CHRISTOPHE ») : coupé en morceaux qui tiennent
+                while (mb_strlen($m) > 1 && ($bm = imagettfbbox($pt, 0, $f, $m))[2] - $bm[0] > $dispo) {
+                    $k = mb_strlen($m) - 1;
+                    while ($k > 1 && ($bk = imagettfbbox($pt, 0, $f, mb_substr($m, 0, $k)))[2] - $bk[0] > $dispo) $k--;
+                    if ($ligne !== '') { $lignes[] = $ligne; $ligne = ''; }
+                    $lignes[] = mb_substr($m, 0, $k); $m = mb_substr($m, $k);
+                }
+                $essai = $ligne === '' ? $m : $ligne . ' ' . $m;
+                $bb = imagettfbbox($pt, 0, $f, $essai);
+                if ($ligne !== '' && $bb[2] - $bb[0] > $dispo) { $lignes[] = $ligne; $ligne = $m; } else $ligne = $essai;
+            }
+            $lignes[] = $ligne;
+            return $lignes;
+        };
+        if (!empty($b['ajuste'])) {  // plus grande taille (25 à 18 pt) qui tient sur une ligne à côté du texte de droite
+            $tient = function (int $d) use ($b, $f, &$pt) {
+                for ($pt = 25; $pt >= 18; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $d) return true; }
+                $pt = 18; return false;
+            };
+            if (!$tient($dispo) && !empty($b['droite'])) { $bdr = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $tient($dispo + ($bdr[2] - $bdr[0]) + 16); }  // sinon le texte de droite passera dessous (plus bas)
         }
-        $lignes[] = $ligne;
-        foreach ($lignes as $n => $l) $rangs[] = ($n ? array_diff_key($b, ['droite' => 1]) : $b) + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round($pt * 1.55)];
+        $lignes = $decoupe($dispo);
+        $bb = imagettfbbox($pt, 0, $f, $lignes[0]);
+        $seule = null;  // le texte de droite ne tient pas à côté (nom long) : il passe sur sa propre ligne, calé à droite
+        if (!empty($b['droite']) && (count($lignes) > 1 || $bb[2] - $bb[0] > $dispo)) {
+            $seule = $b['droite']; unset($b['droite']);
+            $lignes = $decoupe($dispo + ($bd0 = imagettfbbox($tailles[1], 0, $police[false], $seule))[2] - $bd0[0] + 16);
+        }
+        foreach ($lignes as $n => $l) $rangs[] = ($n ? array_diff_key($b, ['droite' => 1, 'badge' => 1]) : $b) + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round($pt * 1.55)];
+        if ($seule !== null) $rangs[] = ['l' => '', 'droite' => $seule, 'pt' => $tailles[1], 'f' => $police[false], 'h' => 30, 'centre' => false, 'retrait' => 0, 'inverse' => false];
     }
     // 2. Dessin.
     $hauteur = array_sum(array_column($rangs, 'h')) + 40;
@@ -904,6 +938,12 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
         $w = $bb[2] - $bb[0];
         $x = $r['centre'] ? (int)(($largeur - $w) / 2) : $marge + $r['retrait'] * 36;
         $base = $y + (int)round($r['pt'] * 1.2);
+        if (!empty($r['badge'])) {  // « UBER » en blanc sur noir, puis le texte
+            $bd = imagettfbbox(18, 0, $police[true], $r['badge']); $wb = $bd[2] - $bd[0];
+            imagefilledrectangle($im, $x, $base - 18 - 7, $x + $wb + 16, $base + 7, $noir);
+            imagettftext($im, 18, 0, $x + 8, $base, $blanc, $police[true], $r['badge']);
+            $x += $wb + 28;
+        }
         $encre = $noir;
         if ($r['inverse']) { imagefilledrectangle($im, $x - 10, $y + 2, $x + $w + 10, $y + $r['h'] - 2, $noir); $encre = $blanc; }
         imagettftext($im, $r['pt'], 0, $x, $base, $encre, $r['f'], $r['l']);
