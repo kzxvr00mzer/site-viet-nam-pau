@@ -245,7 +245,7 @@ function carte(): array {
     $c = $b;
     $c['place'] = appliquer_perso($b['place'], $perso['place']);
     $c['emporter'] = appliquer_perso($b['emporter'], $perso['emporter']);
-    $c['uber'] = appliquer_perso($b['emporter'], $perso['uber']);
+    $c['uber'] = appliquer_perso($b['uber'] ?? $b['emporter'], $perso['uber']);  // carte Uber Eats à part (menu.json « uber »)
     $c['uber']['nom'] = 'Uber Eats';
     return $c;
 }
@@ -256,7 +256,7 @@ function modifier_carte(array $d): array {
     if ($k === '') throw new InvalidArgumentException('Carte inconnue.');
     $perso = carte_perso(); $p = &$perso[$k];
     $id = (string)($d['id'] ?? '');
-    $base = carte_brute()[$k === 'uber' ? 'emporter' : $k];
+    $base = carte_brute()[$k === 'uber' && !isset(carte_brute()['uber']) ? 'emporter' : $k];
     $connu = false;
     foreach ($base['categories'] as $cat) foreach ($cat['plats'] as $x) if ($x['id'] === $id) $connu = true;
     foreach ($p['ajouts'] as $a) if ($a['id'] === $id) $connu = true;

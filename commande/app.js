@@ -163,13 +163,13 @@ function plat(id) {
 const estEpuise = id => S.epuises.includes(id);
 function nbEpuises() {
   const noms = new Set();
-  ['place', 'emporter'].forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => { if (estEpuise(p.id)) noms.add(p.nom); })));
+  ['place', 'emporter', 'uber'].filter(m => S.carte[m]).forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => { if (estEpuise(p.id)) noms.add(p.nom); })));
   return noms.size;
 }
 /* Tous les plats des deux cartes portant ce nom (un plat épuisé l'est sur place comme à emporter). */
 function idsMemeNom(nom) {
   const ids = [];
-  ['place', 'emporter'].forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => { if (p.nom === nom) ids.push(p.id); })));
+  ['place', 'emporter', 'uber'].filter(m => S.carte[m]).forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => { if (p.nom === nom) ids.push(p.id); })));
   return ids;
 }
 
@@ -517,7 +517,7 @@ function feuille() {
   } else if (f.type === 'epuises') {
     const q = (f.q || '').trim().toLowerCase();
     const noms = new Map();
-    ['place', 'emporter'].forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => {
+    ['place', 'emporter', 'uber'].filter(m => S.carte[m]).forEach(m => S.carte[m].categories.forEach(c => c.plats.forEach(p => {
       if (!noms.has(p.nom)) noms.set(p.nom, p.id);
     })));
     const liste = [...noms.entries()].filter(([n]) => q ? n.toLowerCase().includes(q) : idsMemeNom(n).some(estEpuise));
