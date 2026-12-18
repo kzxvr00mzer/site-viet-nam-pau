@@ -806,7 +806,7 @@ function ticket_blocs(array $c, string $type): array {
     if ($c['mode'] === 'emporter') {
         $ajoute($nom_table, 2, true);
         $b[count($b) - 1]['ajuste'] = true;  // nom du client un peu plus petit, et réduit encore s'il est long (demande de Kevin)
-        $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'EN LIGNE' : 'EMPORTER');
+        $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'En ligne' : 'Emporter');
         $droite = [$c['retrait'] !== '' ? 'pour ' . str_replace(':', 'h', $c['retrait']) : 'dès que prêt'];
     } else {
         $ajoute($nom_table, 2, true);
