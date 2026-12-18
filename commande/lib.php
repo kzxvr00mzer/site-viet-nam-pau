@@ -779,6 +779,8 @@ function ticket_blocs(array $c, string $type): array {
         $b[] = compact('t', 'taille', 'gras', 'centre', 'inverse', 'retrait');
     };
     $trait = function () use ($ajoute) { $ajoute('---'); };
+    // Ligne de plat : même taille au-dessus et en dessous du trait plein, un peu plus petite que le nom de la table (demande de Kevin).
+    $plat = function (string $t, bool $gras, int $retrait = 0) use ($ajoute, &$b) { $ajoute($t, 2, $gras, false, false, $retrait); $b[count($b) - 1]['plat'] = true; };
     if ($type === 'test') {
         $ajoute('TEST OK', 3, true, true);
         $ajoute('Le Vietnam Pau - appli commandes', 1, false, true);
@@ -791,7 +793,8 @@ function ticket_blocs(array $c, string $type): array {
         $deja = $cuis && !array_filter($cuis, function ($l) { return empty($l['annonce']); });
         if ($deja) {
             if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
-            $ajoute($nom_table . ' SUITE', 2, true);
+            $ajoute($nom_table, 3, true, true);  // gros et centré : un ticket assez long pour être attrapé et accroché
+            $ajoute(' SUITE ', 3, true, true, true);
             return $b;
         }
     }
@@ -808,7 +811,7 @@ function ticket_blocs(array $c, string $type): array {
     foreach ($c['lignes'] as $l) {
         if (est_boisson($l)) continue;  // les boissons ne vont pas en cuisine
         if (est_a_suivre($l)) { $attente[] = $l; continue; }
-        $ajoute($l['qte'] . ' x ' . $l['nom'], 2, true);
+        $plat($l['qte'] . ' x ' . $l['nom'], true);
         if (!empty($l['menu'])) $ajoute('(' . $l['menu'] . ')', 1, false, false, false, 1);
         foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
         if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
@@ -816,9 +819,9 @@ function ticket_blocs(array $c, string $type): array {
     if ($attente) {  // pour prévoir, sans lancer : un ticket « SUITE » sortira quand le serveur l'enverra
         $ajoute('===');  // trait plein en gras (demande de Kevin) : en dessous, plats à suivre, à ne pas lancer
         foreach ($attente as $l) {  // en petit, avec options et notes : le ticket « SUITE » ne les redonnera pas
-            $ajoute($l['qte'] . ' x ' . $l['nom'], 1, false, false, false, 1);
-            foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 2);
-            if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 2);
+            $plat($l['qte'] . ' x ' . $l['nom'], false);
+            foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
+            if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
         }
     }
     if ($c['note'] !== '') { $trait(); $ajoute('NOTE : ' . $c['note'], 1, true); }
@@ -872,7 +875,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
         if ($b['t'] === '===') { $rangs[] = ['trait' => true, 'plein' => true, 'h' => 26]; continue; }
-        $pt = $tailles[$b['taille']]; $f = $police[$b['gras']];
+        $pt = !empty($b['plat']) ? 25 : $tailles[$b['taille']]; $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
         $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = '';
