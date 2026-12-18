@@ -552,7 +552,7 @@ function ticketJourHtml(t) {
 }
 function ticketHtml(blocs) {
   return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' : b.t === '===' ? '<hr class="plein">' :
-    (b.droite ? `<p class="t${b.taille}${b.gras ? ' g' : ''} avec-droite"><span>${b.badge ? `<span class="inv badge">${esc(b.badge)}</span> ` : ''}${esc(b.t)}</span><span class="droite">${esc(b.droite)}</span></p>` : `<p class="t${b.taille}${b.plat ? ' plat' : ''}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`)).join('')}
+    (b.droite ? `<p class="t${b.taille}${b.ajuste ? ' plat' : ''}${b.gras ? ' g' : ''} avec-droite"><span>${b.badge ? `<span class="inv badge">${esc(b.badge)}</span> ` : ''}${esc(b.t)}</span><span class="droite">${esc(b.droite)}</span></p>` : `<p class="t${b.taille}${b.plat ? ' plat' : ''}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`)).join('')}
     </div></div>`;
 }
 

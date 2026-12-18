@@ -805,6 +805,7 @@ function ticket_blocs(array $c, string $type): array {
     $heure = str_replace(':', 'h', (string)($c['heure'] ?? ''));
     if ($c['mode'] === 'emporter') {
         $ajoute($nom_table, 2, true);
+        $b[count($b) - 1]['ajuste'] = true;  // nom du client un peu plus petit, et réduit encore s'il est long (demande de Kevin)
         $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'EN LIGNE' : 'EMPORTER');
         $droite = [$c['retrait'] !== '' ? 'pour ' . str_replace(':', 'h', $c['retrait']) : 'dès que prêt'];
     } else {
@@ -887,7 +888,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
         if (!empty($b['badge'])) { $bd = imagettfbbox(18, 0, $police[true], $b['badge']); $dispo -= ($bd[2] - $bd[0]) + 28; }
-        $decoupe = function (int $dispo) use ($b, $pt, $f) {
+        $decoupe = function (int $dispo) use ($b, &$pt, $f) {
             $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = ''; $lignes = [];
             foreach ($mots as $m) {
                 // mot plus large que la ligne (ex. « JEAN-CHRISTOPHE ») : coupé en morceaux qui tiennent
@@ -904,6 +905,13 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             $lignes[] = $ligne;
             return $lignes;
         };
+        if (!empty($b['ajuste'])) {  // plus grande taille (25 à 18 pt) qui tient sur une ligne à côté du texte de droite
+            $tient = function (int $d) use ($b, $f, &$pt) {
+                for ($pt = 25; $pt >= 18; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $d) return true; }
+                $pt = 18; return false;
+            };
+            if (!$tient($dispo) && !empty($b['droite'])) { $bdr = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $tient($dispo + ($bdr[2] - $bdr[0]) + 16); }  // sinon le texte de droite passera dessous (plus bas)
+        }
         $lignes = $decoupe($dispo);
         $bb = imagettfbbox($pt, 0, $f, $lignes[0]);
         $seule = null;  // le texte de droite ne tient pas à côté (nom long) : il passe sur sa propre ligne, calé à droite
