@@ -484,7 +484,12 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
 
   /* ---------- Reprise de l'état au chargement ---------- */
   var saved = store.get(KEY), clicked = store.get(KEY_CLICK);
-  if (saved) { renderTicket(saved, false); sync(); }
+  if (saved) {
+    renderTicket(saved, false); sync();
+    serveur("lots").then(function (j) {   // remise à zéro par le restaurant : ce téléphone peut rejouer une fois
+      if (j.tour && saved.t < j.tour * 1000) { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_CLICK); } catch (e) {} location.reload(); }
+    });
+  }
   else {
     serveur("lots").then(function (j) { if (j.lots && !spinning) setLots(j.lots); });
     if (clicked) startCountdown(clicked);

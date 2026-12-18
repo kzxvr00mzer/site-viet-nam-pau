@@ -14,7 +14,7 @@ $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 try {
     switch ($action) {
         case 'lots':    // pour dessiner la roue (sans les pourcentages)
-            json_sortie(['lots' => roue_lots_publics()]);
+            json_sortie(['lots' => roue_lots_publics(), 'tour' => roue_tour()]);
         case 'tirer':
             if (!$post) json_sortie(['erreur' => 'POST attendu.'], 405);
             json_sortie(['ticket' => roue_tirer((string)($d['appareil'] ?? '')), 'lots' => roue_lots_publics()]);
