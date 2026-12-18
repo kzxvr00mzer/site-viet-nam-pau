@@ -38,6 +38,8 @@ function db(): PDO {
     $pdo->exec('PRAGMA busy_timeout = 5000');
     $pdo->exec('CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS jetons (hash TEXT PRIMARY KEY, expire INTEGER)');
+    // Prénom du serveur gardé aussi côté serveur, pour chaque téléphone connecté (si le téléphone efface sa mémoire).
+    if (!in_array('serveur', array_column($pdo->query('PRAGMA table_info(jetons)')->fetchAll(), 'name'), true)) $pdo->exec('ALTER TABLE jetons ADD COLUMN serveur TEXT DEFAULT ""');
     $pdo->exec('CREATE TABLE IF NOT EXISTS essais (ip TEXT, t INTEGER)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS commandes (
         id INTEGER PRIMARY KEY AUTOINCREMENT, jour TEXT, numero INTEGER, cree INTEGER,
@@ -149,6 +151,15 @@ function est_connecte(): bool {
     $st = db()->prepare('SELECT 1 FROM jetons WHERE hash = ?');
     $st->execute([hash('sha256', $j)]);
     return (bool)$st->fetchColumn();
+}
+
+/** Prénom du serveur de ce téléphone (lié à sa connexion). */
+function serveur_appareil(?string $nouveau = null): string {
+    $h = hash('sha256', $_COOKIE[COOKIE_NAME] ?? '');
+    if ($nouveau !== null) db()->prepare('UPDATE jetons SET serveur = ? WHERE hash = ?')->execute([texte_court($nouveau, 20), $h]);
+    $st = db()->prepare('SELECT serveur FROM jetons WHERE hash = ?');
+    $st->execute([$h]);
+    return (string)$st->fetchColumn();
 }
 
 function deconnecter(bool $partout = false): void {
@@ -554,8 +565,9 @@ function commandes_jour(string $jour): array {
 function stats_plats(string $du, string $au): array {
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $du) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $au)) throw new InvalidArgumentException('Dates invalides.');
     if ($du > $au) { $t = $du; $du = $au; $au = $t; }
-    $st = db()->prepare('SELECT jour, service, mode, canal, couverts, lignes, suite FROM commandes WHERE jour BETWEEN ? AND ? AND etat != "annulee"');
-    $st->execute([$du, $au]);
+    $st = db()->prepare('SELECT jour, service, mode, canal, couverts, lignes, suite FROM commandes WHERE jour BETWEEN ? AND ? AND etat != "annulee" AND cree >= ?');
+    $depuis = (int)reglage('stats_depuis', '0');
+    $st->execute([$du, $au, $depuis]);
     $zero = ['midi_place' => 0, 'midi_emporter' => 0, 'midi_uber' => 0, 'soir_place' => 0, 'soir_emporter' => 0, 'soir_uber' => 0];
     $plats = [];
     $tot = ['commandes' => $zero, 'couverts' => $zero, 'ca' => $zero, 'jours' => []];
@@ -585,7 +597,7 @@ function stats_plats(string $du, string $au): array {
         }
     }
     $tot['jours'] = count($tot['jours']);
-    return ['du' => $du, 'au' => $au, 'total' => $tot, 'plats' => array_values($plats)];
+    return ['du' => $du, 'au' => $au, 'total' => $tot, 'plats' => array_values($plats), 'depuis' => $depuis, 'pin' => reglage('stats_pin') !== null];
 }
 
 /** Commandes à emporter d'un client (recherche sur le nom, tous les jours). */
@@ -1223,6 +1235,23 @@ function roue_liste(string $q = ''): array {
     arsort($stats['parlot']);
     return ['tickets' => $tickets, 'stats' => $stats, 'lots' => roue_lots(), 'pin' => reglage('roue_pin') !== null, 'tour' => roue_tour(),
             'min' => ROUE_MIN_LOTS, 'max' => ROUE_MAX_LOTS];
+}
+
+/** Remise à zéro des statistiques, protégée par un code (choisi à la première remise à zéro).
+ *  Les commandes et archives ne sont pas effacées : les statistiques comptent seulement à partir de maintenant. */
+function stats_remise_a_zero(string $pin): array {
+    if (!preg_match('/^\d{4,8}$/', $pin)) throw new InvalidArgumentException('Le code doit faire 4 à 8 chiffres.');
+    if (trop_d_essais()) throw new InvalidArgumentException('Trop d\'essais, réessayez dans quelques minutes.');
+    $h = reglage('stats_pin');
+    if ($h === null) {
+        set_reglage('stats_pin', password_hash($pin, PASSWORD_DEFAULT));
+    } elseif (!password_verify($pin, $h)) {
+        db()->prepare('INSERT INTO essais (ip, t) VALUES (?, ?)')->execute([ip(), time()]);
+        usleep(400000);
+        throw new InvalidArgumentException('Code incorrect.');
+    }
+    set_reglage('stats_depuis', (string)time());
+    return ['ok' => true, 'depuis' => time()];
 }
 
 /** Code PIN que le personnel tape sur le téléphone du client pour valider un gain. */

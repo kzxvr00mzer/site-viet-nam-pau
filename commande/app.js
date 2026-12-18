@@ -442,6 +442,19 @@ function feuille() {
       <button class="btn principal large" data-a="valider-perso">Ajouter à la commande</button>`;
   } else if (f.type === 'panier') {
     contenu = contenuPanier(true);
+  } else if (f.type === 'stats-raz') {
+    const pin = S.stats.data && S.stats.data.pin;
+    contenu = `<h3>Remettre les statistiques à zéro ?</h3>
+      <p class="aide">Les statistiques repartiront de zéro à partir de maintenant. Les commandes, les tables et les archives ne sont pas effacées.</p>
+      ${pin ? '' : '<p class="aide"><b>Premier usage :</b> le code que vous tapez devient le code de remise à zéro.</p>'}
+      <label class="champ">Code de sécurité<input type="password" class="pin-stats" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      <button class="btn danger large" data-a="stats-raz-ok">Remettre à zéro</button>
+      <button class="btn large" data-a="fermer">Annuler</button>`;
+  } else if (f.type === 'prenom') {
+    contenu = `<h3>👤 Qui utilise ce téléphone ?</h3>
+      <p class="aide">Votre prénom est gardé en mémoire sur ce téléphone. Il apparaît sur les tickets et à côté de vos tables. Modifiable dans Réglages.</p>
+      <label class="champ">Prénom du serveur<input type="text" class="prenom-serveur" maxlength="20" data-champ="serveur" value="${esc(LS.get('serveur', ''))}" autocomplete="given-name" enterkeyhint="done"></label>
+      <button class="btn principal large" data-a="fermer">OK</button>`;
   } else if (f.type === 'note') {
     const l = S.brouillon.lignes[f.i];
     contenu = `<h3>${esc(l.nom)}</h3>
@@ -986,7 +999,9 @@ function vueStats() {
     <div class="puces">${puce('service', '', 'Midi + soir')}${puce('service', 'midi', 'Midi')}${puce('service', 'soir', 'Soir')}</div>
     <div class="puces">${puce('mode', '', 'Tout')}${puce('mode', 'place', 'Sur place')}${puce('mode', 'emporter', 'À emporter')}${puce('mode', 'uber', 'Uber Eats')}</div>
     <div class="puces">${puce('type', 'plat', 'Plats')}${puce('type', 'menu', 'Menus')}${puce('type', 'boisson', 'Boissons')}</div>
-    ${st.charge && d ? '<p class="aide">Mise à jour…</p>' : ''}${corps}`;
+    ${st.charge && d ? '<p class="aide">Mise à jour…</p>' : ''}${corps}
+    ${d && d.depuis ? `<p class="aide">Statistiques comptées depuis la remise à zéro du ${new Date(d.depuis * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.</p>` : ''}
+    <button class="btn danger" data-a="stats-raz">Remettre les statistiques à zéro…</button>`;
 }
 
 /** Réglages › Gérer la carte : une carte par onglet (sur place, à emporter, Uber Eats). */
@@ -1198,6 +1213,13 @@ const actions = {
       await api('carte_modif', { carte: f.carte, action: 'ajouter', cat: f.cat, nom: v('.aj-nom'), prix: v('.aj-prix'), desc: v('.aj-desc') });
       await rechargerCarte(); S.feuille = null; toast('Article ajouté', 'ok'); rendre();
     } catch (e) { toast(e.message, 'alerte'); }
+  },
+  'stats-raz'() { S.feuille = { type: 'stats-raz' }; S.focus = '.pin-stats'; rendre(); },
+  async 'stats-raz-ok'() {
+    const i = document.querySelector('.pin-stats'), pin = i ? i.value.trim() : '';
+    if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code (4 à 8 chiffres).', 'alerte'); return; }
+    try { await api('stats_raz', { pin }); S.feuille = null; toast('Statistiques remises à zéro.'); chargerStats(); }
+    catch (e) { toast(e.message, 'alerte'); if (i) { i.value = ''; i.focus(); } }
   },
   'stats-ouvrir'() { S.stats.ouvert = !S.stats.ouvert; if (S.stats.ouvert) chargerStats(); else rendre(); },
   'stats-f'(el) { S.stats[el.dataset.f] = el.dataset.v; if (el.dataset.f === 'periode') chargerStats(); else rendre(); },
@@ -1485,7 +1507,7 @@ $app.addEventListener('input', e => {
   if (!c) return;
   if (c === 'note-cmd') { S.brouillon.note = el.value; sauver(); }
   else if (c === 'client') { S.brouillon.client = el.value; sauver(); }
-  else if (c === 'serveur') LS.set('serveur', el.value.trim());
+  else if (c === 'serveur') { LS.set('serveur', el.value.trim()); clearTimeout(S.tServeur); S.tServeur = setTimeout(() => api('serveur', { serveur: LS.get('serveur', '') }).catch(() => {}), 600); }
   else if (c === 'client-archive') {
     S.archives.q = el.value; S.archives.clients = null; S.focus = '[data-champ="client-archive"]'; rendre();
     clearTimeout(chercherClient.t); chercherClient.t = setTimeout(chercherClient, 300);
@@ -1550,6 +1572,10 @@ async function rafraichir() {
   S.commandes = j.commandes; S.imprimante = j.imprimante;
   if (j.carte_v && S.carteV && j.carte_v !== S.carteV) { try { await rechargerCarte(); } catch (e) { /* au prochain passage */ } }  // carte changée sur un autre téléphone
   if (j.carte_v) S.carteV = j.carte_v;
+  // Prénom du serveur : gardé sur le téléphone et sur le serveur (si le téléphone l'a oublié, on le reprend)
+  if (j.serveur && !LS.get('serveur', '')) LS.set('serveur', j.serveur);
+  else if (!j.serveur && LS.get('serveur', '') && !S.serveurEnvoye) { S.serveurEnvoye = true; api('serveur', { serveur: LS.get('serveur', '') }).catch(() => {}); }
+  if (!LS.get('serveur', '') && !S.feuille && !S.prenomDemande) { S.prenomDemande = true; S.feuille = { type: 'prenom' }; S.focus = '.prenom-serveur'; rendre(); }
   if (JSON.stringify(j.epuises || []) !== JSON.stringify(S.epuises)) { S.epuises = j.epuises || []; carteActive.memo = null; }
   const ids = new Set(j.commandes.map(c => c.id));
   if (avant) {

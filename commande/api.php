@@ -31,7 +31,9 @@ try {
             $cmds = commandes_du_jour();
             $imp = etat_imprimante();
             $imp['active'] = reglage('imprimante_active') === '1';
-            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'epuises' => epuises(), 'carte_v' => substr(md5((string)reglage('carte_perso', '') . filemtime(__DIR__ . '/menu.json')), 0, 8), 'maintenant' => time()]);
+            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'epuises' => epuises(), 'carte_v' => substr(md5((string)reglage('carte_perso', '') . filemtime(__DIR__ . '/menu.json')), 0, 8), 'serveur' => serveur_appareil(), 'maintenant' => time()]);
+        case 'serveur':  // prénom du serveur de ce téléphone, gardé en mémoire
+            json_sortie(['serveur' => serveur_appareil((string)($d['serveur'] ?? ''))]);
         case 'statut':  // en_cours | prete | servie | annulee
             $etat = (string)($d['etat'] ?? '');
             if (!in_array($etat, ['en_cours', 'prete', 'servie', 'annulee'], true)) json_sortie(['erreur' => 'État inconnu.'], 400);
@@ -59,6 +61,8 @@ try {
             json_sortie(['jours' => jours_archives()]);
         case 'archive':
             json_sortie(['commandes' => commandes_jour((string)($d['jour'] ?? ''))]);
+        case 'stats_raz':     // remise à zéro des statistiques (code demandé)
+            json_sortie(stats_remise_a_zero((string)($d['pin'] ?? '')));
         case 'stats':
             json_sortie(stats_plats((string)($d['du'] ?? ''), (string)($d['au'] ?? '')));
         case 'clients':
