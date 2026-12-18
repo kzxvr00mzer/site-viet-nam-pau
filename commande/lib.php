@@ -803,8 +803,7 @@ function ticket_blocs(array $c, string $type): array {
         if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
     }
     if ($attente) {  // pour prévoir, sans lancer : un ticket « SUITE » sortira quand le serveur l'enverra
-        $trait();
-        $ajoute(' À SUIVRE - NE PAS LANCER ', 1, true, true, true);
+        $ajoute('===');  // trait plein en gras (demande de Kevin) : en dessous, plats à suivre, à ne pas lancer
         foreach ($attente as $l) $ajoute($l['qte'] . ' x ' . $l['nom'], 1, false, false, false, 1);
     }
     if ($c['note'] !== '') { $trait(); $ajoute('NOTE : ' . $c['note'], 1, true); }
@@ -832,6 +831,7 @@ function ticket_xml(array $c, string $type): string {
     $x = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en" smooth="true"/>';
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $x .= '<text align="left" dw="false" dh="false" em="false" reverse="false">' . str_repeat('-', 42) . '&#10;</text>'; continue; }
+        if ($b['t'] === '===') { $x .= '<text align="left" dw="false" dh="false" em="true" reverse="false">' . str_repeat('=', 42) . '&#10;</text>'; continue; }
         if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
             $g = str_repeat('    ', $b['retrait']) . $b['t'];
             $pad = max(1, 42 - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
@@ -856,6 +856,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
     $rangs = [];
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
+        if ($b['t'] === '===') { $rangs[] = ['trait' => true, 'plein' => true, 'h' => 26]; continue; }
         $pt = $tailles[$b['taille']]; $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
@@ -877,7 +878,8 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
     $y = 10;
     foreach ($rangs as $r) {
         if (!empty($r['trait'])) {
-            for ($xx = $marge; $xx < $largeur - $marge; $xx += 12) imagefilledrectangle($im, $xx, $y + 10, $xx + 6, $y + 11, $noir);
+            if (!empty($r['plein'])) imagefilledrectangle($im, $marge, $y + 10, $largeur - $marge, $y + 15, $noir);
+            else for ($xx = $marge; $xx < $largeur - $marge; $xx += 12) imagefilledrectangle($im, $xx, $y + 10, $xx + 6, $y + 11, $noir);
             $y += $r['h']; continue;
         }
         $bb = imagettfbbox($r['pt'], 0, $r['f'], $r['l']);

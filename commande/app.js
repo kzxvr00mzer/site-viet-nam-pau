@@ -539,7 +539,7 @@ function ticketJourHtml(t) {
     ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="reimprimer" data-id="${t.commande}">Réimprimer</button>` : ''}</div>`;
 }
 function ticketHtml(blocs) {
-  return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' :
+  return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' : b.t === '===' ? '<hr class="plein">' :
     (b.droite ? `<p class="t${b.taille}${b.gras ? ' g' : ''} avec-droite"><span>${esc(b.t)}</span><span class="droite">${esc(b.droite)}</span></p>` : `<p class="t${b.taille}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`)).join('')}
     </div></div>`;
 }
