@@ -104,6 +104,7 @@ function rendre() {
     const chip = $app.querySelector(`.cats [data-c="${S.cat}"]`);
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
+  ajusterTickets($app);
   if (S.focus) { const el = $app.querySelector(S.focus); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } S.focus = null; }
 }
 function rendreToast() {
@@ -549,6 +550,15 @@ function ticketJourHtml(t) {
     <p class="ticket-entete"><b>${esc(t.mode === 'emporter' ? t.table : nomTable(t.table))}</b> · ${t.heure.replace(':', 'h')}${t.type === 'reimpression' ? ' · réimpression' : ''}${t.serveur ? ' · ' + esc(t.serveur) : ''}<span class="tk tk-${t.etat}">${etatTicket(t)}</span></p>
     ${ticketHtml(t.blocs)}
     ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="reimprimer" data-id="${t.commande}">Réimprimer</button>` : ''}</div>`;
+}
+/** Aperçu des tickets : chaque plat sur une ligne, police réduite jusqu'à ~78 % ; au-delà, sur 2 lignes (comme à l'impression). */
+function ajusterTickets(racine) {
+  racine.querySelectorAll('.ticket p.tplat:not(.avec-droite)').forEach(p => {
+    p.style.whiteSpace = 'nowrap';
+    let fs = parseFloat(getComputedStyle(p).fontSize); const min = fs * 0.78;
+    while (p.scrollWidth > p.clientWidth && fs > min) { fs -= 0.5; p.style.fontSize = fs + 'px'; }
+    if (p.scrollWidth > p.clientWidth) { p.style.fontSize = ''; p.style.whiteSpace = ''; }
+  });
 }
 function ticketHtml(blocs) {
   return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' : b.t === '===' ? '<hr class="plein">' :

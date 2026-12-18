@@ -867,10 +867,12 @@ function ticket_xml(array $c, string $type): string {
                 $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
         }
-        $x .= sprintf('<text align="%s" dw="%s" dh="%s" em="%s" reverse="%s">%s&#10;</text>',
-            $b['centre'] ? 'center' : 'left', $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false',
+        $ligne = str_repeat('    ', $b['retrait']) . $b['t'];
+        $petite = !empty($b['plat']) && mb_strlen($ligne) > 42 && mb_strlen($ligne) <= 56;  // police B (56 car.) pour garder le plat sur une ligne
+        $x .= sprintf('%s<text align="%s" dw="%s" dh="%s" em="%s" reverse="%s">%s&#10;</text>%s',
+            $petite ? '<text font="font_b"/>' : '', $b['centre'] ? 'center' : 'left', $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false',
             $b['gras'] ? 'true' : 'false', $b['inverse'] ? 'true' : 'false',
-            x(str_repeat('    ', $b['retrait']) . $b['t']));
+            x($ligne), $petite ? '<text font="font_a"/>' : '');
     }
     return $x . '<feed line="3"/><cut type="feed"/></epos-print>';
 }
@@ -906,6 +908,10 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             $lignes[] = $ligne;
             return $lignes;
         };
+        if (!empty($b['plat'])) {  // plat sur une seule ligne : police réduite de 23 à 18 pt si besoin, sinon sur 2 lignes (demande de Kevin)
+            for ($pt = 23; $pt >= 18; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $dispo) break; }
+            if ($pt < 18) $pt = 23;
+        }
         if (!empty($b['ajuste'])) {  // plus grande taille (22 à 16 pt) qui tient sur une ligne à côté du texte de droite
             $tient = function (int $d) use ($b, $f, &$pt) {
                 for ($pt = 22; $pt >= 16; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $d) return true; }
