@@ -84,15 +84,13 @@ function rendre() {
     <header class="barre">
       <nav class="onglets">
         <button data-a="vue" data-v="nouvelle" class="${S.vue === 'nouvelle' ? 'actif' : ''}">Commande</button>
-        <button data-a="vue" data-v="cuisine" class="${S.vue === 'cuisine' ? 'actif' : ''}">${ecranCuisine() ? `Cuisine${nbCuisine ? ` <b class="pastille">${nbCuisine}</b>` : ''}` : 'Service'}</button>
-        <button data-a="vue" data-v="tables" class="${S.vue === 'tables' ? 'actif' : ''}">Tables</button>
-        <button data-a="vue" data-v="roue" class="icone ${S.vue === 'roue' ? 'actif' : ''}" aria-label="Gains de la roue des avis">🎁</button>
-        <button data-a="vue" data-v="archives" class="icone ${S.vue === 'archives' ? 'actif' : ''}" aria-label="Archives">🗂</button>
-        <button data-a="vue" data-v="reglages" class="icone ${S.vue === 'reglages' ? 'actif' : ''}" aria-label="Réglages">⚙</button>
+        ${ecranCuisine() ? `<button data-a="vue" data-v="cuisine" class="${S.vue === 'cuisine' ? 'actif' : ''}">Cuisine${nbCuisine ? ` <b class="pastille">${nbCuisine}</b>` : ''}</button>` : ''}
+        <button data-a="vue" data-v="tables" class="${S.vue === 'tables' || (S.vue === 'cuisine' && !ecranCuisine()) ? 'actif' : ''}">Tables${nbTablesOuvertes() ? ` <b class="pastille">${nbTablesOuvertes()}</b>` : ''}</button>
+        <button data-a="menu-plus" class="icone ${['roue', 'archives', 'reglages'].includes(S.vue) ? 'actif' : ''}" aria-label="Menu : cadeaux, archives, réglages">☰</button>
       </nav>
     </header>
     ${alerteImprimante()}${alerteBoite()}
-    <main class="vue-${S.vue}${large ? ' caisse' : ''}">${({ nouvelle: vueNouvelle, cuisine: () => (ecranCuisine() ? vueCuisine() : vueService()), tables: vueTables, archives: vueArchives, roue: vueRoue }[S.vue] || vueReglages)()}</main>
+    <main class="vue-${S.vue}${large ? ' caisse' : ''}">${({ nouvelle: vueNouvelle, cuisine: () => (ecranCuisine() ? vueCuisine() : vueTables()), tables: vueTables, archives: vueArchives, roue: vueRoue }[S.vue] || vueReglages)()}</main>
     ${large ? barrePanier() : ''}
     ${S.feuille ? feuille() : ''}
     <div id="toast"></div>`;
@@ -184,7 +182,7 @@ function vueNouvelle() {
       <button class="grand-choix emporter" data-a="mode" data-m="emporter"><span class="ico">🥡</span><b>À emporter</b><small>Carte à emporter</small></button>
       <button class="grand-choix uber" data-a="mode" data-m="uber"><span class="ico">🛵</span><b>Uber Eats</b><small>Carte à emporter</small></button>
       ${S.derniere ? `<button class="btn" data-a="apercu" data-id="${S.derniere}">🧾 Voir le ticket de la dernière commande</button>` : ''}
-      ${enCours ? `<button class="btn lien" data-a="vue" data-v="cuisine">${enCours} commande${enCours > 1 ? 's' : ''} en cours en cuisine</button>` : ''}
+      ${enCours ? `<button class="btn lien" data-a="vue" data-v="tables">${enCours} commande${enCours > 1 ? 's' : ''} en cours en cuisine</button>` : ''}
     </section>`;
   }
   if (b.mode === 'place' && !b.table) {
@@ -442,6 +440,13 @@ function feuille() {
       <button class="btn principal large" data-a="valider-perso">Ajouter à la commande</button>`;
   } else if (f.type === 'panier') {
     contenu = contenuPanier(true);
+  } else if (f.type === 'menu') {
+    contenu = `<h3>Menu</h3>
+      <div class="menu-plus">
+        <button class="btn large" data-a="vue" data-v="roue">🎁 Cadeaux de la roue<small>Valider un gain d'un client</small></button>
+        <button class="btn large" data-a="vue" data-v="archives">🗂 Archives<small>Commandes des jours passés, clients</small></button>
+        <button class="btn large" data-a="vue" data-v="reglages">⚙ Réglages<small>Prénom, imprimante, carte, statistiques</small></button>
+      </div>`;
   } else if (f.type === 'stats-raz') {
     const pin = S.stats.data && S.stats.data.pin;
     contenu = `<h3>Remettre les statistiques à zéro ?</h3>
@@ -611,28 +616,22 @@ function recap(cmds, avecTotal = true) {
     ${avecTotal ? `<p class="total">Total indicatif <b>${euro(totalCmds(cmds))}</b></p>` : ''}`;
 }
 
+/** Onglet Tables : les chiffres du service puis une carte par table (plats donnés, suite, ajouter, tickets) et par commande à emporter. */
+function nbTablesOuvertes() {
+  const sv = serviceActuel();
+  return new Set(S.commandes.filter(c => c.mode !== 'emporter' && !c.liberee && c.etat !== 'annulee' && c.service === sv).map(c => c.table_nom)).size
+    + S.commandes.filter(c => c.mode === 'emporter' && (c.etat === 'en_cours' || c.etat === 'prete')).length;
+}
 function vueTables() {
   const sv = serviceActuel();
-  const tables = new Map();
-  S.commandes.filter(c => c.mode !== 'emporter' && !c.liberee && c.etat !== 'annulee' && c.service === sv)
-    .forEach(c => { if (!tables.has(c.table_nom)) tables.set(c.table_nom, []); tables.get(c.table_nom).push(c); });
-  const emp = S.commandes.filter(c => c.mode === 'emporter' && (c.etat === 'en_cours' || c.etat === 'prete'));
-  const tri = [...tables.entries()].sort((a, b) => (parseInt(a[0], 10) || 999) - (parseInt(b[0], 10) || 999));
-  const etats = etatsTables();
+  const tables = new Set(S.commandes.filter(c => c.mode !== 'emporter' && !c.liberee && c.etat !== 'annulee' && c.service === sv).map(c => c.table_nom));
+  const ouvertes = S.commandes.filter(c => c.mode !== 'emporter' && !c.liberee && c.etat !== 'annulee' && c.service === sv);
+  const couv = [...tables].reduce((s, t) => s + Math.max(0, ...ouvertes.filter(c => c.table_nom === t).map(c => c.couverts || 0)), 0);
+  const emp = S.commandes.filter(c => c.mode === 'emporter' && (c.etat === 'en_cours' || c.etat === 'prete')).length;
   const duService = S.commandes.filter(c => c.etat !== 'annulee' && c.service === sv);
-  const couv = tri.reduce((s, [, cmds]) => s + Math.max(0, ...cmds.map(c => c.couverts || 0)), 0);
-  return `<h2>Tables installées · service du ${sv}</h2>
-    <p class="chiffres"><span><b>${tri.length}</b> / ${S.tables} tables</span><span><b>${couv}</b> couverts</span><span><b>${emp.length}</b> à emporter en attente</span><span><b>${euro(totalCmds(duService))}</b> du service</span></p>
-    ${tri.length ? `<div class="mur-tables">${tri.map(([t, cmds]) => {
-      const e = etats.get(t);
-      return `<button class="carte-table ${e.classe}" data-a="voir-table" data-t="${esc(t)}">
-        <b>${esc(nomTable(t))}</b>${tagServeur(cmds)}<span>${cmds.length} envoi${cmds.length > 1 ? 's' : ''} · installée depuis <b>${e.min} min</b></span>
-        <span>${e.classe === 'prep' ? 'en préparation' : e.classe === 'prete' ? '🔔 prête à servir' : 'servie'}</span>${e.attente ? '<span class="tag-suivre">⏸ suite en attente</span>' : ''}${dessertsADemander(t).length ? '<span class="tag-dessert">🍨 dessert à demander</span>' : ''}<em>${euro(totalCmds(cmds))}</em></button>`;
-    }).join('')}</div>` : '<p class="vide">Aucune table installée pour le moment.</p>'}
-    ${emp.length ? `<h2>À emporter en attente</h2><div class="mur-tables">${emp.map(c => `<button class="carte-table emp" data-a="apercu" data-id="${c.id}">${c.canal ? etiquette(c) : ''}<b>${esc(c.table_nom)}</b>
-      <span>${c.retrait ? 'retrait ' + c.retrait.replace(':', 'h') : 'dès que prêt'}</span><span>${etatTxt(c)}</span><em>${euro(totalCmds([c]))}</em></button>`).join('')}</div>` : ''}`;
+  return `<p class="chiffres"><span>Service du ${sv}</span><span><b>${tables.size}</b> / ${S.tables} tables</span><span><b>${couv}</b> couverts</span><span><b>${emp}</b> à emporter</span><span><b>${euro(totalCmds(duService))}</b></span></p>
+    ${vueService()}`;
 }
-
 function vueArchives() {
   const a = S.archives;
   if (!a.jours) return '<p class="vide">Chargement des archives…</p>';
@@ -1225,6 +1224,7 @@ const actions = {
   'stats-f'(el) { S.stats[el.dataset.f] = el.dataset.v; if (el.dataset.f === 'periode') chargerStats(); else rendre(); },
   'stats-du'(el) { S.stats.du = el.value; chargerStats(); },
   'stats-au'(el) { S.stats.au = el.value; chargerStats(); },
+  'menu-plus'() { S.feuille = { type: 'menu' }; rendre(); },
   vue(el) {
     S.vue = el.dataset.v; S.feuille = null; LS.set('vue', S.vue);
     if (S.vue === 'reglages') chargerReglages();
@@ -1588,7 +1588,7 @@ async function rafraichir() {
   S.connu = { ids, etats: Object.fromEntries(j.commandes.map(c => [c.id, c.etat])) };
   const empreinte = JSON.stringify([j.commandes, j.imprimante, j.carte_v]);
   if (S.vue === 'roue' && !S.roue.edit && !saisieEnCours()) chargerRoue();
-  if ((empreinte === rafraichir.derniere && S.vue !== 'cuisine') || S.vue === 'archives' || S.vue === 'roue') { rafraichir.derniere = empreinte; return; }
+  if ((empreinte === rafraichir.derniere && S.vue !== 'cuisine' && S.vue !== 'tables') || S.vue === 'archives' || S.vue === 'roue') { rafraichir.derniere = empreinte; return; }
   rafraichir.derniere = empreinte;
   if (!saisieEnCours() && !S.feuille && !S.drag) rendre();
 }
