@@ -258,23 +258,33 @@ function carte(): array {
     $c['emporter'] = appliquer_perso($b['emporter'], $perso['emporter']);
     $c['uber'] = appliquer_perso($b['uber'] ?? $b['emporter'], $perso['uber']);  // carte Uber Eats à part (menu.json « uber »)
     $c['uber']['nom'] = 'Uber Eats';
-    foreach (CARTES_PERSO as $k) $c[$k] = plats_speciaux($c[$k]);
+    foreach (CARTES_PERSO as $k) $c[$k] = plats_speciaux($c[$k], $k);
     return $c;
 }
 
 /** Menus (menus, formules, plateau) : chaque étape (sauf boisson et garniture) propose « ✎ Plat spécial » (ou Entrée / Dessert spécial) à taper, pour un plat qui
  *  n'est pas encore sur la carte (demande de Kevin). Ajouté en dernier : les indices des autres choix ne bougent pas. */
 const CATS_MENUS = ['menus', 'formules', 'plateau'];
-function plats_speciaux(array $c): array {
+function plats_speciaux(array $c, string $k = ''): array {
+    $memo = plats_memo();
     foreach ($c['categories'] as &$cat) {
         foreach ($cat['plats'] as &$p) {
             if (empty($p['choix']) || (empty($p['menu']) && !in_array($cat['id'], CATS_MENUS, true))) continue;
-            foreach ($p['choix'] as &$ch) {
+            foreach ($p['choix'] as $i => &$ch) {
                 $lab = mb_strtolower((string)$ch['label']);
-                if (preg_match('/boisson|garniture|accompagnement/u', $lab)) continue;
-                foreach ($ch['options'] as $o) if (!empty($o['libre'])) continue 2;  // déjà un choix à taper (« Autre entrée »)
-                $n = strpos($lab, 'dessert') !== false ? 'Dessert spécial' : (strpos($lab, 'entrée') !== false ? 'Entrée spéciale' : 'Plat spécial');
-                $ch['options'][] = ['n' => $n, 'libre' => true, 'special' => true];
+                $libre = false; foreach ($ch['options'] as $o) if (!empty($o['libre'])) $libre = true;  // déjà un choix à taper (« Autre entrée »)
+                if (!$libre && !preg_match('/boisson|garniture|accompagnement/u', $lab)) {
+                    $n = strpos($lab, 'dessert') !== false ? 'Dessert spécial' : (strpos($lab, 'entrée') !== false ? 'Entrée spéciale' : 'Plat spécial');
+                    $ch['options'][] = ['n' => $n, 'libre' => true, 'special' => true];
+                }
+                // Plats spéciaux déjà tapés dans cette étape : ensuite proposés comme des choix normaux (demande de Kevin).
+                // Ajoutés après « Plat spécial » : les indices des autres choix ne bougent pas quand la liste s'allonge.
+                $deja = array_map('mb_strtolower', array_column($ch['options'], 'n'));
+                foreach (($memo[$k][$p['id']][$i] ?? []) as $m) {
+                    if (in_array(mb_strtolower($m['n']), $deja, true)) continue;
+                    $deja[] = mb_strtolower($m['n']);
+                    $ch['options'][] = ['n' => $m['n'], 'memo' => true] + (!empty($m['hc']) ? ['hc' => true] : []);
+                }
             }
             unset($ch);
         }
@@ -329,6 +339,8 @@ function modifier_carte(array $d): array {
                 }
             }
             $p['modifs'][$id] = $m;
+            // Les plats spéciaux gardés en mémoire sont dans la liste enregistrée (ou ont été retirés) : mémoire de ce menu vidée.
+            $mm = plats_memo(); unset($mm[$k][$id]); set_reglage('plats_memo', json_encode($mm, JSON_UNESCAPED_UNICODE));
             break;
         case 'annuler_modif': unset($p['modifs'][$id]); break;
         case 'ajouter':
@@ -361,6 +373,20 @@ function plats_index(string $mode): array {
     return $idx[$mode];
 }
 
+/** Plats spéciaux tapés dans les menus, gardés en mémoire : [carte][id du menu][n° d'étape] => [['n' => nom, 'hc' => bool], …]. */
+function plats_memo(): array {
+    $m = json_decode((string)reglage('plats_memo', '{}'), true);
+    return is_array($m) ? $m : [];
+}
+function memoriser_special(string $k, string $id, int $i, string $nom, bool $hc): void {
+    $m = plats_memo();
+    $liste = $m[$k][$id][$i] ?? [];
+    foreach ($liste as $x) if (mb_strtolower($x['n']) === mb_strtolower($nom)) return;
+    $liste[] = ['n' => $nom, 'hc' => $hc];
+    $m[$k][$id][$i] = array_slice($liste, -12);  // 12 au plus par étape : les plus anciens sortent
+    set_reglage('plats_memo', json_encode($m, JSON_UNESCAPED_UNICODE));
+}
+
 /** Vérifie les lignes envoyées par le téléphone et les reconstruit d'après la carte. */
 function lignes_valides(array $brutes, string $mode, string $canal = ''): array {
     $idx = plats_index($mode === 'emporter' && $canal === 'uber' ? 'uber' : $mode);
@@ -378,6 +404,12 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             if (!empty($plat['pause'])) throw new InvalidArgumentException($plat['nom'] . ' est en pause : retirez-le de la commande.');
         } else continue;
         $qte = max(1, min(99, (int)($b['qte'] ?? 1)));
+        foreach (($plat['choix'] ?? []) as $i => $ch) {  // plat spécial tapé dans un menu : gardé en mémoire pour la suite
+            $o = $ch['options'][(int)($b['choix'][$i] ?? -1)] ?? null;
+            if (!$o || empty($o['libre']) || (empty($plat['menu']) && !in_array($cat, CATS_MENUS, true))) continue;
+            $t = texte_court((string)($b['libres'][$i] ?? ''), 60);
+            if ($t !== '') memoriser_special($mode === 'emporter' && $canal === 'uber' ? 'uber' : $mode, $id, (int)$i, ($o['prefixe'] ?? '') . $t, !empty($o['hc']));
+        }
         if ($mode === 'place' && !empty($plat['menu']) && isset($b['part'])) {  // menu éclaté : une ligne par plat
             $l = ligne_de_menu($plat, $b, (int)$b['part'], $qte, $rang, $cat);
             if ($l) $lignes[] = $l;

@@ -32,7 +32,7 @@ try {
             $imp = etat_imprimante();
             $imp['active'] = reglage('imprimante_active') === '1';
             $imp['test'] = reglage('mode_test') === '1';
-            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'epuises' => epuises(), 'carte_v' => substr(md5((string)reglage('carte_perso', '') . filemtime(__DIR__ . '/menu.json')), 0, 8), 'serveur' => serveur_appareil(), 'maintenant' => time()]);
+            json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'epuises' => epuises(), 'carte_v' => substr(md5((string)reglage('carte_perso', '') . (string)reglage('plats_memo', '') . filemtime(__DIR__ . '/menu.json')), 0, 8), 'serveur' => serveur_appareil(), 'maintenant' => time()]);
         case 'serveur':  // prénom du serveur de ce téléphone, gardé en mémoire
             json_sortie(['serveur' => serveur_appareil((string)($d['serveur'] ?? ''))]);
         case 'statut':  // en_cours | prete | servie | annulee
