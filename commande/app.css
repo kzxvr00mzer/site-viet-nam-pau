@@ -247,6 +247,7 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .carte-table{display:grid;gap:.15em;text-align:left;border:2px solid var(--trait);background:var(--carte);border-radius:16px;padding:.9em}
 .carte-table b{font:800 1.4rem Georgia,serif}
 .carte-table span{font-size:.85rem;color:var(--gris)}
+.carte-table .etiquette{color:#fff;font-size:.72rem;white-space:nowrap}
 .carte-table em{font-style:normal;font-weight:700;color:var(--rouge);margin-top:.2em}
 .carte-table.prep{border-color:var(--rouge)}
 .carte-table.prete{border-color:var(--vert);background:#eef8f1}
