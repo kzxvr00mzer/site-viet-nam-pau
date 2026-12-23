@@ -70,10 +70,9 @@
      },
      {
       "id": "menu-plateau",
-      "nom": "Menu du soir · plateau tournant (2 pers.)",
-      "court": "Menu du soir",
+      "nom": "Menu plateau tournant (2 pers.)",
+      "court": "Plateau tournant",
       "prix": 50,
-      "service": "soir",
       "menu": true,
       "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature",
       "choix": [
