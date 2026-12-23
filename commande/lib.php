@@ -1243,7 +1243,8 @@ function roue_liste(string $q = ''): array {
 
 /** Remise à zéro des statistiques, protégée par un code (choisi à la première remise à zéro).
  *  Les commandes et archives ne sont pas effacées : les statistiques comptent seulement à partir de maintenant. */
-function stats_remise_a_zero(string $pin): array {
+/** Code de sécurité (statistiques, suppression d'archives) : choisi à la première utilisation, stocké haché. Exception si faux. */
+function code_securite(string $pin): void {
     if (!preg_match('/^\d{4,8}$/', $pin)) throw new InvalidArgumentException('Le code doit faire 4 à 8 chiffres.');
     if (trop_d_essais()) throw new InvalidArgumentException('Trop d\'essais, réessayez dans quelques minutes.');
     $h = reglage('stats_pin');
@@ -1254,8 +1255,31 @@ function stats_remise_a_zero(string $pin): array {
         usleep(400000);
         throw new InvalidArgumentException('Code incorrect.');
     }
+}
+function stats_remise_a_zero(string $pin): array {
+    code_securite($pin);
     set_reglage('stats_depuis', (string)time());
     return ['ok' => true, 'depuis' => time()];
+}
+
+/** Supprime définitivement des commandes archivées (par ids) ou toute une journée, avec leurs tickets. Code de sécurité exigé. */
+function supprimer_archives(string $pin, array $ids, string $jour): array {
+    code_securite($pin);
+    $pdo = db();
+    if ($jour !== '') {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $jour)) throw new InvalidArgumentException('Jour invalide.');
+        $st = $pdo->prepare('SELECT id FROM commandes WHERE jour = ?'); $st->execute([$jour]);
+        $ids = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    } else {
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', $ids)))), 0, 500);
+    }
+    if (!$ids) throw new InvalidArgumentException('Rien à supprimer.');
+    $in = implode(',', $ids);
+    $pdo->beginTransaction();
+    $pdo->exec('DELETE FROM tickets WHERE commande_id IN (' . $in . ')');
+    $n = $pdo->exec('DELETE FROM commandes WHERE id IN (' . $in . ')');
+    $pdo->commit();
+    return ['ok' => true, 'supprimees' => (int)$n];
 }
 
 /** Code PIN que le personnel tape sur le téléphone du client pour valider un gain. */

@@ -449,6 +449,13 @@ function feuille() {
         <button class="btn large" data-a="vue" data-v="reglages">⚙ Réglages<small>Prénom, imprimante, carte, statistiques</small></button>
         <button class="btn large ${S.imprimante && S.imprimante.test ? 'test-on' : ''}" data-a="mode-test-bascule"><span>🧪 Mode test : ${S.imprimante && S.imprimante.test ? '<b>ACTIVÉ</b>' : 'désactivé'}</span><small>${S.imprimante && S.imprimante.test ? 'Rien ne s\'imprime. Toucher pour imprimer à nouveau.' : 'Toucher pour ne plus imprimer (tickets virtuels seulement).'}</small></button>
       </div>`;
+  } else if (f.type === 'suppr-archive') {
+    contenu = `<h3>Supprimer ${f.jour ? "" : "la commande "}${esc(f.nom)} ?</h3>
+      <p class="aide">Suppression <b>définitive</b>${f.jour ? ' de toutes les commandes de ce jour (midi et soir)' : ' de cette commande (tous ses envois)'}, avec leurs tickets. Elles disparaissent aussi des statistiques.</p>
+      ${(f.jour || S.archives.jour) === isoJour(new Date()) ? '<p class="aide"><b>Attention :</b> c\'est aujourd\'hui, les tables en cours de ce jour disparaissent aussi.</p>' : ''}
+      <label class="champ">Code de sécurité<input type="password" class="pin-suppr" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      <button class="btn danger large" data-a="suppr-archive-ok">🗑 Supprimer définitivement</button>
+      <button class="btn large" data-a="fermer">Annuler</button>`;
   } else if (f.type === 'stats-raz') {
     const pin = S.stats.data && S.stats.data.pin;
     contenu = `<h3>Remettre les statistiques à zéro ?</h3>
@@ -661,12 +668,14 @@ function vueArchives() {
       <details><summary>Plats commandés</summary>${recap(cmds, false)}</details>
       ${[...groupes.values()].map(g => `<details class="groupe"><summary>${etiquette(g[0], true)}
         <b>${esc(g[0].mode === 'emporter' ? g[0].table_nom : nomTable(g[0].table_nom))}</b> <small>${g[0].heure}${g.length > 1 ? ` · ${g.length} envois` : ''} · ${euro(totalCmds(g))}</small></summary>
-        ${recap(g, false)}${g.filter(c => c.note).map(c => `<p class="rq">Note : ${esc(c.note)}</p>`).join('')}</details>`).join('')}
+        ${recap(g, false)}${g.filter(c => c.note).map(c => `<p class="rq">Note : ${esc(c.note)}</p>`).join('')}
+        <button class="btn petit danger" data-a="suppr-archive" data-ids="${g.map(c => c.id).join(',')}" data-nom="${esc(g[0].mode === 'emporter' ? g[0].table_nom : nomTable(g[0].table_nom))} (${g[0].heure})">🗑 Supprimer</button></details>`).join('')}
     </section>`;
   };
   return `<div class="titre-etape"><button class="retour" data-a="jour" data-j="" aria-label="Retour">‹</button><h2>${dateLongue(a.jour)}</h2></div>
     ${bloc('midi')}${bloc('soir')}
-    ${a.commandes.length - valides.length ? `<p class="aide">${a.commandes.length - valides.length} commande(s) annulée(s) non comptée(s).</p>` : ''}`;
+    ${a.commandes.length - valides.length ? `<p class="aide">${a.commandes.length - valides.length} commande(s) annulée(s) non comptée(s).</p>` : ''}
+    ${a.commandes.length ? `<button class="btn danger" data-a="suppr-archive" data-jour="${a.jour}" data-nom="toute la journée du ${dateLongue(a.jour)}">🗑 Supprimer toute la journée</button>` : ''}`;
 }
 /** Les 8 plats les plus vendus (hors boissons) et les boissons du service. */
 function meilleuresVentes(cmds) {
@@ -1216,6 +1225,17 @@ const actions = {
       await api('carte_modif', { carte: f.carte, action: 'ajouter', cat: f.cat, nom: v('.aj-nom'), prix: v('.aj-prix'), desc: v('.aj-desc') });
       await rechargerCarte(); S.feuille = null; toast('Article ajouté', 'ok'); rendre();
     } catch (e) { toast(e.message, 'alerte'); }
+  },
+  'suppr-archive'(el) { S.feuille = { type: 'suppr-archive', ids: (el.dataset.ids || '').split(',').filter(Boolean).map(Number), jour: el.dataset.jour || '', nom: el.dataset.nom || '' }; S.focus = '.pin-suppr'; rendre(); },
+  async 'suppr-archive-ok'() {
+    const f = S.feuille, i = document.querySelector('.pin-suppr'), pin = i ? i.value.trim() : '';
+    if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code (4 à 8 chiffres).', 'alerte'); return; }
+    try {
+      const j = await api('supprimer_archives', { pin, ids: f.ids, jour: f.jour });
+      S.feuille = null; toast(`${j.supprimees} commande${j.supprimees > 1 ? 's' : ''} supprimée${j.supprimees > 1 ? 's' : ''}.`, 'ok');
+      if (f.jour) S.archives.jour = '';
+      await actions.jour({ dataset: { j: S.archives.jour } }); chargerJours(); rafraichir();
+    } catch (e) { toast(e.message, 'alerte'); if (i) { i.value = ''; i.focus(); } }
   },
   'stats-raz'() { S.feuille = { type: 'stats-raz' }; S.focus = '.pin-stats'; rendre(); },
   async 'stats-raz-ok'() {
