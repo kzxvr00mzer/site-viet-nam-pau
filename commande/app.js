@@ -450,9 +450,10 @@ function feuille() {
         <button class="btn large ${S.imprimante && S.imprimante.test ? 'test-on' : ''}" data-a="mode-test-bascule"><span>🧪 Mode test : ${S.imprimante && S.imprimante.test ? '<b>ACTIVÉ</b>' : 'désactivé'}</span><small>${S.imprimante && S.imprimante.test ? 'Rien ne s\'imprime. Toucher pour imprimer à nouveau.' : 'Toucher pour ne plus imprimer (tickets virtuels seulement).'}</small></button>
       </div>`;
   } else if (f.type === 'suppr-archive') {
-    contenu = `<h3>Supprimer ${f.jour ? "" : "la commande "}${esc(f.nom)} ?</h3>
-      <p class="aide">Suppression <b>définitive</b>${f.jour ? ' de toutes les commandes de ce jour (midi et soir)' : ' de cette commande (tous ses envois)'}, avec leurs tickets. Elles disparaissent aussi des statistiques.</p>
-      ${(f.jour || S.archives.jour) === isoJour(new Date()) ? '<p class="aide"><b>Attention :</b> c\'est aujourd\'hui, les tables en cours de ce jour disparaissent aussi.</p>' : ''}
+    contenu = `<h3>Supprimer ${f.jour || f.tout ? "" : "la commande "}${esc(f.nom)} ?</h3>
+      <p class="aide">Suppression <b>définitive</b>${f.tout ? ' de toutes les commandes de tous les jours' : f.jour ? ' de toutes les commandes de ce jour (midi et soir)' : ' de cette commande (tous ses envois)'}, avec leurs tickets. Elles disparaissent aussi des statistiques${f.tout ? ', qui repartent donc de zéro' : ''}.</p>
+      ${f.tout ? '<p class="aide">Les tables et les commandes à emporter <b>en cours</b> aujourd\'hui sont gardées.</p>' : ''}
+      ${!f.tout && (f.jour || S.archives.jour) === isoJour(new Date()) ? '<p class="aide"><b>Attention :</b> c\'est aujourd\'hui, les tables en cours de ce jour disparaissent aussi.</p>' : ''}
       <label class="champ">Code de sécurité<input type="password" class="pin-suppr" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
       <button class="btn danger large" data-a="suppr-archive-ok">🗑 Supprimer définitivement</button>
       <button class="btn large" data-a="fermer">Annuler</button>`;
@@ -649,7 +650,8 @@ function vueArchives() {
     if (a.q.trim().length >= 2) return `<h2>Archives</h2>${recherche}${vueClients()}`;
     if (!a.jours.length) return `<h2>Archives</h2>${recherche}<p class="vide">Pas encore de commandes archivées.</p>`;
     return `<h2>Archives</h2>${recherche}<ul class="jours">${a.jours.map(j => `<li><button data-a="jour" data-j="${j.jour}">
-      <b>${dateLongue(j.jour)}</b><span>${j.midi ? `Midi : ${j.midi} cde${j.midi > 1 ? 's' : ''}` : ''}${j.midi && j.soir ? ' · ' : ''}${j.soir ? `Soir : ${j.soir} cde${j.soir > 1 ? 's' : ''}` : ''}</span></button></li>`).join('')}</ul>`;
+      <b>${dateLongue(j.jour)}</b><span>${j.midi ? `Midi : ${j.midi} cde${j.midi > 1 ? 's' : ''}` : ''}${j.midi && j.soir ? ' · ' : ''}${j.soir ? `Soir : ${j.soir} cde${j.soir > 1 ? 's' : ''}` : ''}</span></button></li>`).join('')}</ul>
+      <button class="btn danger" data-a="suppr-archive" data-tout="1" data-nom="toutes les archives">🗑 Supprimer toutes les archives</button>`;
   }
   if (!a.commandes) return '<p class="vide">Chargement…</p>';
   const valides = a.commandes.filter(c => c.etat !== 'annulee');
@@ -1226,12 +1228,12 @@ const actions = {
       await rechargerCarte(); S.feuille = null; toast('Article ajouté', 'ok'); rendre();
     } catch (e) { toast(e.message, 'alerte'); }
   },
-  'suppr-archive'(el) { S.feuille = { type: 'suppr-archive', ids: (el.dataset.ids || '').split(',').filter(Boolean).map(Number), jour: el.dataset.jour || '', nom: el.dataset.nom || '' }; S.focus = '.pin-suppr'; rendre(); },
+  'suppr-archive'(el) { S.feuille = { type: 'suppr-archive', ids: (el.dataset.ids || '').split(',').filter(Boolean).map(Number), jour: el.dataset.jour || '', tout: !!el.dataset.tout, nom: el.dataset.nom || '' }; S.focus = '.pin-suppr'; rendre(); },
   async 'suppr-archive-ok'() {
     const f = S.feuille, i = document.querySelector('.pin-suppr'), pin = i ? i.value.trim() : '';
     if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code (4 à 8 chiffres).', 'alerte'); return; }
     try {
-      const j = await api('supprimer_archives', { pin, ids: f.ids, jour: f.jour });
+      const j = await api('supprimer_archives', { pin, ids: f.ids, jour: f.jour, tout: f.tout ? 1 : 0 });
       S.feuille = null; toast(`${j.supprimees} commande${j.supprimees > 1 ? 's' : ''} supprimée${j.supprimees > 1 ? 's' : ''}.`, 'ok');
       if (f.jour) S.archives.jour = '';
       await actions.jour({ dataset: { j: S.archives.jour } }); chargerJours(); rafraichir();

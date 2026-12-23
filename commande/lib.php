@@ -1263,10 +1263,14 @@ function stats_remise_a_zero(string $pin): array {
 }
 
 /** Supprime définitivement des commandes archivées (par ids) ou toute une journée, avec leurs tickets. Code de sécurité exigé. */
-function supprimer_archives(string $pin, array $ids, string $jour): array {
+function supprimer_archives(string $pin, array $ids, string $jour, bool $tout = false): array {
     code_securite($pin);
     $pdo = db();
-    if ($jour !== '') {
+    if ($tout) {  // toutes les archives, sauf les tables et commandes à emporter encore en cours aujourd'hui
+        $st = $pdo->prepare('SELECT id FROM commandes WHERE NOT (jour = ? AND ((mode != "emporter" AND liberee = 0 AND etat != "annulee") OR (mode = "emporter" AND etat IN ("en_cours", "prete"))))');
+        $st->execute([date('Y-m-d')]);
+        $ids = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    } elseif ($jour !== '') {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $jour)) throw new InvalidArgumentException('Jour invalide.');
         $st = $pdo->prepare('SELECT id FROM commandes WHERE jour = ?'); $st->execute([$jour]);
         $ids = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));

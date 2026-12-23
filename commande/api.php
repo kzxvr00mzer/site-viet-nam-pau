@@ -63,7 +63,7 @@ try {
         case 'archive':
             json_sortie(['commandes' => commandes_jour((string)($d['jour'] ?? ''))]);
         case 'supprimer_archives':  // commandes archivées ou journée entière, code de sécurité demandé
-            json_sortie(supprimer_archives((string)($d['pin'] ?? ''), (array)($d['ids'] ?? []), (string)($d['jour'] ?? '')));
+            json_sortie(supprimer_archives((string)($d['pin'] ?? ''), (array)($d['ids'] ?? []), (string)($d['jour'] ?? ''), !empty($d['tout'])));
         case 'stats_raz':     // remise à zéro des statistiques (code demandé)
             json_sortie(stats_remise_a_zero((string)($d['pin'] ?? '')));
         case 'stats':
