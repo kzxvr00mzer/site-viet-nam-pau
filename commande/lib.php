@@ -258,6 +258,29 @@ function carte(): array {
     $c['emporter'] = appliquer_perso($b['emporter'], $perso['emporter']);
     $c['uber'] = appliquer_perso($b['uber'] ?? $b['emporter'], $perso['uber']);  // carte Uber Eats à part (menu.json « uber »)
     $c['uber']['nom'] = 'Uber Eats';
+    foreach (CARTES_PERSO as $k) $c[$k] = plats_speciaux($c[$k]);
+    return $c;
+}
+
+/** Menus (menus, formules, plateau) : chaque étape (sauf boisson et garniture) propose « ✎ Plat spécial » (ou Entrée / Dessert spécial) à taper, pour un plat qui
+ *  n'est pas encore sur la carte (demande de Kevin). Ajouté en dernier : les indices des autres choix ne bougent pas. */
+const CATS_MENUS = ['menus', 'formules', 'plateau'];
+function plats_speciaux(array $c): array {
+    foreach ($c['categories'] as &$cat) {
+        foreach ($cat['plats'] as &$p) {
+            if (empty($p['choix']) || (empty($p['menu']) && !in_array($cat['id'], CATS_MENUS, true))) continue;
+            foreach ($p['choix'] as &$ch) {
+                $lab = mb_strtolower((string)$ch['label']);
+                if (preg_match('/boisson|garniture|accompagnement/u', $lab)) continue;
+                foreach ($ch['options'] as $o) if (!empty($o['libre'])) continue 2;  // déjà un choix à taper (« Autre entrée »)
+                $n = strpos($lab, 'dessert') !== false ? 'Dessert spécial' : (strpos($lab, 'entrée') !== false ? 'Entrée spéciale' : 'Plat spécial');
+                $ch['options'][] = ['n' => $n, 'libre' => true, 'special' => true];
+            }
+            unset($ch);
+        }
+        unset($p);
+    }
+    unset($cat);
     return $c;
 }
 
