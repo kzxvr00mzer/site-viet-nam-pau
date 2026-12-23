@@ -485,7 +485,9 @@ function feuille() {
   } else if (f.type === 'apercu') {
     const cmdA = S.commandes.find(x => x.id === f.id);
     contenu = cmdA && cmdA.cuisine === 0 ? `<h3>Ticket cuisine</h3><p class="aide">Rien pour la cuisine (boissons, glaces) : rien n'est envoyé ni imprimé.</p>` : `<h3>Ticket cuisine</h3><p class="aide">Ce que l'imprimante sortirait pour cette commande (sans les boissons ni les glaces).</p>
-      ${f.blocs ? ticketHtml(f.blocs) : '<p class="vide petit">Chargement…</p>'}`;
+      ${f.blocs ? ticketHtml(f.blocs) : '<p class="vide petit">Chargement…</p>'}
+      <button class="btn principal large" data-a="reimprimer" data-id="${f.id}">🖨 Réimprimer le ticket</button>
+      ${S.imprimante && S.imprimante.test ? '<p class="aide">Mode test : rien ne sortira de l\'imprimante.</p>' : S.imprimante && !S.imprimante.active ? '<p class="aide">Imprimante désactivée dans Réglages : rien ne sortira.</p>' : ''}`;
   } else if (f.type === 'table') {
     const cmds = (f.commandes || []).filter(c => c.etat !== 'annulee');
     const couv = Math.max(0, ...cmds.map(c => c.couverts || 0));
