@@ -302,30 +302,25 @@ function contenuPanier(dansFeuille) {
   const b = S.brouillon;
   const titre = b.mode === 'place' ? `${esc(nomTable(b.table))}${b.couverts ? ` · ${b.couverts} couverts` : ''}` : libGenre(b);
   if (!b.lignes.length) return `<h3>${titre}</h3><p class="vide petit">Touchez un plat pour l'ajouter.</p>`;
-  const heures = [];
   const uber = b.mode === 'emporter' && b.canal === 'uber';
   if (uber && !b.retrait) { b.retrait = heureDans(30); sauver(); }  // Uber Eats : 30 min après maintenant, réglable (demande de Kevin)
-  if (b.mode === 'emporter' && !uber) {
-    const d = new Date(); d.setMinutes(Math.ceil((d.getMinutes() + 15) / 5) * 5, 0, 0);
-    for (let i = 0; i < 4; i++) { heures.push(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); d.setMinutes(d.getMinutes() + 15); }
-  }
+  // Heure précise (demande de Kevin) : même réglage pour l'à emporter et Uber Eats : −5 / heure modifiable à la minute / +5
+  const reglageHeure = `<div class="heure-retrait">
+          <button class="pas" data-a="retrait-pas" data-d="-5" aria-label="5 minutes plus tôt">−5<small>min</small></button>
+          <input type="time" data-champ="retrait" value="${esc(b.retrait)}" aria-label="Heure de retrait">
+          <button class="pas" data-a="retrait-pas" data-d="5" aria-label="5 minutes plus tard">+5<small>min</small></button>
+        </div>
+        <div class="puces dans">${[15, 30, 45].map(m => `<button class="puce ${b.retrait === heureDans(m) ? 'active' : ''}" data-a="retrait" data-h="${heureDans(m)}">dans ${m} min</button>`).join('')}</div>`;
   return `<h3>${titre}</h3>
     ${b.mode === 'place' ? zonesPanier() : `<ul class="lignes">${b.lignes.map((l, i) => lignePanier(l, i, false)).join('')}</ul>`}
     ${b.mode === 'emporter' ? `
       <label class="champ">Nom du client (obligatoire)<input type="text" maxlength="20" data-champ="client" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off"></label>
       ${uber ? `<div class="champ"><span>Heure de retrait</span>
-        <div class="heure-retrait">
-          <button class="pas" data-a="retrait-pas" data-d="-5" aria-label="5 minutes plus tôt">−5<small>min</small></button>
-          <input type="time" data-champ="retrait" value="${esc(b.retrait)}" aria-label="Heure de retrait" step="300">
-          <button class="pas" data-a="retrait-pas" data-d="5" aria-label="5 minutes plus tard">+5<small>min</small></button>
-        </div>
-        <div class="puces dans">${[15, 30, 45].map(m => `<button class="puce ${b.retrait === heureDans(m) ? 'active' : ''}" data-a="retrait" data-h="${heureDans(m)}">dans ${m} min</button>`).join('')}</div>
+        ${reglageHeure}
       </div>` : `<div class="champ"><span>Retrait</span><div class="puces">
         <button class="puce ${!b.retrait ? 'active' : ''}" data-a="retrait" data-h="">Dès que prêt</button>
-        ${heures.map(h => `<button class="puce ${b.retrait === h ? 'active' : ''}" data-a="retrait" data-h="${h}">${h.replace(':', 'h')}</button>`).join('')}
-        ${b.retrait && !heures.includes(b.retrait) ? `<button class="puce active" data-a="retrait" data-h="${b.retrait}">${b.retrait.replace(':', 'h')}</button>` : ''}
-        <input type="time" class="puce" data-champ="retrait" value="${b.retrait && !heures.includes(b.retrait) ? esc(b.retrait) : ''}" aria-label="Autre heure">
-      </div></div>`}` : ''}
+        <button class="puce ${b.retrait ? 'active' : ''}" data-a="retrait" data-h="${b.retrait || heureDans(30)}">À une heure précise</button>
+      </div>${b.retrait ? reglageHeure : ''}</div>`}` : ''}
     <label class="champ">Note pour la cuisine<input type="text" maxlength="200" data-champ="note-cmd" value="${esc(b.note)}" placeholder="allergie, enfant, servir les entrées d'abord…"></label>
     <p class="total">Total indicatif <b>${euro(total())}</b></p>
     <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(horsLigne) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
