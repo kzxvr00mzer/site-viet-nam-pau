@@ -70,62 +70,9 @@
      },
      {
       "id": "menu-plateau",
-      "nom": "Menu plateau tournant (2 pers.)",
-      "court": "Plateau tournant",
+      "nom": "Menu 50€",
       "prix": 50,
-      "menu": true,
-      "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature",
-      "choix": [
-       {
-        "label": "Entrée",
-        "options": [
-         {
-          "n": "Assiette maison (12 pcs)"
-         }
-        ]
-       },
-       {
-        "label": "Plat",
-        "options": [
-         {
-          "n": "Porc au caramel"
-         }
-        ]
-       },
-       {
-        "label": "Plat",
-        "options": [
-         {
-          "n": "Poulet curry"
-         }
-        ]
-       },
-       {
-        "label": "Plat",
-        "options": [
-         {
-          "n": "Canard laqué"
-         }
-        ]
-       },
-       {
-        "label": "Plat",
-        "options": [
-         {
-          "n": "Crevettes pékinoises"
-         }
-        ]
-       },
-       {
-        "label": "Accompagnement",
-        "seul": true,
-        "options": [
-         {
-          "n": "Riz nature"
-         }
-        ]
-       }
-      ]
+      "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature"
      },
      {
       "id": "menu-enfant",
