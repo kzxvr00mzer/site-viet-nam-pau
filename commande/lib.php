@@ -850,10 +850,22 @@ function ticket_blocs(array $c, string $type): array {
     }
     if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
     $trait();
-    $attente = [];
+    // Lignes identiques (même plat, même menu, mêmes options et remarque) regroupées : « 2 x Nems au porc » (demande de Kevin).
+    $cumul = function (array $lignes): array {
+        $res = [];
+        foreach ($lignes as $l) {
+            $k = json_encode([$l['nom'], $l['menu'] ?? '', $l['options'], $l['note']], JSON_UNESCAPED_UNICODE);
+            if (isset($res[$k])) $res[$k]['qte'] += $l['qte']; else $res[$k] = $l;
+        }
+        return array_values($res);
+    };
+    $attente = []; $lancer = [];
     foreach ($c['lignes'] as $l) {
         if (est_boisson($l)) continue;  // les boissons ne vont pas en cuisine
-        if (est_a_suivre($l)) { $attente[] = $l; continue; }
+        if (est_a_suivre($l)) $attente[] = $l; else $lancer[] = $l;
+    }
+    $attente = $cumul($attente);
+    foreach ($cumul($lancer) as $l) {
         $plat($l['qte'] . ' x ' . $l['nom'], true);
         if (!empty($l['menu'])) $ajoute('(' . $l['menu'] . ')', 1, false, false, false, 1);
         foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
