@@ -866,6 +866,7 @@ function texte_imprimable(string $s): string {
 
 /** Epson TM-m30III : ePOS-Print XML (papier 80 mm : 48 caractères par ligne en police A, 64 en police B). */
 const EPSON_COLS = 48;
+const BADGE_PT = 30;  // taille du badge « Emporter » / « UBER » sur le ticket PNG (Star)
 const EPSON_COLS_B = 64;
 function ticket_xml(array $c, string $type): string {
     $x = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en" smooth="true"/>';
@@ -874,9 +875,9 @@ function ticket_xml(array $c, string $type): string {
         if ($b['t'] === '===') { $x .= '<text align="left" dw="false" dh="false" em="true" reverse="false">' . str_repeat('=', EPSON_COLS) . '&#10;</text>'; continue; }
         if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
             $g = str_repeat('    ', $b['retrait']) . $b['t'];
-            $badge = !empty($b['badge']) ? ' ' . $b['badge'] . ' ' : '';  // petit texte blanc sur noir avant le nom
-            $pad = max(1, EPSON_COLS - mb_strlen($badge) - ($badge ? 1 : 0) - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
-            if ($badge) $x .= '<text align="left" dw="false" dh="false" em="true" reverse="true">' . x($badge) . '</text><text reverse="false"> </text>';
+            $badge = !empty($b['badge']) ? ' ' . $b['badge'] . ' ' : '';  // « EMPORTER » / « UBER » en grand, blanc sur noir, avant le nom (demande de Kevin)
+            $pad = max(1, EPSON_COLS - mb_strlen($badge) * 2 - ($badge ? 1 : 0) - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
+            if ($badge) $x .= '<text align="left" dw="true" dh="true" em="true" reverse="true">' . x($badge) . '</text><text dw="false" dh="false" reverse="false"> </text>';
             $x .= sprintf('<text align="left" dw="%s" dh="%s" em="%s" reverse="false">%s</text><text dw="false" dh="false" em="false">%s&#10;</text>',
                 $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
@@ -904,7 +905,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
         $pt = !empty($b['plat']) ? 23 : $tailles[$b['taille']]; $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
-        if (!empty($b['badge'])) { $bd = imagettfbbox(18, 0, $police[true], $b['badge']); $dispo -= ($bd[2] - $bd[0]) + 28; }
+        if (!empty($b['badge'])) { $bd = imagettfbbox(BADGE_PT, 0, $police[true], $b['badge']); $dispo -= ($bd[2] - $bd[0]) + 34; }
         $decoupe = function (int $dispo) use ($b, &$pt, $f) {
             $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = ''; $lignes = [];
             foreach ($mots as $m) {
@@ -940,7 +941,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             $seule = $b['droite']; unset($b['droite']);
             $lignes = $decoupe($dispo + ($bd0 = imagettfbbox($tailles[1], 0, $police[false], $seule))[2] - $bd0[0] + 16);
         }
-        foreach ($lignes as $n => $l) $rangs[] = ($n ? array_diff_key($b, ['droite' => 1, 'badge' => 1]) : $b) + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round($pt * 1.55)];
+        foreach ($lignes as $n => $l) $rangs[] = ($n ? array_diff_key($b, ['droite' => 1, 'badge' => 1]) : $b) + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round((!$n && !empty($b['badge']) ? max($pt, BADGE_PT + 4) : $pt) * 1.55)];
         if ($seule !== null) $rangs[] = ['l' => '', 'droite' => $seule, 'pt' => $tailles[1], 'f' => $police[false], 'h' => 30, 'centre' => false, 'retrait' => 0, 'inverse' => false];
     }
     // 2. Dessin.
@@ -958,12 +959,12 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
         $bb = imagettfbbox($r['pt'], 0, $r['f'], $r['l']);
         $w = $bb[2] - $bb[0];
         $x = $r['centre'] ? (int)(($largeur - $w) / 2) : $marge + $r['retrait'] * 36;
-        $base = $y + (int)round($r['pt'] * 1.2);
-        if (!empty($r['badge'])) {  // « UBER » en blanc sur noir, puis le texte
-            $bd = imagettfbbox(18, 0, $police[true], $r['badge']); $wb = $bd[2] - $bd[0];
-            imagefilledrectangle($im, $x, $base - 18 - 7, $x + $wb + 16, $base + 7, $noir);
-            imagettftext($im, 18, 0, $x + 8, $base, $blanc, $police[true], $r['badge']);
-            $x += $wb + 28;
+        $base = $y + (int)round((!empty($r['badge']) ? max($r['pt'], BADGE_PT + 4) : $r['pt']) * 1.2);
+        if (!empty($r['badge'])) {  // « UBER » / « Emporter » en grand, blanc sur noir, puis le texte
+            $bd = imagettfbbox(BADGE_PT, 0, $police[true], $r['badge']); $wb = $bd[2] - $bd[0];
+            imagefilledrectangle($im, $x, $base - BADGE_PT - 9, $x + $wb + 20, $base + 9, $noir);
+            imagettftext($im, BADGE_PT, 0, $x + 10, $base, $blanc, $police[true], $r['badge']);
+            $x += $wb + 34;
         }
         $encre = $noir;
         if ($r['inverse']) { imagefilledrectangle($im, $x - 10, $y + 2, $x + $w + 10, $y + $r['h'] - 2, $noir); $encre = $blanc; }
@@ -1004,8 +1005,11 @@ function prendre_tickets(int $max): array {
 }
 
 /** Ticket cuisine d'une commande : à imprimer si l'imprimante est activée, sinon « fictif » (gardé pour l'historique, jamais imprimé). */
+/** Vrai si les tickets partent vraiment à l'imprimante (imprimante activée et mode test coupé). */
+function impression_reelle(): bool { return reglage('imprimante_active') === '1' && reglage('mode_test') !== '1'; }
+
 function ticket_a_imprimer(int $id): void {
-    if (reglage('imprimante_active') === '1') {
+    if (impression_reelle()) {
         db()->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "commande", ?)')->execute([$id, time()]);
         return;
     }

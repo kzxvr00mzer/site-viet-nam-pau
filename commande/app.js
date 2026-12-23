@@ -121,6 +121,7 @@ function alerteBoite() {
 
 function alerteImprimante() {
   const i = S.imprimante;
+  if (i && i.test) return `<button class="alerte alerte-test" data-a="menu-plus">🧪 Mode test : aucun ticket n'est imprimé, tickets virtuels seulement. <u>Désactiver</u></button>`;
   if (!i || !i.active) return '';
   const erreurs = S.commandes.filter(c => c.ticket && c.ticket.etat === 'erreur');
   if (i.jamais_vue) return `<p class="alerte">L'imprimante ne s'est encore jamais connectée. Voir Réglages ⚙.</p>`;
@@ -446,6 +447,7 @@ function feuille() {
         <button class="btn large" data-a="vue" data-v="roue">🎁 Cadeaux de la roue<small>Valider un gain d'un client</small></button>
         <button class="btn large" data-a="vue" data-v="archives">🗂 Archives<small>Commandes des jours passés, clients</small></button>
         <button class="btn large" data-a="vue" data-v="reglages">⚙ Réglages<small>Prénom, imprimante, carte, statistiques</small></button>
+        <button class="btn large ${S.imprimante && S.imprimante.test ? 'test-on' : ''}" data-a="mode-test-bascule"><span>🧪 Mode test : ${S.imprimante && S.imprimante.test ? '<b>ACTIVÉ</b>' : 'désactivé'}</span><small>${S.imprimante && S.imprimante.test ? 'Rien ne s\'imprime. Toucher pour imprimer à nouveau.' : 'Toucher pour ne plus imprimer (tickets virtuels seulement).'}</small></button>
       </div>`;
   } else if (f.type === 'stats-raz') {
     const pin = S.stats.data && S.stats.data.pin;
@@ -1058,6 +1060,8 @@ function vueReglages() {
 
     <h2>Imprimante en cuisine <small>(facultatif)</small></h2>
     ${!r ? '<p>Chargement…</p>' : `
+    <label class="interrupteur"><input type="checkbox" data-a="mode-test" ${r.mode_test ? 'checked' : ''}><span>🧪 Mode test : ne rien imprimer</span>
+      <small>Les tickets sont seulement affichés (tickets virtuels, bouton 🧾). Ceux créés pendant le test ne s'imprimeront jamais, même après l'arrêt du mode test.</small></label>
     <label class="interrupteur"><input type="checkbox" data-a="imprimante-active" ${r.imprimante_active ? 'checked' : ''}><span>Imprimer un ticket pour chaque commande</span>
       <small>L'imprimante, reliée au réseau du restaurant, vient chercher les tickets sur le site toute seule.</small></label>
     <div class="bloc">
@@ -1432,13 +1436,15 @@ const actions = {
     try { const j = await api('tickets_jour', ids ? { ids } : {}); if (S.feuille && S.feuille.type === 'tickets') { S.feuille.tickets = j.tickets; rendre(); } }
     catch (e) { toast(e.message, 'alerte'); }
   },
-  async reimprimer(el) { try { await api('reimprimer', { id: +el.dataset.id }); toast('Ticket renvoyé à l\'imprimante.'); } catch (e) { toast(e.message, 'alerte'); } S.feuille = null; rafraichir(); },
+  async reimprimer(el) { try { const j = await api('reimprimer', { id: +el.dataset.id }); toast(j.virtuel ? 'Mode test ou imprimante coupée : rien n\'est imprimé.' : 'Ticket renvoyé à l\'imprimante.'); } catch (e) { toast(e.message, 'alerte'); } S.feuille = null; rafraichir(); },
   'imprimer-ecran'(el) { const c = S.commandes.find(x => x.id === +el.dataset.id); S.feuille = null; rendre(); if (c) imprimerEcran(c); },
   terminees() { S.terminees = !S.terminees; rendre(); },
   filtre(el) { S.filtre = el.dataset.f; LS.set('filtre', S.filtre); rendre(); },
   son() { LS.set('son', !LS.get('son', true)); if (LS.get('son', true)) bip(1); rendre(); },
   'son-case'(el) { LS.set('son', el.checked); if (el.checked) bip(1); },
   'mode-cuisine'(el) { LS.set('mode_cuisine', el.checked); if (el.checked) { ecranAllume(); bip(1); toast('Cet appareil est la tablette de la cuisine.'); } },
+  async 'mode-test'(el) { await option('mode_test', el.checked); toast(el.checked ? 'Mode test : rien ne s\'imprime.' : 'Mode test arrêté : les tickets s\'impriment à nouveau.', 'ok'); },
+  async 'mode-test-bascule'() { const on = !(S.imprimante && S.imprimante.test); S.feuille = null; await option('mode_test', on); toast(on ? 'Mode test : rien ne s\'imprime.' : 'Mode test arrêté : les tickets s\'impriment à nouveau.', 'ok'); },
   async 'imprimante-active'(el) { await option('imprimante_active', el.checked); },
   async modele(el) { await option('imprimante_modele', el.value); },
   async 'sans-accents'(el) { await option('ticket_sans_accents', el.checked); },
