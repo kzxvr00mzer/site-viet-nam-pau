@@ -225,7 +225,7 @@ function vueNouvelle() {
           ${p.pause ? '<span class="ruban pause">En pause</span>' : estEpuise(p.id) ? '<span class="ruban">Épuisé</span>' : ''}
           <span class="nom">${esc(p.nom)}</span>
           ${p.desc ? `<span class="desc">${esc(p.desc)}</span>` : ''}
-          <span class="prix">${p.prix != null ? euro(p.prix) : ''}${p.choix && p.choix.some(ch => ch.options.length > 1) ? ' <em>· au choix</em>' : ''}</span>
+          <span class="prix">${p.prix != null ? euro(p.prix) : ''}${p.choix && p.choix.some(ch => ch.options.filter(o => !o.special).length > 1) ? ' <em>· au choix</em>' : ''}</span>
         </button>
         ${qtes[p.id] ? `<b class="badge">${qtes[p.id]}</b><button class="moins" data-a="retirer" data-id="${p.id}" aria-label="Retirer un">−</button>` : ''}
       </div>`).join('');
@@ -426,7 +426,7 @@ function feuille() {
     contenu = `<h3>${esc(p.nom)}</h3>
       ${p.choix.map((ch, i) => `<fieldset><legend>${esc(ch.label)}</legend><div class="choix-grille">
         ${ch.options.map((o, k) => `<button class="choix ${f.choix[i] === k ? 'actif' : ''} ${o.libre ? 'libre' : ''}" data-a="opt" data-i="${i}" data-k="${k}">${o.libre ? '✎ ' : ''}${esc(o.n)}${o.p ? `<small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div>
-        ${ch.options[f.choix[i]] && ch.options[f.choix[i]].libre ? `<input type="text" class="note-libre" maxlength="60" data-champ="libre" data-i="${i}" value="${esc((f.libres || [])[i] || '')}" placeholder="${ch.label === 'Dessert' ? 'Quel parfum ? (ex. : pistache)' : 'Quelle entrée ? (ex. : salade de crevettes)'}">` : ''}</fieldset>`).join('')}
+        ${ch.options[f.choix[i]] && ch.options[f.choix[i]].libre ? `<input type="text" class="note-libre" maxlength="60" data-champ="libre" data-i="${i}" value="${esc((f.libres || [])[i] || '')}" placeholder="${ch.options[f.choix[i]].special ? `${esc(ch.options[f.choix[i]].n)} : lequel ? (pas encore sur la carte)` : ch.label === 'Dessert' ? 'Quel parfum ? (ex. : pistache)' : 'Quelle entrée ? (ex. : salade de crevettes)'}">` : ''}</fieldset>`).join('')}
       <fieldset><legend>Remarque</legend>${puces(f.note)}
       <input type="text" class="note-libre" maxlength="120" data-champ="note" value="${esc(f.note)}" placeholder="Autre remarque…"></fieldset>
       ${qteGrande(f.qte)}
@@ -508,7 +508,7 @@ function feuille() {
     const ch = p && p.choix.find(x => x.label === 'Dessert');
     contenu = `<h3>Dessert du ${esc(p ? p.nom : 'menu')} · ${esc(nomTable(f.table))}</h3>
       ${f.qte > 1 ? `<p class="aide">Pour ${f.qte} menus : le même dessert pour tous.</p>` : ''}
-      <div class="choix-dessert">${ch ? ch.options.map((o, k) => o.plus_tard ? '' : `<button class="btn large" data-a="dessert-ok" data-k="${k}"${o.libre ? ' data-libre="1"' : ''}>${esc(o.n)}${o.libre ? '…' : ''}</button>`).join('') : ''}</div>
+      <div class="choix-dessert">${ch ? ch.options.map((o, k) => o.plus_tard ? '' : `<button class="btn large" data-a="dessert-ok" data-k="${k}"${o.libre ? ` data-libre="${o.special ? 'special' : '1'}"` : ''}>${esc(o.n)}${o.libre ? '…' : ''}</button>`).join('') : ''}</div>
       <button class="btn lien" data-a="voir-table" data-t="${esc(f.table)}">Retour</button>`;
   } else if (f.type === 'deplacer') {
     const etats = etatsTables();
@@ -1179,7 +1179,7 @@ const actions = {
     const f = S.feuille;
     try {
       let libre = '';
-      if (el.dataset.libre) { libre = (prompt('Quel parfum ?') || '').trim(); if (!libre) return; }
+      if (el.dataset.libre) { libre = (prompt(el.dataset.libre === 'special' ? 'Quel dessert spécial ?' : 'Quel parfum ?') || '').trim(); if (!libre) return; }
       const j = await api('dessert', { id: f.id, i: f.i, k: +el.dataset.k, libre, serveur: LS.get('serveur', '') });
       toast(j.commande.id !== f.id ? 'Dessert envoyé en cuisine' : 'Dessert noté (servi en salle)', 'ok');
     } catch (e) { toast(e.message, 'alerte'); }
@@ -1200,7 +1200,7 @@ const actions = {
     if (!p) return;
     const edit = { nom: p.nom, prix: p.prix, desc: p.desc || '', choix: (p.choix || []).map((ch, c) => ({
       label: ch.label, o: ch._o !== undefined ? ch._o : (p.modif ? null : c),
-      options: ch.options.map((o, i) => ({ n: o.n, p: o.p || '', o: o._o !== undefined ? o._o : (p.modif ? null : i), libre: o.libre, plus_tard: o.plus_tard, hc: o.hc })) })) };
+      options: ch.options.filter(o => !o.special).map((o, i) => ({ n: o.n, p: o.p || '', o: o._o !== undefined ? o._o : (p.modif ? null : i), libre: o.libre, plus_tard: o.plus_tard, hc: o.hc })) })) };
     S.feuille = { type: 'modif-article', carte: S.gestion.carte, id: p.id, modif: !!p.modif && !p.ajout, edit }; rendre();
   },
   'me-opt-plus'(el) { lireEdit(); S.feuille.edit.choix[+el.dataset.c].options.push({ n: '', p: '', o: null }); S.focus = `[data-k="c.${el.dataset.c}.o.${S.feuille.edit.choix[+el.dataset.c].options.length - 1}.n"]`; rendre(); },
@@ -1310,8 +1310,9 @@ const actions = {
     if (p.pause) { toast(p.nom + ' est en pause (Réglages › Gérer la carte).', 'alerte'); return; }
     if (estEpuise(p.id)) { toast(p.nom + ' est épuisé aujourd\'hui.', 'alerte'); return; }
     if (p.choix) {
-      S.feuille = { type: 'choix', id: p.id, choix: p.choix.map(ch => ch.options.length === 1 ? 0 : -1), libres: [], note: '', qte: 1 };
-      if (p.choix.every(ch => ch.options.length === 1)) { actions['valider-choix'](); if (navigator.vibrate) navigator.vibrate(15); return; }  // rien à choisir (plateau)
+      const fixe = ch => ch.options.filter(o => !o.special).length === 1;  // un seul plat prévu (+ « Plat spécial ») : déjà choisi
+      S.feuille = { type: 'choix', id: p.id, choix: p.choix.map(ch => fixe(ch) ? 0 : -1), libres: [], note: '', qte: 1 };
+      if (p.choix.every(fixe)) { actions['valider-choix'](); if (navigator.vibrate) navigator.vibrate(15); return; }  // rien à choisir (plateau)
       rendre(); return;
     }
     ajouterLigne({ id: p.id, nom: p.nom, qte: 1, choix: [], options: [], note: '', prix: p.prix });
