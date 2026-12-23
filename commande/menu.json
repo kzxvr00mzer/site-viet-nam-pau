@@ -1189,8 +1189,7 @@
       "id": "gla-banana-split",
       "nom": "Banana split",
       "prix": 9.0,
-      "desc": "Morceaux de banane, chocolat, vanille, fraise, sauce chocolat, chantilly",
-      "hors_cuisine": true
+      "desc": "Morceaux de banane, chocolat, vanille, fraise, sauce chocolat, chantilly"
      },
      {
       "id": "gla-coupe-de-glace-2-boules",
