@@ -31,6 +31,7 @@ try {
             $cmds = commandes_du_jour();
             $imp = etat_imprimante();
             $imp['active'] = reglage('imprimante_active') === '1';
+            $imp['test'] = reglage('mode_test') === '1';
             json_sortie(['commandes' => $cmds, 'imprimante' => $imp, 'epuises' => epuises(), 'carte_v' => substr(md5((string)reglage('carte_perso', '') . filemtime(__DIR__ . '/menu.json')), 0, 8), 'serveur' => serveur_appareil(), 'maintenant' => time()]);
         case 'serveur':  // prénom du serveur de ce téléphone, gardé en mémoire
             json_sortie(['serveur' => serveur_appareil((string)($d['serveur'] ?? ''))]);
@@ -74,6 +75,7 @@ try {
         case 'reimprimer':
             $cr = commande(cmd_id($d));
             if ($cr && (int)$cr['cuisine'] === 0) json_sortie(['erreur' => 'Boissons uniquement : rien à imprimer en cuisine.'], 400);
+            if (!impression_reelle()) json_sortie(['ok' => true, 'virtuel' => true]);  // mode test ou imprimante coupée : rien n'est imprimé
             db()->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "reimpression", ?)')->execute([cmd_id($d), time()]);
             json_sortie(['ok' => true]);
         case 'reglages':
@@ -85,6 +87,7 @@ try {
                 'imprimante_id' => reglage('imprimante_id'),
                 'imprimante_active' => reglage('imprimante_active') === '1',
                 'sans_accents' => reglage('ticket_sans_accents') === '1',
+                'mode_test' => reglage('mode_test') === '1',
                 'imprimante' => etat_imprimante(),
                 'roue_pin' => reglage('roue_pin') !== null,
                 'donnees' => basename(data_dir()) === 'data' ? 'dans le site (commande/data)' : 'hors du site (' . basename(data_dir()) . ')',
@@ -95,7 +98,7 @@ try {
                 set_reglage($cle, ($d['valeur'] ?? '') === 'star' ? 'star' : 'epson');
                 json_sortie(['ok' => true]);
             }
-            if (!in_array($cle, ['imprimante_active', 'ticket_sans_accents'], true)) json_sortie(['erreur' => 'Option inconnue.'], 400);
+            if (!in_array($cle, ['imprimante_active', 'ticket_sans_accents', 'mode_test'], true)) json_sortie(['erreur' => 'Option inconnue.'], 400);
             set_reglage($cle, !empty($d['valeur']) ? '1' : '0');
             json_sortie(['ok' => true]);
         case 'test':
