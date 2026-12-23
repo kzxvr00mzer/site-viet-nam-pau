@@ -125,7 +125,7 @@ function web_creneau(string $jour, string $h): ?array {
     return null;
 }
 
-/** Carte à emporter pour les clients : sans « Autre entrée » à taper, avec les plats épuisés du jour. */
+/** Carte à emporter pour les clients : sans « Autre entrée » à taper ni plats spéciaux gardés en mémoire, avec les plats épuisés du jour. */
 function web_carte(): array {
     $c = carte()['emporter'];
     foreach ($c['categories'] as &$cat) foreach ($cat['plats'] as &$p) {
@@ -137,7 +137,7 @@ function web_carte(): array {
     // Options « libre » retirées : on garde leur position (indices) pour le serveur, mais masquées côté client.
     foreach (carte()['emporter']['categories'] as $ci => $cat) foreach ($cat['plats'] as $pi => $p)
         foreach (($p['choix'] ?? []) as $hi => $ch) foreach ($ch['options'] as $oi => $o)
-            if (!empty($o['libre'])) $c['categories'][$ci]['plats'][$pi]['choix'][$hi]['options'][$oi]['cache'] = true;
+            if (!empty($o['libre']) || !empty($o['memo'])) $c['categories'][$ci]['plats'][$pi]['choix'][$hi]['options'][$oi]['cache'] = true;
     // Articles supprimés ou en pause dans Réglages : invisibles pour les clients.
     foreach ($c['categories'] as &$cat) $cat['plats'] = array_values(array_filter($cat['plats'], function ($p) { return empty($p['supprime']) && empty($p['pause']); }));
     unset($cat);
