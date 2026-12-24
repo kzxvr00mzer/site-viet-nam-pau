@@ -13,9 +13,9 @@
   /* Textes affichés par le script, dans la langue de la page (fr, en, es) */
   const LANG = (document.documentElement.lang || 'fr').slice(0, 2);
   const I18N = {
-    fr: { days: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], open: 'Ouvert maintenant, jusqu\'à {t}', soon: 'Fermé pour le moment, ouverture à {t}', next: 'Fermé, réouverture {d} à {t}', tomorrow: 'demain', menu: 'Menu', close: 'Fermer', holiday: 'Fermé pour congés jusqu\'au 21 décembre inclus' },
-    en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], open: 'Open now, until {t}', soon: 'Closed right now, opens at {t}', next: 'Closed, reopens {d} at {t}', tomorrow: 'tomorrow', menu: 'Menu', close: 'Close', on: 'on ', holiday: 'Closed for holidays until 21 December inclusive' },
-    es: { days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], open: 'Abierto ahora, hasta las {t}', soon: 'Cerrado en este momento, abre a las {t}', next: 'Cerrado, reabre {d} a las {t}', tomorrow: 'mañana', menu: 'Menú', close: 'Cerrar', on: 'el ', holiday: 'Cerrado por vacaciones hasta el 21 de diciembre incluido' }
+    fr: { days: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], open: 'Ouvert maintenant, jusqu\'à {t}', soon: 'Fermé pour le moment, ouverture à {t}', next: 'Fermé, réouverture {d} à {t}', tomorrow: 'demain', menu: 'Menu', close: 'Fermer' },
+    en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], open: 'Open now, until {t}', soon: 'Closed right now, opens at {t}', next: 'Closed, reopens {d} at {t}', tomorrow: 'tomorrow', menu: 'Menu', close: 'Close', on: 'on ' },
+    es: { days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], open: 'Abierto ahora, hasta las {t}', soon: 'Cerrado en este momento, abre a las {t}', next: 'Cerrado, reabre {d} a las {t}', tomorrow: 'mañana', menu: 'Menú', close: 'Cerrar', on: 'el ' }
   };
   const L = I18N[LANG] || I18N.fr;
   const DAYS = L.days;
@@ -36,26 +36,22 @@
     return { day, min: +get('hour') * 60 + +get('minute') };
   }
 
-  /* Fermeture exceptionnelle (congés) : les blocs [data-closure] ne s'affichent qu'entre
-     data-from et data-until (heure de Paris), puis disparaissent tout seuls. */
+  /* Fermeture exceptionnelle : chaque bloc [data-closure] ne s'affiche qu'entre data-from et
+     data-until (heure de Paris), puis disparaît tout seul. data-off liste les jours fermés
+     (AAAA-MM-JJ, séparés par des virgules) : la pastille d'état les saute. */
   const closures = $$('[data-closure]');
-  function inClosure() {
-    const now = Date.now();
-    return closures.some(c => now >= Date.parse(c.dataset.from) && now < Date.parse(c.dataset.until));
-  }
+  const OFF = new Set(closures.flatMap(c => (c.dataset.off || '').split(',').map(x => x.trim()).filter(Boolean)));
+  const isoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const longDay = new Intl.DateTimeFormat(LANG, { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+  const dayAt = n => new Date(Date.now() + n * 864e5);
+  const isOff = n => OFF.has(isoDay.format(dayAt(n)));
 
   function updateStatus() {
     const { day, min } = parisNow();
     const el = $('[data-status]'), txt = $('[data-status-text]');
-    const holiday = inClosure();
-    closures.forEach(c => { c.hidden = !holiday; });
-    if (holiday) {
-      el.classList.remove('is-open');
-      txt.textContent = L.holiday;
-      $$('[data-hours] tr').forEach(tr => tr.classList.remove('is-today'));
-      return;
-    }
-    const today = HOURS[day];
+    const now = Date.now();
+    closures.forEach(c => { c.hidden = !(now >= Date.parse(c.dataset.from) && now < Date.parse(c.dataset.until)); });
+    const today = isOff(0) ? [] : HOURS[day];
     const open = today.find(([a, b]) => min >= a && min < b);
     if (open) {
       el.classList.add('is-open');
@@ -65,9 +61,11 @@
       const later = today.find(([a]) => a > min);
       if (later) txt.textContent = say('soon', { t: fmt(later[0]) });
       else {
-        let d = (day + 1) % 7, n = 1;
-        while (!HOURS[d].length && n < 7) { d = (d + 1) % 7; n++; }
-        txt.textContent = say('next', { d: n === 1 ? L.tomorrow : (L.on || '') + DAYS[d], t: fmt(HOURS[d][0][0]) });
+        let n = 1;
+        while (n < 60 && (isOff(n) || !HOURS[(day + n) % 7].length)) n++;
+        const d = (day + n) % 7;
+        const when = n === 1 ? L.tomorrow : n < 7 ? (L.on || '') + DAYS[d] : (L.on || '') + longDay.format(dayAt(n));
+        txt.textContent = say('next', { d: when, t: fmt(HOURS[d][0][0]) });
       }
     }
     $$('[data-hours] tr').forEach(tr => tr.classList.toggle('is-today', +tr.dataset.day === day));
