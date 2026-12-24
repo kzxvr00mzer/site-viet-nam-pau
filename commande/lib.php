@@ -992,8 +992,9 @@ function ticket_xml(array $c, string $type): string {
                 $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
         }
-        if (!empty($b['enorme'])) {  // numéro de table du ticket « suite » : 4 fois plus grand
-            $x .= '<text align="center" width="4" height="4" em="true" reverse="false">' . x($b['t']) . '&#10;</text><text width="1" height="1" em="false"/>';
+        if (!empty($b['enorme'])) {  // numéro de table du ticket « suite » : 4 fois plus grand, au milieu de la feuille (demande de Kevin)
+            // centré en largeur, et ~12 mm de papier en plus au-dessus pour équilibrer le blanc laissé en dessous par l'avance avant la coupe
+            $x .= '<feed unit="100"/><text align="center" width="4" height="4" em="true" reverse="false">' . x($b['t']) . '&#10;</text><text width="1" height="1" em="false"/>';
             continue;
         }
         if (!empty($b['plat'])) {  // plat en double largeur et double hauteur (24 caractères par ligne), coupé entre les mots, suite alignée après « 2 x »
