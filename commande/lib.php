@@ -847,8 +847,13 @@ function ticket_blocs(array $c, string $type): array {
         $b[] = compact('t', 'taille', 'gras', 'centre', 'inverse', 'retrait');
     };
     $trait = function () use ($ajoute) { $ajoute('---'); };
-    // Ligne de plat : même taille au-dessus et en dessous du trait plein, un peu plus petite que le nom de la table (demande de Kevin).
-    $plat = function (string $t, bool $gras, int $retrait = 0) use ($ajoute, &$b) { $ajoute($t, 2, $gras, false, false, $retrait); $b[count($b) - 1]['plat'] = true; };
+    // Ligne de plat : en gras, en MAJUSCULES et en grand, au-dessus comme en dessous du trait plein (demande de Kevin).
+    // Majuscules sans accents : « RIZ A LA THAILANDAISE » (les capitales accentuées ne sont pas sûres sur toutes les imprimantes).
+    $plat = function (string $t, bool $gras, int $retrait = 0) use ($ajoute, &$b) {
+        $t = strtr(mb_strtoupper($t), ['À'=>'A','Â'=>'A','Ä'=>'A','É'=>'E','È'=>'E','Ê'=>'E','Ë'=>'E','Î'=>'I','Ï'=>'I','Ô'=>'O','Ö'=>'O','Ù'=>'U','Û'=>'U','Ü'=>'U','Ç'=>'C','Œ'=>'OE','Æ'=>'AE']);
+        $t = preg_replace(['/^(\d+) X /u', '/\((\d+)P\)/u'], ['$1 x ', '($1p)'], $t) ?? $t;  // « 2 x … (4p) » reste en minuscules
+        $ajoute($t, 2, true, false, false, $retrait); $b[count($b) - 1]['plat'] = true;
+    };
     if ($type === 'test') {
         $ajoute('TEST OK', 3, true, true);
         $ajoute('Le Vietnam Pau - appli commandes', 1, false, true);
@@ -861,8 +866,9 @@ function ticket_blocs(array $c, string $type): array {
         $deja = $cuis && !array_filter($cuis, function ($l) { return empty($l['annonce']); });
         if ($deja) {
             if ($type === 'reimpression') $ajoute(' RÉIMPRESSION ', 1, true, true, true);
-            $ajoute($nom_table, 3, true, true);  // gros et centré : un ticket assez long pour être attrapé et accroché
-            $ajoute(' SUITE ', 3, true, true, true);
+            // Juste le numéro de la table, en gras et très grand, sans « TABLE » ni « SUITE » (demande de Kevin)
+            if (preg_match('/^\d+$/', $c['table_nom'])) { $ajoute($c['table_nom'], 3, true, true); $b[count($b) - 1]['enorme'] = true; }
+            else $ajoute($nom_table, 3, true, true);  // à emporter : le nom du client
             return $b;
         }
     }
@@ -896,20 +902,37 @@ function ticket_blocs(array $c, string $type): array {
         if (est_boisson($l)) continue;  // les boissons ne vont pas en cuisine
         if (est_a_suivre($l)) $attente[] = $l; else $lancer[] = $l;
     }
-    $attente = $cumul($attente);
-    foreach ($cumul($lancer) as $l) {
-        $plat($l['qte'] . ' x ' . $l['nom'], true);
-        if (!empty($l['menu'])) $ajoute('(' . $l['menu'] . ')', 1, false, false, false, 1);
-        foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
-        if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
-    }
-    if ($attente) {  // pour prévoir, sans lancer : un ticket « SUITE » sortira quand le serveur l'enverra
-        $ajoute('===');  // trait plein en gras (demande de Kevin) : en dessous, plats à suivre, à ne pas lancer
-        foreach ($attente as $l) {  // en petit, avec options et notes : le ticket « SUITE » ne les redonnera pas
-            $plat($l['qte'] . ' x ' . $l['nom'], false);
-            foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
-            if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
+    // Plats d'un menu (demande de Kevin) : pas de « (Menu enfant) » sous chaque plat, mais un titre « MENU ENFANT » en blanc sur noir
+    // au-dessus des plats du menu, décalés vers la droite, puis un trait pour finir le menu.
+    $sortir = function (array $lignes) use ($cumul, $plat, $ajoute, $trait, &$b) {
+        $elements = []; $menus = [];
+        foreach ($lignes as $l) {
+            if (empty($l['menu'])) { $elements[] = [$l]; continue; }
+            $m = $l['menu'];
+            if (!isset($menus[$m])) { $menus[$m] = ['n' => [], 'l' => []]; $elements[] = $m; }
+            $menus[$m]['n'][$l['groupe'] ?? ''] = max($menus[$m]['n'][$l['groupe'] ?? ''] ?? 0, (int)$l['qte']);  // nombre de menus
+            $menus[$m]['l'][] = $l;
         }
+        foreach ($elements as $n => $e) {
+            $dedans = is_string($e);
+            if ($dedans) {
+                $nb = array_sum($menus[$e]['n']);
+                if ($n > 0 && $b[count($b) - 1]['t'] !== '---') $trait();
+                $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . mb_strtoupper($e) . ' ', 2, true, false, true);
+            }
+            foreach ($cumul($dedans ? $menus[$e]['l'] : $e) as $l) {
+                $plat($l['qte'] . ' x ' . $l['nom'], true, $dedans ? 1 : 0);
+                foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, $dedans ? 2 : 1);
+                if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, $dedans ? 2 : 1);
+            }
+            if ($dedans && $n < count($elements) - 1) $trait();  // fin du menu
+        }
+    };
+    $sortir($lancer);
+    if ($attente) {  // pour prévoir, sans lancer : un ticket « SUITE » sortira quand le serveur l'enverra
+        if ($b[count($b) - 1]['t'] === '---') array_pop($b);
+        $ajoute('===');  // trait plein en gras (demande de Kevin) : en dessous, plats à suivre, à ne pas lancer
+        $sortir($attente);  // avec options et notes : le ticket « SUITE » ne les redonnera pas
     }
     if ($c['note'] !== '') { $trait(); $ajoute('NOTE : ' . $c['note'], 1, true); }
     $trait();
@@ -934,12 +957,32 @@ function texte_imprimable(string $s): string {
 /** Epson TM-m30III : ePOS-Print XML (papier 80 mm : 48 caractères par ligne en police A, 64 en police B). */
 const EPSON_COLS = 48;
 const BADGE_PT = 30;  // taille du badge « Emporter » / « UBER » sur le ticket PNG (Star)
-const EPSON_COLS_B = 64;
+/** Coupe un texte en lignes de $cols caractères au plus, entre les mots ; les lignes suivantes commencent après $retrait espaces. */
+function couper_mots(string $t, int $cols, int $retrait = 0): array {
+    $lignes = []; $ligne = '';
+    $debut = str_repeat(' ', strspn($t, ' '));  // retrait de la première ligne gardé
+    foreach (preg_split('/ +/u', trim($t)) as $i => $m) {
+        if ($i === 0) $m = $debut . $m;
+        while (mb_strlen($m) > $cols - $retrait) {  // mot trop long : coupé
+            if ($ligne !== '') { $lignes[] = $ligne; $ligne = ''; }
+            $place = $cols - ($lignes ? $retrait : 0);
+            $lignes[] = ($lignes ? str_repeat(' ', $retrait) : '') . mb_substr($m, 0, $place); $m = mb_substr($m, $place);
+        }
+        if ($ligne === '') $ligne = ($lignes ? str_repeat(' ', $retrait) : '') . $m;
+        elseif (mb_strlen($ligne) + 1 + mb_strlen($m) <= $cols) $ligne .= ' ' . $m;
+        else { $lignes[] = $ligne; $ligne = str_repeat(' ', $retrait) . $m; }
+    }
+    if ($ligne !== '') $lignes[] = $ligne;
+    return $lignes;
+}
 function ticket_xml(array $c, string $type): string {
     $x = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en" smooth="true"/>';
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $x .= '<text align="left" dw="false" dh="false" em="false" reverse="false">' . str_repeat('-', EPSON_COLS) . '&#10;</text>'; continue; }
-        if ($b['t'] === '===') { $x .= '<text align="left" dw="false" dh="false" em="true" reverse="false">' . str_repeat('=', EPSON_COLS) . '&#10;</text>'; continue; }
+        if ($b['t'] === '===') {  // trait plein en gras (demande de Kevin) : image noire de 576 × 6 points (les « = » sortaient en double pointillé)
+            $x .= '<feed unit="8"/><image width="576" height="6" color="color_1" mode="mono">' . base64_encode(str_repeat("\xFF", 72 * 6)) . '</image><feed unit="10"/>';
+            continue;
+        }
         if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
             $g = str_repeat('    ', $b['retrait']) . $b['t'];
             $badge = !empty($b['badge']) ? ' ' . $b['badge'] . ' ' : '';  // « EMPORTER » / « UBER » en grand, blanc sur noir, avant le nom (demande de Kevin)
@@ -949,12 +992,22 @@ function ticket_xml(array $c, string $type): string {
                 $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
         }
+        if (!empty($b['enorme'])) {  // numéro de table du ticket « suite » : 4 fois plus grand
+            $x .= '<text align="center" width="4" height="4" em="true" reverse="false">' . x($b['t']) . '&#10;</text><text width="1" height="1" em="false"/>';
+            continue;
+        }
+        if (!empty($b['plat'])) {  // plat en double largeur et double hauteur (24 caractères par ligne), coupé entre les mots, suite alignée après « 2 x »
+            $dec = str_repeat('  ', $b['retrait']);  // 2 caractères doubles = 4 normaux, comme les autres retraits
+            $retrait = mb_strlen($dec) + (preg_match('/^\d+ x /', $b['t'], $m) ? mb_strlen($m[0]) : 0);
+            foreach (couper_mots($dec . $b['t'], intdiv(EPSON_COLS, 2), $retrait) as $l)
+                $x .= '<text align="left" dw="true" dh="true" em="true" reverse="false">' . x($l) . '&#10;</text>';
+            $x .= '<text dw="false" dh="false" em="false"/>';
+            continue;
+        }
         $ligne = str_repeat('    ', $b['retrait']) . $b['t'];
-        $petite = !empty($b['plat']) && mb_strlen($ligne) > EPSON_COLS && mb_strlen($ligne) <= EPSON_COLS_B;  // police B (64 car.) pour garder le plat sur une ligne
-        $x .= sprintf('%s<text align="%s" dw="%s" dh="%s" em="%s" reverse="%s">%s&#10;</text>%s',
-            $petite ? '<text font="font_b"/>' : '', $b['centre'] ? 'center' : 'left', $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false',
-            $b['gras'] ? 'true' : 'false', $b['inverse'] ? 'true' : 'false',
-            x($ligne), $petite ? '<text font="font_a"/>' : '');
+        $x .= sprintf('<text align="%s" dw="%s" dh="%s" em="%s" reverse="%s">%s&#10;</text>',
+            $b['centre'] ? 'center' : 'left', $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false',
+            $b['gras'] ? 'true' : 'false', $b['inverse'] ? 'true' : 'false', x($ligne));
     }
     return $x . '<feed line="3"/><cut type="feed"/></epos-print>';
 }
@@ -969,7 +1022,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
         if ($b['t'] === '===') { $rangs[] = ['trait' => true, 'plein' => true, 'h' => 26]; continue; }
-        $pt = !empty($b['plat']) ? 23 : $tailles[$b['taille']]; $f = $police[$b['gras']];
+        $pt = !empty($b['enorme']) ? 110 : (!empty($b['plat']) ? 30 : $tailles[$b['taille']]); $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
         if (!empty($b['badge'])) { $bd = imagettfbbox(BADGE_PT, 0, $police[true], $b['badge']); $dispo -= ($bd[2] - $bd[0]) + 34; }
@@ -990,9 +1043,9 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             $lignes[] = $ligne;
             return $lignes;
         };
-        if (!empty($b['plat'])) {  // plat sur une seule ligne : police réduite de 23 à 18 pt si besoin, sinon sur 2 lignes (demande de Kevin)
-            for ($pt = 23; $pt >= 18; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $dispo) break; }
-            if ($pt < 18) $pt = 23;
+        if (!empty($b['plat'])) {  // plat sur une seule ligne : police réduite de 30 à 24 pt si besoin, sinon sur 2 lignes
+            for ($pt = 30; $pt >= 24; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $dispo) break; }
+            if ($pt < 24) $pt = 30;
         }
         if (!empty($b['ajuste'])) {  // plus grande taille (22 à 16 pt) qui tient sur une ligne à côté du texte de droite
             $tient = function (int $d) use ($b, $f, &$pt) {
