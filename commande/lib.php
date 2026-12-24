@@ -415,11 +415,12 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             if ($l) $lignes[] = $l;
             continue;
         }
-        $options = []; $sup = 0.0;
+        $options = []; $sup = 0.0; $opts_boisson = [];
         foreach (($plat['choix'] ?? []) as $i => $ch) {
             $k = $b['choix'][$i] ?? null;
             if ($k === null || !isset($ch['options'][(int)$k])) continue;
             $o = $ch['options'][(int)$k];
+            if (preg_match('/boisson/iu', (string)($ch['label'] ?? ''))) $opts_boisson[] = count($options);  // la boisson du menu reste en petit sur le ticket
             $libre = !empty($o['libre']) ? texte_court((string)($b['libres'][$i] ?? ''), 60) : '';
         if ($libre !== '' && !empty($o['prefixe'])) $libre = $o['prefixe'] . $libre;  // « Glace » + parfum tapé
             $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
@@ -433,6 +434,7 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             'rang' => $rang, 'cat' => $cat, 'boisson' => !empty($plat['boisson']),
             'hors_cuisine' => !empty($plat['hors_cuisine']),
         ];
+        if (!empty($plat['menu']) || in_array($cat, CATS_MENUS, true)) $lignes[count($lignes) - 1]['opts_boisson'] = $opts_boisson;
         // Envoi par étapes : plat « à suivre », lancé plus tard avec « Envoyer la suite » (boissons exclues).
         if ($mode === 'place' && !empty($b['suivre'])) $lignes[count($lignes) - 1]['suivre'] = true;
     }
@@ -905,27 +907,49 @@ function ticket_blocs(array $c, string $type): array {
     // Plats d'un menu (demande de Kevin) : pas de « (Menu enfant) » sous chaque plat, mais un titre « MENU ENFANT » en blanc sur noir
     // au-dessus des plats du menu, décalés vers la droite, puis un trait pour finir le menu.
     $sortir = function (array $lignes) use ($cumul, $plat, $ajoute, $trait, &$b) {
+        $un_menu = function (array $l) { return empty($l['menu']) && $l['options'] && (isset($l['opts_boisson']) || in_array($l['cat'] ?? '', CATS_MENUS, true)); };
         $elements = []; $menus = [];
-        foreach ($lignes as $l) {
-            if (empty($l['menu'])) { $elements[] = [$l]; continue; }
-            $m = $l['menu'];
-            if (!isset($menus[$m])) { $menus[$m] = ['n' => [], 'l' => []]; $elements[] = $m; }
-            $menus[$m]['n'][$l['groupe'] ?? ''] = max($menus[$m]['n'][$l['groupe'] ?? ''] ?? 0, (int)$l['qte']);  // nombre de menus
+        foreach ($cumul($lignes) as $l) {
+            if ($un_menu($l)) { $elements[] = ['un' => $l]; continue; }  // menu sur une ligne (à emporter, Uber, formules) : ses plats sont dans les options
+            if (empty($l['menu'])) { $elements[] = ['plat' => $l]; continue; }
+            $m = $l['menu'];  // menu éclaté sur place : une ligne par plat
+            if (!isset($menus[$m])) { $menus[$m] = ['n' => [], 'l' => []]; $elements[] = ['menu' => $m]; }
             $menus[$m]['l'][] = $l;
         }
+        foreach ($lignes as $l) if (!empty($l['menu'])) $menus[$l['menu']]['n'][$l['groupe'] ?? ''] = max($menus[$l['menu']]['n'][$l['groupe'] ?? ''] ?? 0, (int)$l['qte']);  // nombre de menus
+        $titre = function (int $nb, string $nom, int $n) use ($ajoute, $trait, &$b) {
+            if ($n > 0 && $b[count($b) - 1]['t'] !== '---') $trait();
+            $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . mb_strtoupper($nom) . ' ', 2, true, false, true);
+        };
+        $boisson = function (array $l, int $i, string $o) {
+            if (isset($l['opts_boisson'])) return in_array($i, $l['opts_boisson'], true);
+            return (bool)preg_match('/\b(coca|ice ?tea|orangina|perrier|evian|vittel|eau|jus|sprite|fanta|limonade|bi[eè]re|soda|oasis|schweppes|7 ?up|th[eé]|caf[eé])\b/iu', $o);  // anciennes commandes
+        };
         foreach ($elements as $n => $e) {
-            $dedans = is_string($e);
-            if ($dedans) {
-                $nb = array_sum($menus[$e]['n']);
-                if ($n > 0 && $b[count($b) - 1]['t'] !== '---') $trait();
-                $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . mb_strtoupper($e) . ' ', 2, true, false, true);
+            if (isset($e['plat'])) {
+                $l = $e['plat'];
+                $plat($l['qte'] . ' x ' . $l['nom'], true);
+                foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
+                if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
+                continue;
             }
-            foreach ($cumul($dedans ? $menus[$e]['l'] : $e) as $l) {
-                $plat($l['qte'] . ' x ' . $l['nom'], true, $dedans ? 1 : 0);
-                foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, $dedans ? 2 : 1);
-                if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, $dedans ? 2 : 1);
+            if (isset($e['un'])) {  // titre du menu, puis ses plats en grand ; la boisson en petit
+                $l = $e['un'];
+                $titre((int)$l['qte'], $l['nom'], $n);
+                foreach ($l['options'] as $i => $o) {
+                    if ($boisson($l, $i, $o)) $ajoute('> ' . $o, 1, false, false, false, 2);
+                    else $plat($l['qte'] . ' x ' . $o, true, 1);
+                }
+                if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 2);
+            } else {
+                $titre(array_sum($menus[$e['menu']]['n']), $e['menu'], $n);
+                foreach ($menus[$e['menu']]['l'] as $l) {
+                    $plat($l['qte'] . ' x ' . $l['nom'], true, 1);
+                    foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 2);
+                    if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 2);
+                }
             }
-            if ($dedans && $n < count($elements) - 1) $trait();  // fin du menu
+            if ($n < count($elements) - 1) $trait();  // fin du menu
         }
     };
     $sortir($lancer);
