@@ -992,9 +992,9 @@ function ticket_xml(array $c, string $type): string {
                 $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
         }
-        if (!empty($b['enorme'])) {  // numéro de table du ticket « suite » : 4 fois plus grand, au milieu de la feuille (demande de Kevin)
+        if (!empty($b['enorme'])) {  // numéro de table du ticket « suite » : 3 fois plus grand (4 trop grand pour Kevin), au milieu de la feuille (demande de Kevin)
             // centré en largeur, et ~12 mm de papier en plus au-dessus pour équilibrer le blanc laissé en dessous par l'avance avant la coupe
-            $x .= '<feed unit="100"/><text align="center" width="4" height="4" em="true" reverse="false">' . x($b['t']) . '&#10;</text><text width="1" height="1" em="false"/>';
+            $x .= '<feed unit="100"/><text align="center" width="3" height="3" em="true" reverse="false">' . x($b['t']) . '&#10;</text><text width="1" height="1" em="false"/>';
             continue;
         }
         if (!empty($b['plat'])) {  // plat en double largeur et double hauteur (24 caractères par ligne), coupé entre les mots, suite alignée après « 2 x »
@@ -1023,7 +1023,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
         if ($b['t'] === '===') { $rangs[] = ['trait' => true, 'plein' => true, 'h' => 26]; continue; }
-        $pt = !empty($b['enorme']) ? 110 : (!empty($b['plat']) ? 30 : $tailles[$b['taille']]); $f = $police[$b['gras']];
+        $pt = !empty($b['enorme']) ? 84 : (!empty($b['plat']) ? 30 : $tailles[$b['taille']]); $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
         if (!empty($b['badge'])) { $bd = imagettfbbox(BADGE_PT, 0, $police[true], $b['badge']); $dispo -= ($bd[2] - $bd[0]) + 34; }
