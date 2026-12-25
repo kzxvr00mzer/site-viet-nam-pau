@@ -269,7 +269,20 @@ function plats_speciaux(array $c, string $k = ''): array {
     $memo = plats_memo();
     foreach ($c['categories'] as &$cat) {
         foreach ($cat['plats'] as &$p) {
-            if (empty($p['choix']) || (empty($p['menu']) && !in_array($cat['id'], CATS_MENUS, true))) continue;
+            if (empty($p['choix'])) continue;
+            if (empty($p['menu']) && !in_array($cat['id'], CATS_MENUS, true)) {
+                // Plat avec accompagnement au choix : options « Sans accompagnement » et « Autre accompagnement » en plus (demande de Kevin).
+                // Marquée special : pas montrée dans « Gérer la carte », ajoutée à chaque fois ici.
+                foreach ($p['choix'] as &$ch) {
+                    if (!preg_match('/accompagnement|garniture/iu', (string)$ch['label'])) continue;
+                    $noms = array_map('mb_strtolower', array_column($ch['options'], 'n'));
+                    if (!in_array('sans accompagnement', $noms, true)) $ch['options'][] = ['n' => 'Sans accompagnement', 'special' => true, 'sans' => true];
+                    // … et un accompagnement tapé par le serveur, imprimé tel quel sur le ticket (demande de Kevin)
+                    if (!in_array('autre accompagnement', $noms, true)) $ch['options'][] = ['n' => 'Autre accompagnement', 'libre' => true, 'special' => true, 'aide' => 'Quel accompagnement ? (ex. : salade, riz sauté…)'];
+                }
+                unset($ch);
+                continue;
+            }
             foreach ($p['choix'] as $i => &$ch) {
                 $lab = mb_strtolower((string)$ch['label']);
                 $libre = false; foreach ($ch['options'] as $o) if (!empty($o['libre'])) $libre = true;  // déjà un choix à taper (« Autre entrée »)
