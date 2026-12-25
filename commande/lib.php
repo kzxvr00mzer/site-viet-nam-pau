@@ -428,12 +428,13 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             if ($l) $lignes[] = $l;
             continue;
         }
-        $options = []; $sup = 0.0; $opts_boisson = [];
+        $options = []; $sup = 0.0; $opts_boisson = []; $opts_accomp = [];
         foreach (($plat['choix'] ?? []) as $i => $ch) {
             $k = $b['choix'][$i] ?? null;
             if ($k === null || !isset($ch['options'][(int)$k])) continue;
             $o = $ch['options'][(int)$k];
             if (preg_match('/boisson/iu', (string)($ch['label'] ?? ''))) $opts_boisson[] = count($options);  // la boisson du menu reste en petit sur le ticket
+            if (preg_match('/accompagnement|garniture/iu', (string)($ch['label'] ?? ''))) $opts_accomp[] = count($options);  // l'accompagnement du plat : en grand sur le ticket
             $libre = !empty($o['libre']) ? texte_court((string)($b['libres'][$i] ?? ''), 60) : '';
         if ($libre !== '' && !empty($o['prefixe'])) $libre = $o['prefixe'] . $libre;  // « Glace » + parfum tapé
             $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
@@ -448,6 +449,7 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             'hors_cuisine' => !empty($plat['hors_cuisine']),
         ];
         if (!empty($plat['menu']) || in_array($cat, CATS_MENUS, true)) $lignes[count($lignes) - 1]['opts_boisson'] = $opts_boisson;
+        elseif ($opts_accomp) $lignes[count($lignes) - 1]['opts_accomp'] = $opts_accomp;
         // Envoi par étapes : plat « à suivre », lancé plus tard avec « Envoyer la suite » (boissons exclues).
         if ($mode === 'place' && !empty($b['suivre'])) $lignes[count($lignes) - 1]['suivre'] = true;
     }
@@ -942,7 +944,12 @@ function ticket_blocs(array $c, string $type): array {
             if (isset($e['plat'])) {
                 $l = $e['plat'];
                 $plat($l['qte'] . ' x ' . $l['nom'], true);
-                foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 1);
+                // l'accompagnement choisi, même taille et police que le plat (demande de Kevin) ; anciennes commandes : choix des plats Mer / Terre
+                $accomp = $l['opts_accomp'] ?? (in_array($l['cat'] ?? '', ['mer', 'terre'], true) ? array_keys($l['options']) : []);
+                foreach ($l['options'] as $i => $o) {
+                    if (in_array($i, $accomp, true)) $plat('> ' . $o, true, 1);
+                    else $ajoute('> ' . $o, 1, false, false, false, 1);
+                }
                 if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
                 continue;
             }
