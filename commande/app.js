@@ -480,6 +480,13 @@ function feuille() {
       <label class="champ">Code de sécurité<input type="password" class="pin-suppr" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
       <button class="btn danger large" data-a="suppr-archive-ok">🗑 Supprimer définitivement</button>
       <button class="btn large" data-a="fermer">Annuler</button>`;
+  } else if (f.type === 'annuler-table') {
+    contenu = `<h3>Annuler ${esc(nomTable(f.table))} ?</h3>
+      <p class="aide">Toute la commande de la table est effacée <b>définitivement</b>. Elle ne sera ni dans les archives, ni dans les statistiques.</p>
+      <p class="aide">Si un ticket est déjà sorti en cuisine, prévenez la cuisine.</p>
+      <label class="champ">Code de sécurité<input type="password" class="pin-annul" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      <button class="btn danger large" data-a="annuler-table-ok">🗑 Annuler la table</button>
+      <button class="btn large" data-a="fermer">Garder la table</button>`;
   } else if (f.type === 'stats-raz') {
     const pin = S.stats.data && S.stats.data.pin;
     contenu = `<h3>Remettre les statistiques à zéro ?</h3>
@@ -527,7 +534,8 @@ function feuille() {
         return n ? `<button class="btn large feu" data-a="envoyer-suite" data-t="${esc(f.table)}">🔥 Envoyer la suite en cuisine (${n} plat${n > 1 ? 's' : ''})</button>` : ''; })()}
       <button class="btn principal large" data-a="ajouter-table" data-t="${esc(f.table)}">＋ Ajouter des plats</button>
       ${cmds.length ? `<button class="btn large" data-a="deplacer" data-t="${esc(f.table)}">⇄ Changer de table / regrouper</button>
-      <button class="btn large" data-a="liberer" data-t="${esc(f.table)}">Libérer la table (client parti)</button>` : ''}`;
+      <button class="btn large" data-a="liberer" data-t="${esc(f.table)}">Libérer la table (client parti)</button>
+      <button class="btn large danger" data-a="annuler-table" data-t="${esc(f.table)}">🗑 Annuler la table (sans archiver)</button>` : ''}`;
   } else if (f.type === 'dessert') {
     let p = null; S.carte.place.categories.forEach(c => c.plats.forEach(x => { if (x.id === f.plat) p = x; }));
     const ch = p && p.choix.find(x => x.label === 'Dessert');
@@ -947,7 +955,7 @@ function carteService(cmds, t) {
     <footer>
       ${attente ? `<button class="btn feu" data-a="envoyer-suite" data-t="${esc(t)}">🔥 Envoyer la suite (${attente})</button>` : ''}
       ${emp ? `<button class="btn principal" data-a="statut" data-id="${c0.id}" data-e="servie">${c0.canal === 'uber' ? 'Remise au livreur' : 'Remise'}</button><button class="btn" data-a="apercu" data-id="${c0.id}">🧾</button>`
-        : `<button class="btn" data-a="ajouter-table" data-t="${esc(t)}">＋ Ajouter</button><button class="btn" data-a="voir-tickets" data-t="${esc(t)}" data-ids="${cmds.map(c => c.id).join(',')}">🧾 Tickets</button><button class="btn" data-a="voir-table" data-t="${esc(t)}" aria-label="Fiche de la table">⋯</button>`}
+        : `<button class="btn" data-a="ajouter-table" data-t="${esc(t)}">＋ Ajouter</button><button class="btn" data-a="voir-tickets" data-t="${esc(t)}" data-ids="${cmds.map(c => c.id).join(',')}">🧾 Tickets</button><button class="btn" data-a="voir-table" data-t="${esc(t)}" aria-label="Fiche de la table">⋯</button><button class="btn danger" data-a="annuler-table" data-t="${esc(t)}" aria-label="Annuler ${esc(nomTable(t))} sans archiver">🗑</button>`}
     </footer>
   </article>`;
 }
@@ -1269,6 +1277,13 @@ const actions = {
       if (f.jour) S.archives.jour = '';
       await actions.jour({ dataset: { j: S.archives.jour } }); chargerJours(); rafraichir();
     } catch (e) { toast(e.message, 'alerte'); if (i) { i.value = ''; i.focus(); } }
+  },
+  'annuler-table'(el) { S.feuille = { type: 'annuler-table', table: el.dataset.t }; S.focus = '.pin-annul'; rendre(); },
+  async 'annuler-table-ok'() {
+    const f = S.feuille, i = document.querySelector('.pin-annul'), pin = i ? i.value.trim() : '';
+    if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code (4 à 8 chiffres).', 'alerte'); return; }
+    try { await api('annuler_table', { pin, table: f.table }); S.feuille = null; toast(nomTable(f.table) + ' annulée', 'ok'); rendre(); rafraichir(); }
+    catch (e) { toast(e.message, 'alerte'); if (i) { i.value = ''; i.focus(); } }
   },
   'stats-raz'() { S.feuille = { type: 'stats-raz' }; S.focus = '.pin-stats'; rendre(); },
   async 'stats-raz-ok'() {

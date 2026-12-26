@@ -1495,6 +1495,13 @@ function stats_remise_a_zero(string $pin): array {
     return ['ok' => true, 'depuis' => time()];
 }
 
+/** Annule une table en cours (erreur, test, clients partis) : tous ses envois du service sont effacés pour de bon, avec leurs tickets. Ni archives ni statistiques (demande de Kevin). */
+function annuler_table(string $pin, string $table): array {
+    $ids = array_map(function ($c) { return (int)$c['id']; }, commandes_table($table));
+    if (!$ids) throw new InvalidArgumentException('Aucune commande en cours pour cette table.');
+    return supprimer_archives($pin, $ids, '');
+}
+
 /** Supprime définitivement des commandes archivées (par ids) ou toute une journée, avec leurs tickets. Code de sécurité exigé. */
 function supprimer_archives(string $pin, array $ids, string $jour, bool $tout = false): array {
     code_securite($pin);
