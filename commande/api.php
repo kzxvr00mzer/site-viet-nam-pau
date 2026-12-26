@@ -58,6 +58,9 @@ try {
         case 'liberer':
             liberer_table(texte_court((string)($d['table'] ?? ''), 20));
             json_sortie(['ok' => true]);
+        case 'annuler_table':  // table effacée sans passer par les archives, code de sécurité demandé
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
+            json_sortie(annuler_table((string)($d['pin'] ?? ''), texte_court((string)($d['table'] ?? ''), 20)));
         case 'jours':
             json_sortie(['jours' => jours_archives()]);
         case 'archive':
