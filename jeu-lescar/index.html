@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La roue des avis · Le Vietnam Lescar</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1e0508">
+<link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght,SOFT@9..144,400..800,50..100&display=swap" rel="stylesheet">
+<style>
+:root {
+  --jade-950: #1e0508; --jade-900: #3b0a10; --jade-700: #6b1a20;
+  --cream: #fff3dc; --cream-2: #efe0c8;
+  --lacquer: #b3202a; --lacquer-deep: #7d1219;
+  --gold: #e2b552; --gold-soft: #f1d48e;
+  --ink: #2a1214; --ink-soft: #6c5350; --white: #fffdf8;
+  --f-display: "Fraunces", Georgia, serif;
+  --f-body: "Be Vietnam Pro", system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  min-height: 100svh; color: var(--white); font-family: var(--f-body); line-height: 1.5;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(circle at 50% -10%, rgba(226, 181, 82, .22), transparent 55%),
+    radial-gradient(circle at 50% 120%, rgba(179, 32, 42, .45), transparent 60%),
+    var(--jade-950);
+  overflow-x: hidden;
+}
+body::before { /* motif de points dorés, comme le bord du logo */
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .09;
+  background-image: radial-gradient(var(--gold) 1px, transparent 1.4px); background-size: 22px 22px;
+}
+.app { position: relative; width: min(460px, 100%); margin-inline: auto; min-height: 100svh;
+  padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; justify-content: center; gap: .55rem; text-decoration: none; color: var(--white);
+  font-family: var(--f-display); font-weight: 600; font-size: 1.15rem; font-variation-settings: "SOFT" 100; }
+.brand svg { width: 34px; height: 34px; }
+.brand em { color: var(--gold); }
+.steps { display: flex; justify-content: center; gap: .4rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.steps li { width: 30px; height: 4px; border-radius: 4px; background: rgba(255, 243, 220, .18); transition: background .4s; }
+.steps li.on { background: var(--gold); }
+
+.screen { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .85rem; padding: .8rem 0 .3rem; }
+.screen.is-active { display: flex; animation: rise .55s var(--ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+.kicker { font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1 { margin: 0; font-family: var(--f-display); font-weight: 600; font-variation-settings: "SOFT" 100; font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.02; letter-spacing: -.02em; }
+h1 em { color: var(--gold); font-style: italic; }
+.lead { margin: 0; color: rgba(255, 243, 220, .85); font-size: 1rem; max-width: 30ch; }
+
+/* Mini roue décorative de l'étape 1 */
+.teaser { width: 112px; height: 112px; position: relative; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .45)); }
+.teaser svg { width: 100%; height: 100%; animation: idle 14s linear infinite; }
+@keyframes idle { to { transform: rotate(360deg); } }
+.teaser::after { content: "🎁"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 2rem; }
+
+.btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; text-decoration: none;
+  display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; min-height: 58px; padding: .9rem 1.3rem;
+  border-radius: 999px; font-size: 1.05rem; line-height: 1.25; transition: transform .2s var(--ease), box-shadow .3s, opacity .3s, background .3s; }
+.btn:active { transform: scale(.97); }
+.btn-gold { background: linear-gradient(180deg, var(--gold-soft), var(--gold)); color: var(--ink); box-shadow: 0 12px 28px -12px rgba(226, 181, 82, .8), inset 0 -2px 0 rgba(125, 18, 25, .25); }
+.btn-red { background: linear-gradient(180deg, #c8323c, var(--lacquer)); color: var(--white); box-shadow: 0 12px 28px -10px rgba(179, 32, 42, .9), inset 0 0 0 1.5px rgba(241, 212, 142, .55); }
+.btn-ghost { background: transparent; color: rgba(255, 243, 220, .9); box-shadow: inset 0 0 0 1.5px rgba(255, 243, 220, .35); min-height: 50px; font-size: .98rem; }
+.btn[disabled] { cursor: default; opacity: .55; box-shadow: inset 0 0 0 1.5px rgba(255, 243, 220, .25); background: rgba(255, 243, 220, .06); color: rgba(255, 243, 220, .75); }
+.btn .g { width: 22px; height: 22px; flex: none; }
+.actions { width: 100%; display: grid; gap: .75rem; margin-top: .3rem; }
+.wait { display: flex; align-items: center; justify-content: center; gap: .7rem; font-size: .92rem; color: rgba(255, 243, 220, .8); min-height: 1.5em; }
+.ring { width: 34px; height: 34px; flex: none; }
+.ring circle { fill: none; stroke-width: 3.2; }
+.ring .bg { stroke: rgba(255, 243, 220, .15); }
+.ring .fg { stroke: var(--gold); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 1s linear; }
+.ring text { fill: var(--gold-soft); font: 700 12px var(--f-body); }
+.fine { font-size: .78rem; color: rgba(255, 243, 220, .55); margin: 0; }
+
+/* Roue */
+.wheel-wrap { position: relative; width: min(86vw, 360px, 52svh); aspect-ratio: 1; margin: .4rem auto .2rem; }
+.wheel-wrap .halo { position: absolute; inset: -8%; border-radius: 50%; background: radial-gradient(circle, rgba(226, 181, 82, .35), transparent 65%); filter: blur(6px); }
+#wheel { position: relative; width: 100%; height: 100%; display: block; will-change: transform; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .55)); }
+.pointer { position: absolute; left: 50%; top: -4%; width: 13%; transform: translateX(-50%); transform-origin: 50% 25%; z-index: 2; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .45)); }
+.pointer.tick { animation: tick .14s ease-out; }
+@keyframes tick { 40% { transform: translateX(-50%) rotate(-18deg); } }
+.hub { position: absolute; inset: 39%; border-radius: 50%; display: grid; place-items: center; z-index: 1;
+  background: radial-gradient(circle at 35% 30%, #c8323c, var(--lacquer-deep)); box-shadow: 0 0 0 3px var(--gold), 0 6px 14px rgba(0, 0, 0, .45); }
+.hub svg { width: 78%; height: 78%; pointer-events: none; }
+/* Le logo au centre fait aussi tourner la roue (demande de Kevin) : il pulse doucement pour inviter à appuyer */
+button.hub { border: 0; padding: 0; margin: 0; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; animation: hub-pulse 1.8s ease-in-out infinite; }
+button.hub:active { transform: scale(.94); }
+button.hub:disabled { cursor: default; animation: none; }
+@keyframes hub-pulse { 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 0 10px rgba(226, 181, 82, .28), 0 6px 14px rgba(0, 0, 0, .45); } }
+@media (prefers-reduced-motion: reduce) { button.hub { animation: none; } }
+
+/* Ticket */
+.ticket { position: relative; width: 100%; color: var(--ink); background: var(--cream); border-radius: 22px; padding: 1.3rem 1.2rem 1.1rem;
+  box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .7), inset 0 0 0 2px var(--gold); overflow: hidden; text-align: center; }
+
+.t-head { font-size: .74rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--lacquer); }
+.t-prize { margin: .35rem 0 .2rem; font-family: var(--f-display); font-weight: 700; font-variation-settings: "SOFT" 100; font-size: clamp(1.7rem, 8vw, 2.2rem); line-height: 1.05; color: var(--lacquer-deep); }
+.t-sub { font-size: .92rem; color: var(--ink-soft); }
+.t-code { display: inline-block; margin: .8rem 0 .3rem; padding: .35rem .9rem; border-radius: 10px; background: var(--jade-900); color: var(--gold-soft);
+  font: 700 1.55rem/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .12em; }
+.t-sep { position: relative; margin: .9rem -1.2rem .8rem; border-top: 2px dashed rgba(107, 26, 32, .3); }
+.t-sep::before, .t-sep::after { content: ""; position: absolute; top: -14px; width: 26px; height: 26px; border-radius: 50%; background: var(--jade-950); box-shadow: inset 0 0 0 2px var(--gold); }
+.t-sep::before { left: -13px; } .t-sep::after { right: -13px; }
+.t-meta { display: grid; gap: .15rem; font-size: .86rem; color: var(--ink); }
+.t-meta strong { font-weight: 700; }
+.live { display: inline-flex; align-items: center; gap: .4rem; margin-top: .35rem; font-size: .82rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #1f9d55; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
+.t-note { margin-top: .8rem; font-size: .8rem; line-height: 1.4; color: var(--ink); font-weight: 500; }
+.ticket .shine { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%); transform: translateX(-100%); animation: shine 3.2s 1s ease-in-out infinite; }
+@keyframes shine { 60%, 100% { transform: translateX(100%); } }
+.stamp { display: none; position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%) rotate(-12deg); padding: .4rem 1rem; border: 4px solid #1f7a45; border-radius: 12px;
+  color: #1f7a45; background: rgba(255, 243, 220, .7); font: 800 1.7rem/1 var(--f-body); letter-spacing: .06em; white-space: nowrap; }
+.ticket.is-used .stamp, .ticket.is-expired .stamp { display: block; }
+.ticket.is-expired .stamp { border-color: var(--lacquer); color: var(--lacquer); }
+.ticket.is-used .shine, .ticket.is-expired .shine, .ticket.is-used .live, .ticket.is-expired .live { display: none; }
+.ticket.is-used .t-prize, .ticket.is-used .t-code, .ticket.is-expired .t-prize, .ticket.is-expired .t-code { opacity: .45; }
+.jackpot .t-head::before { content: "★ "; } .jackpot .t-head::after { content: " ★"; }
+.validate { appearance: none; background: none; border: 0; font: inherit; font-size: .8rem; color: rgba(255, 243, 220, .5); text-decoration: underline; text-underline-offset: 3px; padding: .6rem 1rem; cursor: pointer; }
+
+/* Fenêtre de confirmation */
+.modal { position: fixed; inset: 0; z-index: 20; display: none; align-items: flex-end; justify-content: center; padding: 16px; background: rgba(15, 2, 4, .72); }
+.modal.is-open { display: flex; animation: fade .25s both; }
+@keyframes fade { from { opacity: 0; } }
+.sheet { width: min(420px, 100%); background: var(--white); color: var(--ink); border-radius: 22px; padding: 1.4rem 1.2rem 1.1rem; text-align: center; animation: rise .35s var(--ease) both; }
+.sheet h2 { margin: 0 0 .4rem; font-family: var(--f-display); font-size: 1.4rem; }
+.sheet p { margin: 0 0 1.1rem; font-size: .93rem; color: var(--ink-soft); }
+.sheet .actions { grid-template-columns: 1fr 1fr; }
+.pin { display: grid; gap: .35rem; margin: -.3rem 0 .4rem; font-size: .85rem; font-weight: 600; color: var(--ink-soft); text-align: left; }
+.pin[hidden] { display: none; }
+.pin input { font: 700 1.4rem/1 var(--f-body); letter-spacing: .4em; text-align: center; padding: .55rem; border: 1.5px solid rgba(42, 18, 20, .25); border-radius: 12px; color: var(--ink); background: #fff; }
+.m-err { min-height: 1.2em; margin: 0 0 .6rem !important; color: var(--lacquer) !important; font-weight: 600; font-size: .88rem !important; }
+.sheet .btn { min-height: 50px; font-size: .98rem; }
+.sheet .btn-ghost { color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 18, 20, .3); }
+
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+body.apercu { background: transparent; min-height: 0; }
+body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-wrap), .apercu #confetti { display: none !important; }
+.apercu .app { min-height: 0; padding: 0; }
+.apercu #s2 { padding: 0; animation: none; }
+.apercu .wheel-wrap { width: 84vmin; margin: 6vmin auto 0; cursor: pointer; }
+@media (max-height: 640px) { .teaser { width: 96px; height: 96px; } h1 { font-size: 1.85rem; } .screen { gap: .75rem; } }
+@media (prefers-reduced-motion: reduce) { .teaser svg, .ticket .shine, .live i { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#e2b552"/><circle cx="24" cy="24" r="21.4" fill="#b3202a"/><circle cx="24" cy="24" r="18.6" fill="none" stroke="#e2b552" stroke-width="1" stroke-dasharray=".1 2.6" stroke-linecap="round"/><g fill="none" stroke="#fff3dc" stroke-width="1.6" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M22.5 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><g stroke-linecap="round"><path d="M25.6 24.6 37 9.6" stroke="#fff3dc" stroke-width="1.9"/><path d="M28.4 25.2 39.4 11.6" stroke="#fff3dc" stroke-width="1.9"/><path d="M35.2 12 37 9.6M37.6 13.9 39.4 11.6" stroke="#e2b552" stroke-width="2"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/><path d="M10.5 25.6h27" stroke="#f1d48e" stroke-width="1.6" stroke-linecap="round"/><path d="M14.2 30.2q1.4-1.6 2.8 0t2.8 0 2.8 0 2.8 0 2.8 0 2.8 0" fill="none" stroke="#b3202a" stroke-width="1.1"/><path d="M19.5 36.8h9" stroke="#e2b552" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>Le Vietnam <em>Lescar</em></span>
+  </div>
+  <ol class="steps" aria-hidden="true"><li class="on"></li><li></li><li></li></ol>
+
+  <!-- Étape 1 : l'avis Google -->
+  <section class="screen is-active" id="s1" aria-labelledby="t1">
+    <div class="teaser" aria-hidden="true"><svg viewBox="-100 -100 200 200" id="mini"></svg></div>
+    <p class="kicker">La roue des avis</p>
+    <h1 id="t1">Un avis, <em>un cadeau</em></h1>
+    <p class="lead">Votre avis compte énormément pour notre restaurant familial&nbsp;! Laissez-nous votre avis sur Google, puis revenez ici tourner la roue pour gagner un cadeau.</p>
+    <div class="actions">
+      <a class="btn btn-gold" id="go-review" href="https://g.page/r/Cd5dc6661yj8EAE/review" target="_blank" rel="noopener">
+        <svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.1Z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7A22 22 0 0 0 24 46Z"/><path fill="#FBBC05" d="M11.7 28.2a13 13 0 0 1 0-8.4v-5.7H4.4a22 22 0 0 0 0 19.8l7.3-5.7Z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.4 14.1l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1Z"/></svg>
+        1. Donner mon avis sur Google
+      </a>
+      <div class="wait" id="wait" hidden>
+        <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" id="ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0"/><text x="18" y="22.5" text-anchor="middle" id="count">12</text></svg>
+        <span id="wait-text">Prenez le temps d'écrire votre avis…</span>
+      </div>
+      <button class="btn btn-red" id="go-wheel" type="button" disabled style="font-size:.98rem">2. J'ai publié mon avis, tourner la roue&nbsp;!</button>
+    </div>
+    <p class="fine">Le bouton 2 s'active après votre passage sur Google.</p>
+  </section>
+
+  <!-- Étape 2 : la roue -->
+  <section class="screen" id="s2" aria-labelledby="t2">
+    <p class="kicker">Merci pour votre avis&nbsp;!</p>
+    <h1 id="t2">À vous <em>de jouer</em></h1>
+    <div class="wheel-wrap">
+      <div class="halo"></div>
+      <svg class="pointer" id="pointer" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50 4 14a16 16 0 1 1 32 0Z" fill="#e2b552" stroke="#7d1219" stroke-width="2.5"/><circle cx="20" cy="16" r="6" fill="#b3202a"/></svg>
+      <svg id="wheel" viewBox="-200 -200 400 400" role="img" aria-label="Roue de la fortune avec 6 cadeaux"></svg>
+      <button class="hub" id="hub" type="button" aria-label="Tourner la roue"><svg viewBox="0 0 48 48"><g fill="none" stroke="#fff3dc" stroke-width="2.2" stroke-linecap="round"><path d="M17.5 21.5c-1.8-1.8 1.8-3.4 0-5.4s1.8-3.4 0-5.2"/><path d="M23 21c-1.5-1.5 1.5-2.8 0-4.4"/></g><path d="M10.5 25.6h27a13.5 12 0 0 1-27 0Z" fill="#e2b552"/></svg></button>
+    </div>
+    <div class="actions"><button class="btn btn-gold" id="spin" type="button">Tourner la roue&nbsp;!</button></div>
+    <p class="fine" id="spin-note">Un seul tour par téléphone.</p>
+  </section>
+
+  <!-- Étape 3 : le ticket -->
+  <section class="screen" id="s3" aria-labelledby="t3">
+    <div class="ticket" id="ticket">
+      <div class="shine"></div>
+      <div class="t-head" id="t3">Ticket gagnant</div>
+      <div class="t-prize" id="t-prize"></div>
+      <div class="t-sub" id="t-sub"></div>
+      <div class="t-code" id="t-code"></div>
+      <div class="t-sep"></div>
+      <div class="t-meta">
+        <div>Tiré le <strong id="t-date"></strong></div>
+        <div id="t-valid"></div>
+        <div id="t-used" hidden></div>
+      </div>
+      <div class="live" id="live"><i></i><span id="clock"></span></div>
+      <p class="t-note">Présentez cet écran au comptoir ou au serveur pour valider votre gain (1 gain par table/commande, hors Uber Eats).</p>
+      <div class="stamp" id="stamp">✅ UTILISÉ</div>
+    </div>
+    <button class="validate" id="validate" type="button">Valider par le restaurant</button>
+  </section>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="sheet">
+    <h2 id="m-title">Réservé au restaurant</h2>
+    <p id="m-text">Confirmez-vous que ce gain a été remis au client&nbsp;? Le ticket sera marqué « utilisé » et ne pourra plus servir.</p>
+    <label class="pin" id="m-pin-wrap">Code PIN du restaurant<input id="m-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+    <p class="m-err" id="m-err" role="alert"></p>
+    <div class="actions">
+      <button class="btn btn-ghost" id="m-no" type="button">Annuler</button>
+      <button class="btn btn-red" id="m-yes" type="button">Oui, valider</button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<noscript><p style="text-align:center;padding:1rem">Activez JavaScript pour jouer.</p></noscript>
+
+<script>
+(function () {
+  "use strict";
+  /* Dessin de la roue. Le tirage (probabilités) est fait par le serveur : ROUE_LOTS dans commande/lib.php, même ordre. */
+  var PRIZES = [
+    { t: "4 Nems offerts", s: "Au porc ou aux légumes (prochaine visite)", w: 30, l1: "4 Nems", l2: "offerts", bg: "#b3202a", fg: "#fff3dc" },
+    { t: "Perles de coco ou Café/Thé", s: "Offert tout de suite ou prochaine visite", w: 25, l1: "Perles coco", l2: "ou café / thé", bg: "#fff3dc", fg: "#7d1219" },
+    { t: "1 Boisson offerte", s: "Soda, jus exotique ou bière asiatique", w: 20, l1: "1 Boisson", l2: "offerte", bg: "#b3202a", fg: "#fff3dc" },
+    { t: "4 Ha kao vapeur offerts", s: "Bouchées crevettes (prochaine visite)", w: 12, l1: "4 Ha kao", l2: "vapeur", bg: "#fff3dc", fg: "#7d1219" },
+    { t: "-15 % sur votre commande", s: "À emporter en direct dès 20 € d'achat", w: 10, l1: "-15 %", l2: "à emporter", bg: "#b3202a", fg: "#fff3dc" },
+    { t: "JACKPOT : 1 Bo Bun ou Phở", s: "Offert dès 20 € d'achat", w: 3, l1: "JACKPOT", l2: "Bo Bun / Phở", bg: "#e2b552", fg: "#3b0a10", jackpot: true }
+  ];
+  var API = "/cadeaux-lescar/roue.php", KEY_APP = "vnl-roue-appareil";
+  var KEY = "vnl-roue-v1", KEY_CLICK = "vnl-roue-avis", WAIT = 12, DAY = 864e5, SEG = 360 / PRIZES.length;
+  /* Les lots réglés par le restaurant (page /cadeaux-lescar) remplacent ceux ci-dessus. */
+  function setLots(lots) {
+    if (!lots || lots.length < 2) return;
+    var n = 0;
+    PRIZES = lots.map(function (l) {
+      var p = { t: l.nom, s: l.detail, l1: l.roue1, l2: l.roue2, jackpot: !!l.rare };
+      if (p.jackpot) { p.bg = "#e2b552"; p.fg = "#3b0a10"; } else { p.bg = n % 2 ? "#fff3dc" : "#b3202a"; p.fg = n % 2 ? "#7d1219" : "#fff3dc"; n++; }
+      return p;
+    });
+    SEG = 360 / PRIZES.length;
+    $("wheel").setAttribute("aria-label", "Roue de la fortune avec " + PRIZES.length + " cadeaux");
+    toFit = []; ["wheel", "mini"].forEach(function (id) { $(id).innerHTML = ""; });
+    drawWheel($("wheel"), 172, true); drawWheel($("mini"), 80, false);
+    if ($("s2").classList.contains("is-active")) fitAll();
+  }
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- Dessin de la roue (SVG) ---------- */
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
+  function pt(r, deg) { var a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; }
+  function slice(r, a0, a1) { var p0 = pt(r, a0), p1 = pt(r, a1); return "M0 0L" + p0[0].toFixed(2) + " " + p0[1].toFixed(2) + "A" + r + " " + r + " 0 0 1 " + p1[0].toFixed(2) + " " + p1[1].toFixed(2) + "Z"; }
+  var toFit = [];
+  function fitAll() { toFit.forEach(function (a) { a[0].setAttribute("font-size", a[2]); fit(a[0], a[1], true); }); }
+  function fit(t, max, now) { // réduit le texte s'il déborde de sa part de roue (mesuré quand la roue est visible)
+    if (!now) { toFit.push([t, max, t.getAttribute("font-size")]); return; }
+    try { var w = t.getComputedTextLength(); if (w > max) t.setAttribute("font-size", (parseFloat(t.getAttribute("font-size")) * max / w).toFixed(1)); } catch (e) {}
+  }
+  function drawWheel(svg, R, withText) {
+    el("circle", { r: R + 14, fill: "#7d1219" }, svg);
+    el("circle", { r: R + 9, fill: "none", stroke: "#e2b552", "stroke-width": 4 }, svg);
+    PRIZES.forEach(function (p, i) {
+      el("path", { d: slice(R, i * SEG, (i + 1) * SEG), fill: p.bg, stroke: "#e2b552", "stroke-width": 2 }, svg);
+      if (!withText) return;
+      var g = el("g", { transform: "rotate(" + (i * SEG + SEG / 2) + ")" }, svg);
+      var t1 = el("text", { x: 0, y: -R * .7, "text-anchor": "middle", fill: p.fg, "font-family": "Fraunces, Georgia, serif", "font-weight": 700, "font-size": 26 }, g);
+      t1.textContent = p.l1; fit(t1, R * .7 * .9);
+      var t2 = el("text", { x: 0, y: -R * .7 + 22, "text-anchor": "middle", fill: p.fg, "font-family": "Be Vietnam Pro, system-ui, sans-serif", "font-weight": 600, "font-size": 15, opacity: .9 }, g);
+      t2.textContent = p.l2; fit(t2, (R * .7 - 22) * .88);
+      if (p.jackpot) { var st = el("text", { x: 0, y: -R * .9, "text-anchor": "middle", fill: "#7d1219", "font-size": 16 }, g); st.textContent = "★ ★ ★"; }
+    });
+    for (var k = 0; k < 24; k++) { var b = pt(R + 9, k * 15); el("circle", { cx: b[0].toFixed(2), cy: b[1].toFixed(2), r: 3.4, fill: k % 2 ? "#fff3dc" : "#f1d48e" }, svg); }
+  }
+  drawWheel($("wheel"), 172, true);
+  drawWheel($("mini"), 80, false);
+
+  /* ---------- Écrans ---------- */
+  function show(n) {
+    ["s1", "s2", "s3"].forEach(function (id, i) { $(id).classList.toggle("is-active", i === n - 1); });
+    document.querySelectorAll(".steps li").forEach(function (li, i) { li.classList.toggle("on", i < n); });
+    window.scrollTo(0, 0);
+    if (n === 2) { fitAll(); if (document.fonts) document.fonts.ready.then(fitAll); }
+  }
+
+  /* ---------- Étape 1 : compte à rebours après le clic vers Google ---------- */
+  var timer = null;
+  function startCountdown(clickedAt) {
+    $("wait").hidden = false;
+    function step() {
+      var left = Math.max(0, WAIT - Math.floor((Date.now() - clickedAt) / 1000));
+      $("count").textContent = left;
+      $("ring").setAttribute("stroke-dashoffset", (94.25 * (1 - left / WAIT)).toFixed(2));
+      if (left <= 0) {
+        clearInterval(timer);
+        $("wait").hidden = true;
+        $("go-wheel").disabled = false;
+        $("go-review").classList.replace("btn-gold", "btn-ghost");
+      }
+    }
+    clearInterval(timer); step(); timer = setInterval(step, 250);
+  }
+  $("go-review").addEventListener("click", function () {
+    var c = store.get(KEY_CLICK);
+    if (!c) { c = Date.now(); store.set(KEY_CLICK, c); }
+    startCountdown(c);
+  });
+  $("go-wheel").addEventListener("click", function () { if (!this.disabled) show(2); });
+
+  /* ---------- Étape 2 : tirage pondéré et animation ---------- */
+  function rand() { if (window.crypto && crypto.getRandomValues) { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; } return Math.random(); }
+
+  var wheel = $("wheel"), pointer = $("pointer"), spinning = false;
+  function setRot(d) { wheel.style.transform = "rotate(" + d + "deg)"; }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
+  function spinTo(index, done) {
+    var jitter = (rand() - .5) * SEG * .6;              // reste bien dans la part
+    var target = 360 * 7 - (index * SEG + SEG / 2) - jitter;
+    var over = 4;                                       // léger dépassement, puis retour
+    var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var T1 = reduce ? 600 : 5200, T2 = reduce ? 0 : 650, t0 = performance.now(), lastSeg = 0;
+    function frame(now) {
+      var e = now - t0, rot;
+      if (e < T1) rot = (target + over) * easeOut(e / T1);
+      else if (e < T1 + T2) { var u = (e - T1) / T2; rot = target + over * (1 - (1 - Math.cos(u * Math.PI)) / 2); }
+      else { setRot(target); return done(); }
+      setRot(rot);
+      var s = Math.floor((rot + SEG / 2) / SEG);
+      if (s !== lastSeg) { lastSeg = s; pointer.classList.remove("tick"); void pointer.getBoundingClientRect(); pointer.classList.add("tick"); }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  /* Le tirage est fait par le serveur du restaurant (impossible de choisir son lot ou d'inventer un code). */
+  function appareil() {
+    var id = store.get(KEY_APP);
+    if (!id) { var a = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.random() * 256; });
+      id = Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); store.set(KEY_APP, id); }
+    return id;
+  }
+  function serveur(action, body) {
+    return fetch(API + "?a=" + action, { method: body ? "POST" : "GET", headers: { "X-Requested-With": "vnp-roue", "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined, cache: "no-store" })
+      .then(function (r) { return r.json().catch(function () { return { erreur: "Réponse illisible du serveur." }; }).then(function (j) { j.status = r.status; return j; }); },
+            function () { return { erreur: "Pas de connexion internet. Réessayez dans un instant.", reseau: true }; });
+  }
+  function depuisServeur(t) { return { p: t.lot, nom: t.nom, detail: t.detail, code: t.code, t: t.cree * 1000, used: t.utilise ? t.utilise * 1000 : null, srv: true }; }
+  $("hub").addEventListener("click", function () { if (!$("spin").disabled) $("spin").click(); });
+  $("spin").addEventListener("click", function () {
+    if (spinning) return;
+    if (store.get(KEY)) return renderTicket(store.get(KEY), false);
+    var btn = this;
+    spinning = true; btn.disabled = true; $("hub").disabled = true; btn.textContent = "Bonne chance…"; $("spin-note").textContent = "Un seul tour par téléphone.";
+    serveur("tirer", { appareil: appareil() }).then(function (j) {
+      if (!j.ticket) {
+        spinning = false; btn.disabled = false; $("hub").disabled = false; btn.textContent = "Réessayer";
+        $("spin-note").textContent = j.erreur || "Erreur, réessayez.";
+        return;
+      }
+      if (j.lots) setLots(j.lots);                      // la roue affichée = celle du tirage
+      var ticket = depuisServeur(j.ticket), idx = ticket.p;
+      store.set(KEY, ticket);                           // gardé avant l'animation : rafraîchir ne permet pas de rejouer
+      spinTo(idx, function () {
+        if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+        confetti(PRIZES[idx] && PRIZES[idx].jackpot ? 260 : 150);
+        setTimeout(function () { renderTicket(ticket, true); }, 900);
+      });
+    });
+  });
+
+  /* ---------- Étape 3 : ticket ---------- */
+  var fmtDate = { day: "numeric", month: "long", year: "numeric" };
+  function dateStr(ms) { return new Date(ms).toLocaleDateString("fr-FR", fmtDate); }
+  function timeStr(ms, sec) { return new Date(ms).toLocaleTimeString("fr-FR", sec ? { hour: "2-digit", minute: "2-digit", second: "2-digit" } : { hour: "2-digit", minute: "2-digit" }); }
+  var clockTimer = null;
+  function renderTicket(tk, fresh) {
+    var p = PRIZES[tk.p] || PRIZES[0], tEl = $("ticket");
+    if (tk.nom && tk.nom !== p.t) p = { t: tk.nom, s: tk.detail || "", jackpot: false };  // la roue a changé depuis le tirage
+    else if (tk.nom) p = { t: tk.nom, s: tk.detail || p.s, jackpot: p.jackpot };
+    var expires = tk.t + 30 * DAY, expired = !tk.used && (Date.now() > expires || !!tk.bad);
+    $("t-prize").textContent = p.t;
+    $("t-sub").textContent = p.s;
+    $("t-code").textContent = tk.code;
+    $("t-date").textContent = dateStr(tk.t) + " à " + timeStr(tk.t).replace(":", "h");
+    $("t-valid").innerHTML = "Valable 30 jours à compter du " + dateStr(tk.t) + "<br>(jusqu'au <strong>" + dateStr(expires - DAY) + "</strong> inclus)";
+    tEl.classList.toggle("jackpot", !!p.jackpot);
+    tEl.classList.toggle("is-used", !!tk.used);
+    tEl.classList.toggle("is-expired", expired);
+    $("stamp").textContent = tk.used ? "✅ UTILISÉ" : tk.bad ? "NON VALABLE" : "EXPIRÉ";
+    $("t3").textContent = tk.used ? "Gain utilisé" : tk.bad ? "Ticket inconnu du restaurant" : expired ? "Ticket expiré" : "Ticket gagnant";
+    $("t-used").hidden = !tk.used;
+    if (tk.used) $("t-used").innerHTML = "Validé le <strong>" + dateStr(tk.used) + " à " + timeStr(tk.used).replace(":", "h") + "</strong>";
+    $("validate").hidden = !!tk.used || expired;
+    clearInterval(clockTimer);
+    var tickClock = function () { $("clock").textContent = "En direct · " + new Date().toLocaleDateString("fr-FR") + " · " + timeStr(Date.now(), true); };
+    tickClock(); clockTimer = setInterval(tickClock, 1000);
+    show(3);
+    clearInterval(syncTimer);
+    if (tk.srv && !tk.used && !tk.bad) syncTimer = setInterval(sync, 15000);  // validé depuis l'appli du restaurant : le ticket se met à jour
+  }
+  var syncTimer = null;
+  function sync() {
+    var tk = store.get(KEY); if (!tk || !tk.srv) return;
+    serveur("ticket", { code: tk.code }).then(function (j) {
+      if (j.ticket) { var n = depuisServeur(j.ticket); if (n.used !== tk.used || n.p !== tk.p || n.nom !== tk.nom) { store.set(KEY, n); renderTicket(n, false); } }
+      else if (j.inconnu && !tk.bad) { tk.bad = true; store.set(KEY, tk); renderTicket(tk, false); }
+    });
+  }
+  $("validate").addEventListener("click", function () {
+    var tk = store.get(KEY);
+    $("m-pin-wrap").hidden = !(tk && tk.srv); $("m-err").textContent = ""; $("m-pin").value = "";
+    $("modal").classList.add("is-open"); (tk && tk.srv ? $("m-pin") : $("m-no")).focus();
+  });
+  function closeModal() { $("modal").classList.remove("is-open"); }
+  $("m-no").addEventListener("click", closeModal);
+  $("modal").addEventListener("click", function (e) { if (e.target === this) closeModal(); });
+  $("m-pin").addEventListener("keydown", function (e) { if (e.key === "Enter") $("m-yes").click(); });
+  $("m-yes").addEventListener("click", function () {
+    var tk = store.get(KEY), btn = this; if (!tk) return closeModal();
+    if (!tk.srv) { tk.used = Date.now(); store.set(KEY, tk); closeModal(); return renderTicket(tk, false); }  // ancien ticket tiré sans serveur
+    var pin = $("m-pin").value.trim();
+    if (!/^\d{4,8}$/.test(pin)) { $("m-err").textContent = "Tapez le code PIN du restaurant."; return; }
+    btn.disabled = true; $("m-err").textContent = "";
+    serveur("valider", { code: tk.code, pin: pin }).then(function (j) {
+      btn.disabled = false;
+      if (!j.ticket) { $("m-err").textContent = j.erreur || "Erreur, réessayez."; if (/Déjà utilisé/.test(j.erreur || "")) sync(); return; }
+      var n = depuisServeur(j.ticket); store.set(KEY, n); closeModal(); renderTicket(n, false);
+    });
+  });
+
+  /* ---------- Confettis légers ---------- */
+  function confetti(n) {
+    var cv = $("confetti"), ctx = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
+    var cols = ["#e2b552", "#f1d48e", "#b3202a", "#fff3dc", "#c8323c"], parts = [];
+    for (var i = 0; i < n; i++) parts.push({ x: W / 2 + (rand() - .5) * W * .3, y: H * .42, vx: (rand() - .5) * 16 * dpr, vy: (-rand() * 15 - 5) * dpr,
+      s: (5 + rand() * 6) * dpr, r: rand() * 6, vr: (rand() - .5) * .4, c: cols[i % cols.length], round: rand() < .3 });
+    var t0 = performance.now();
+    (function loop(now) {
+      var life = now - t0; ctx.clearRect(0, 0, W, H);
+      parts.forEach(function (p) {
+        p.vy += .38 * dpr; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - life / 3400); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+        if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, 7); ctx.fill(); } else ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      });
+      if (life < 3400) requestAnimationFrame(loop); else ctx.clearRect(0, 0, W, H);
+    })(t0);
+  }
+
+  /* ---------- Aperçu pour la gestion des cadeaux (/jeu-lescar/?apercu) : la roue seule, sans tirage réel ---------- */
+  if (/[?&]apercu/.test(location.search)) {
+    document.body.classList.add("apercu");
+    show(2);
+    var essais = [], tourne = false, rot0 = 0;
+    window.addEventListener("message", function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== "vnp-roue-lots") return;
+      essais = e.data.lots || []; setLots(essais); setRot(0);
+    });
+    document.querySelector(".wheel-wrap").addEventListener("click", function () {   // tour d'essai, tiré selon les pourcentages
+      if (tourne || !essais.length) return;
+      var tot = 0, i; essais.forEach(function (l) { tot += +l.pct || 0; });
+      var x = rand() * tot, idx = 0;
+      for (i = 0; i < essais.length; i++) { x -= +essais[i].pct || 0; if (x < 0) { idx = i; break; } }
+      tourne = true; spinTo(idx, function () { tourne = false; });
+    });
+    if (window.parent !== window) window.parent.postMessage({ type: "vnp-apercu-pret" }, location.origin);
+    return;
+  }
+
+  /* ---------- Reprise de l'état au chargement ---------- */
+  var saved = store.get(KEY), clicked = store.get(KEY_CLICK);
+  if (saved) {
+    renderTicket(saved, false); sync();
+    serveur("lots").then(function (j) {   // remise à zéro par le restaurant : ce téléphone peut rejouer une fois
+      if (j.tour && saved.t < j.tour * 1000) { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_CLICK); } catch (e) {} location.reload(); }
+    });
+  }
+  else {
+    serveur("lots").then(function (j) { if (j.lots && !spinning) setLots(j.lots); });
+    if (clicked) startCountdown(clicked);
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && store.get(KEY_CLICK) && !store.get(KEY)) startCountdown(store.get(KEY_CLICK)); });
+})();
+</script>
+</body>
+</html>
