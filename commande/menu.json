@@ -648,38 +648,7 @@
       "id": "mer-mi-xao-fruits-de-mer",
       "nom": "Mi-xao fruits de mer",
       "prix": 18.5,
-      "desc": "Nouilles frites, fruits de mer, légumes, sucré-salé",
-      "choix": [
-       {
-        "label": "Accompagnement",
-        "options": [
-         {
-          "n": "Riz nature"
-         },
-         {
-          "n": "Nouilles vapeur"
-         },
-         {
-          "n": "Frites"
-         },
-         {
-          "n": "Riz cantonais"
-         },
-         {
-          "n": "Riz thaï",
-          "p": 2.5
-         },
-         {
-          "n": "Riz fruits de mer",
-          "p": 3
-         },
-         {
-          "n": "Nouilles légumes",
-          "p": 1.5
-         }
-        ]
-       }
-      ]
+      "desc": "Nouilles frites, fruits de mer, légumes, sucré-salé"
      }
     ]
    },
