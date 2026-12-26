@@ -938,7 +938,7 @@ function ticket_blocs(array $c, string $type): array {
         foreach ($lignes as $l) if (!empty($l['menu'])) $menus[$l['menu']]['n'][$l['groupe'] ?? ''] = max($menus[$l['menu']]['n'][$l['groupe'] ?? ''] ?? 0, (int)$l['qte']);  // nombre de menus
         $titre = function (int $nb, string $nom, int $n) use ($ajoute, $trait, &$b) {
             if ($n > 0 && $b[count($b) - 1]['t'] !== '---') $trait();
-            $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . mb_strtoupper($nom) . ' ', 2, true, false, true);
+            $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . trim(mb_strtoupper(str_replace('€', '', $nom))) . ' ', 2, true, false, true);  // « MENU 50 » (pas « 50EUR »)
         };
         $boisson = function (array $l, int $i, string $o) {
             if (isset($l['opts_boisson'])) return in_array($i, $l['opts_boisson'], true);

@@ -72,7 +72,27 @@
       "id": "menu-plateau",
       "nom": "Menu 50€",
       "prix": 50,
-      "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature"
+      "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature",
+      "menu": true,
+      "plat_apres": true,
+      "choix": [
+       {
+        "label": "Entrée",
+        "options": [
+         {
+          "n": "Entrée"
+         }
+        ]
+       },
+       {
+        "label": "Plat",
+        "options": [
+         {
+          "n": "Plats"
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "menu-enfant",
@@ -169,7 +189,8 @@
          }
         ]
        }
-      ]
+      ],
+      "plat_apres": true
      }
     ]
    },

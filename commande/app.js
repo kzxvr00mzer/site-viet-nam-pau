@@ -1344,7 +1344,8 @@ const actions = {
       const groupe = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       partsMenu(p).forEach((idx, k) => { const o = p.choix[idx[0]].options[f.choix[idx[0]]];
         // Le dessert d'un menu attend toujours sous la barre « À envoyer après » (déplaçable).
-        const dessertApres = p.choix[idx[0]].label === 'Dessert' && !o.hc && !o.plus_tard;
+        // Menu 50€ et menu enfant (demande de Kevin) : le plat et son accompagnement attendent aussi, pour « Envoyer la suite ».
+        const dessertApres = (p.choix[idx[0]].label === 'Dessert' || (p.plat_apres && ['Plat', 'Accompagnement'].includes(p.choix[idx[0]].label))) && !o.hc && !o.plus_tard;
         ajouterLigne({ ...(dessertApres ? { suivre: true } : {}), id: p.id, nom: noms[idx[0]], qte: f.qte, choix: f.choix.slice(), libres, options: idx.slice(1).map(i => noms[i]),
         note: k === 0 ? f.note.trim() : '', prix: k === 0 ? prixAvecChoix(p, f.choix) : 0, menu: p.court || p.nom, part: k, groupe, etape: p.choix[idx[0]].label,
         hc: !!p.choix[idx[0]].options[f.choix[idx[0]]].hc || !!p.choix[idx[0]].options[f.choix[idx[0]]].plus_tard,
