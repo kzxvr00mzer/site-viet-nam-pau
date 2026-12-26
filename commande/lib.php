@@ -1418,6 +1418,16 @@ function roue_annuler($code): array {
     return roue_ticket($t['code']);
 }
 
+/** Supprime définitivement un ticket (essai, erreur) : code PIN du personnel exigé. Demande de Kevin. */
+function roue_supprimer($code, string $pin): void {
+    if (reglage('roue_pin') === null) throw new InvalidArgumentException('Choisissez d\'abord le code PIN du personnel dans Réglages.');
+    if (trop_d_essais()) throw new InvalidArgumentException('Trop d\'essais. Réessayez dans 15 minutes.');
+    if (!roue_pin_ok($pin)) throw new InvalidArgumentException('Code PIN incorrect.');
+    $t = roue_ticket($code);
+    if (!$t) throw new InvalidArgumentException('Ce ticket n\'existe plus.');
+    roue_db()->prepare('DELETE FROM roue WHERE code = ?')->execute([$t['code']]);
+}
+
 /** Liste pour l'appli : les 200 derniers tickets (ou ceux qui correspondent au code cherché), les totaux et les lots. */
 function roue_liste(string $q = ''): array {
     $pdo = roue_db();
