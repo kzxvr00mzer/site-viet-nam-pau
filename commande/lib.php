@@ -435,7 +435,7 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             if ($k === null || !isset($ch['options'][(int)$k])) continue;
             $o = $ch['options'][(int)$k];
             if (preg_match('/boisson/iu', (string)($ch['label'] ?? ''))) $opts_boisson[] = count($options);  // la boisson du menu reste en petit sur le ticket
-            if (preg_match('/accompagnement|garniture/iu', (string)($ch['label'] ?? ''))) $opts_accomp[] = count($options);  // l'accompagnement du plat : en grand sur le ticket
+            $opts_accomp[] = count($options);  // choix du plat (accompagnement, « Lequel ? »…) : en grand sur le ticket (demande de Kevin)
             $libre = !empty($o['libre']) ? texte_court((string)($b['libres'][$i] ?? ''), 60) : '';
         if ($libre !== '' && !empty($o['prefixe'])) $libre = $o['prefixe'] . $libre;  // « Glace » + parfum tapé
             $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
