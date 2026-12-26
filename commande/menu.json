@@ -1565,7 +1565,38 @@
       "nom": "Apéritifs classiques",
       "prix": 3.5,
       "desc": "Ricard, porto rouge, Suze, whisky, kir, martini blanc, rouge ou rosé",
-      "boisson": true
+      "boisson": true,
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Ricard"
+         },
+         {
+          "n": "Porto rouge"
+         },
+         {
+          "n": "Suze"
+         },
+         {
+          "n": "Whisky"
+         },
+         {
+          "n": "Kir"
+         },
+         {
+          "n": "Martini blanc"
+         },
+         {
+          "n": "Martini rouge"
+         },
+         {
+          "n": "Martini rosé"
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "boi-jack-daniel-s",
