@@ -950,7 +950,7 @@ function ticket_blocs(array $c, string $type): array {
                     if (in_array($i, $accomp, true)) $plat('> ' . $o, true, 1);
                     else $ajoute('> ' . $o, 1, false, false, false, 1);
                 }
-                if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 1);
+                if ($l['note'] !== '') $plat('! ' . $l['note'], true, 1);
                 continue;
             }
             if (isset($e['un'])) {  // titre du menu, puis ses plats en grand ; la boisson en petit
@@ -960,13 +960,13 @@ function ticket_blocs(array $c, string $type): array {
                     if ($boisson($l, $i, $o)) $ajoute('> ' . $o, 1, false, false, false, 2);
                     else $plat($l['qte'] . ' x ' . $o, true, 1);
                 }
-                if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 2);
+                if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
             } else {
                 $titre(array_sum($menus[$e['menu']]['n']), $e['menu'], $n);
                 foreach ($menus[$e['menu']]['l'] as $l) {
                     $plat($l['qte'] . ' x ' . $l['nom'], true, 1);
                     foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 2);
-                    if ($l['note'] !== '') $ajoute('! ' . $l['note'], 1, true, false, false, 2);
+                    if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
                 }
             }
             if ($n < count($elements) - 1) $trait();  // fin du menu
@@ -978,7 +978,7 @@ function ticket_blocs(array $c, string $type): array {
         $ajoute('===');  // trait plein en gras (demande de Kevin) : en dessous, plats à suivre, à ne pas lancer
         $sortir($attente);  // avec options et notes : le ticket « SUITE » ne les redonnera pas
     }
-    if ($c['note'] !== '') { $trait(); $ajoute('NOTE : ' . $c['note'], 1, true); }
+    if ($c['note'] !== '') { $trait(); $plat('NOTE : ' . $c['note'], true); }
     $trait();
     return $b;
 }
