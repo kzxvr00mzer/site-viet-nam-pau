@@ -2234,7 +2234,7 @@
    },
    {
     "id": "desserts",
-    "nom": "Desserts & boissons",
+    "nom": "Desserts",
     "plats": [
      {
       "id": "des-assiette-de-beignets",
@@ -2256,7 +2256,13 @@
       "id": "des-perles-de-coco",
       "nom": "Perles de coco",
       "prix": 3.0
-     },
+     }
+    ]
+   },
+   {
+    "id": "boissons",
+    "nom": "Boissons",
+    "plats": [
      {
       "id": "des-biere-asiatique",
       "nom": "Bière asiatique",
