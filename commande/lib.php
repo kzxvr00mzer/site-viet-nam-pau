@@ -189,10 +189,20 @@ function carte_brute(): array {
 /* ---------- Carte modifiée dans Réglages : articles ajoutés, supprimés, en pause (sur place, à emporter, Uber Eats) ---------- */
 const CARTES_PERSO = ['place', 'emporter', 'uber'];
 
+/** Noms des soupes changés le 26/12/2026 : met à jour un ancien nom déjà enregistré (carte modifiée, statistiques, lots de la roue). */
+function nom_actuel(string $nom): string {
+    static $soupes = ['Vermicelles et poulet', 'Nouilles et raviolis', 'Asperges et crabe'];
+    if (in_array($nom, $soupes, true)) return 'Soupe ' . mb_strtolower($nom);
+    return str_replace(["ph\u{1EDF}", "Ph\u{1EDF}"], ['pho', 'Pho'], $nom);
+}
+
 function carte_perso(): array {
     $p = json_decode((string)reglage('carte_perso', '{}'), true);
     $p = is_array($p) ? $p : [];
     foreach (CARTES_PERSO as $k) $p[$k] = ($p[$k] ?? []) + ['ajouts' => [], 'supprimes' => [], 'pauses' => [], 'modifs' => []];
+    foreach (CARTES_PERSO as $k) foreach (['ajouts', 'modifs'] as $t) foreach ($p[$k][$t] as $i => $x) {
+        if (isset($x['nom'])) $p[$k][$t][$i]['nom'] = nom_actuel((string)$x['nom']);
+    }
     return $p;
 }
 
@@ -650,6 +660,7 @@ function stats_plats(string $du, string $au): array {
     $plats = [];
     $tot = ['commandes' => $zero, 'couverts' => $zero, 'ca' => $zero, 'jours' => []];
     $ajoute = function (string $nom, string $type, int $q, float $ca, string $k) use (&$plats, $zero) {
+        $nom = nom_actuel($nom);
         $cle = mb_strtolower($nom) . '|' . $type;
         if (!isset($plats[$cle])) $plats[$cle] = ['nom' => $nom, 'type' => $type, 'q' => $zero, 'ca' => $zero];
         $plats[$cle]['q'][$k] += $q;
@@ -1261,7 +1272,7 @@ const ROUE_LOTS = [
     ['1 Boisson offerte', 'Soda, jus exotique ou bière asiatique', '1 Boisson', 'offerte', 20],
     ['4 Ha kao vapeur offerts', 'Bouchées crevettes (prochaine visite)', '4 Ha kao', 'vapeur', 12],
     ['-15 % sur votre commande', 'À emporter en direct dès 20 € d\'achat', '-15 %', 'à emporter', 10],
-    ['JACKPOT : 1 Bo Bun ou Phở', 'Offert dès 20 € d\'achat', 'JACKPOT', 'Bo Bun / Phở', 3],
+    ['JACKPOT : 1 Bo Bun ou Pho', 'Offert dès 20 € d\'achat', 'JACKPOT', 'Bo Bun / Pho', 3],
 ];
 const ROUE_MIN_LOTS = 2;
 const ROUE_MAX_LOTS = 10;
@@ -1293,7 +1304,9 @@ function roue_db(): PDO {
 /** Les lots de la roue, dans l'ordre où ils sont dessinés. */
 function roue_lots(): array {
     $l = json_decode((string)reglage('roue_lots', ''), true);
-    if (is_array($l) && count($l) >= ROUE_MIN_LOTS) return $l;
+    if (is_array($l) && count($l) >= ROUE_MIN_LOTS) {
+        return array_map(function ($x) { foreach (['nom', 'roue2', 'roue1'] as $k) if (isset($x[$k])) $x[$k] = nom_actuel((string)$x[$k]); return $x; }, $l);
+    }
     if (ETAB !== 'pau' && ($l = roue_lots_de_pau())) {  // premier lancement : on part des lots de Pau, ensuite chacun les siens
         set_reglage('roue_lots', json_encode($l, JSON_UNESCAPED_UNICODE));
         return $l;
@@ -1350,7 +1363,7 @@ function roue_formater(array $r): array {
     $expire = $cree + ROUE_JOURS * 86400;
     $lot = (int)$r['lot'];
     return [
-        'code' => $r['code'], 'lot' => $lot, 'nom' => (string)($r['nom'] ?? '') !== '' ? $r['nom'] : (ROUE_LOTS[$lot][0] ?? '?'),
+        'code' => $r['code'], 'lot' => $lot, 'nom' => (string)($r['nom'] ?? '') !== '' ? nom_actuel((string)$r['nom']) : (ROUE_LOTS[$lot][0] ?? '?'),
         'detail' => (string)($r['detail'] ?? ''),
         'cree' => $cree, 'expire' => $expire, 'utilise' => $utilise, 'valide_par' => (string)$r['valide_par'],
         'statut' => $utilise ? 'utilise' : (time() > $expire ? 'expire' : 'valide'),
@@ -1448,7 +1461,7 @@ function roue_liste(string $q = ''): array {
         $stats['total']++;
         if ((int)$r['utilise']) $stats['utilises']++;
         if ((int)$r['cree'] >= $minuit) $stats['aujourdhui']++;
-        $nom = (string)$r['nom'] !== '' ? $r['nom'] : (ROUE_LOTS[(int)$r['lot']][0] ?? '?');
+        $nom = (string)$r['nom'] !== '' ? nom_actuel((string)$r['nom']) : (ROUE_LOTS[(int)$r['lot']][0] ?? '?');
         $stats['parlot'][$nom] = ($stats['parlot'][$nom] ?? 0) + 1;
     }
     arsort($stats['parlot']);

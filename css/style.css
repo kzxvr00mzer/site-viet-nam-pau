@@ -440,7 +440,7 @@ p { margin: 0; }
 @media (min-width: 1000px) { .sides-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .sides-list li { gap: .3rem; } .sides-list .gluten { margin-left: .2rem; }
 
-/* La maison : bol de phở vu du dessus, animé */
+/* La maison : bol de pho vu du dessus, animé */
 .maison-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
 .maison-art { margin: 0; width: 100%; max-width: 500px; justify-self: end; }
 .maison-art svg { display: block; width: 100%; height: auto; overflow: visible; }
