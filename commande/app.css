@@ -495,7 +495,9 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .ticket .avec-droite{display:flex;justify-content:space-between;align-items:baseline;gap:.6em}
 .ticket .avec-droite .droite{font-size:14px;font-weight:400;white-space:nowrap}
 .tk-fictif{color:#4b2a85;font-weight:700}
-.ticket .tbadge{font-size:22px;font-weight:800;padding:.05em .4em;margin-right:.35em;vertical-align:-.05em;display:inline-block;line-height:1.25}
+.ticket .tnom{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1em .35em;font-size:22px;line-height:1.25}
+.ticket .tnom span{overflow-wrap:anywhere}
+.ticket .tbadge{font-weight:800;padding:.05em .4em}
 .ticket hr.plein{border-top:4px solid #000}
 
 .etapes-imp{margin:.3em 0 .6em 1.2em;padding:0;font-size:.9rem;line-height:1.4}

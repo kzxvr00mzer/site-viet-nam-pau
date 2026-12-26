@@ -901,10 +901,9 @@ function ticket_blocs(array $c, string $type): array {
     // À emporter / Uber Eats / en ligne, aussi compact : « UBER » en blanc sur noir puis le nom à gauche, « pour 15h50 » à droite (sans le serveur : la ligne tient sur 80 mm).
     $heure = str_replace(':', 'h', (string)($c['heure'] ?? ''));
     if ($c['mode'] === 'emporter') {
-        $ajoute($nom_table, 1, false);  // nom du client petit et sans gras (demande de Kevin)
-        $b[count($b) - 1]['ajuste'] = true;  // réduit encore s'il est long (demande de Kevin)
+        $ajoute($nom_table, 3, false);  // nom du client aussi grand que « Emporter » / « UBER », sans gras (demande de Kevin) ; trop long, il passe sous le badge
         $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'En ligne' : 'Emporter');
-        $droite = [' '];  // rien à droite, mais garde la ligne badge + nom (le badge n'est dessiné que sur une ligne « avec droite »)
+        $droite = [' '];  // rien à droite ; gardé pour les téléphones encore sur l'ancienne version de l'appli, qui n'y dessine le badge qu'avec « droite »
         // heure de retrait sur sa propre ligne, en gras et en grand (demande de Kevin)
         $heure_retrait = $c['retrait'] !== '' ? 'POUR ' . str_replace(':', 'H', $c['retrait']) : 'DES QUE PRET';
     } else {
@@ -1009,7 +1008,7 @@ function texte_imprimable(string $s): string {
 
 /** Epson TM-m30III : ePOS-Print XML (papier 80 mm : 48 caractères par ligne en police A, 64 en police B). */
 const EPSON_COLS = 48;
-const BADGE_PT = 30;  // taille du badge « Emporter » / « UBER » sur le ticket PNG (Star)
+const BADGE_PT = 30;  // taille du badge « Emporter » / « UBER » et du nom du client sur le ticket PNG (Star)
 /** Coupe un texte en lignes de $cols caractères au plus, entre les mots ; les lignes suivantes commencent après $retrait espaces. */
 function couper_mots(string $t, int $cols, int $retrait = 0): array {
     $lignes = []; $ligne = '';
@@ -1036,11 +1035,17 @@ function ticket_xml(array $c, string $type): string {
             $x .= '<feed unit="8"/><image width="576" height="6" color="color_1" mode="mono">' . base64_encode(str_repeat("\xFF", 72 * 6)) . '</image><feed unit="10"/>';
             continue;
         }
+        if (!empty($b['badge'])) {  // « Emporter » / « UBER » en blanc sur noir puis le nom du client, tous deux en double largeur et double hauteur (demande de Kevin)
+            $badge = ' ' . $b['badge'] . ' ';
+            $cote = mb_strlen($badge) * 2 + 1 + mb_strlen($b['t']) * 2 <= EPSON_COLS;  // le nom tient à côté du badge, sinon il commence à la ligne
+            $x .= '<text align="left" dw="true" dh="true" em="true" reverse="true">' . x($badge) . '</text><text dw="false" dh="false" em="false" reverse="false">' . ($cote ? ' ' : '&#10;') . '</text>';
+            foreach (couper_mots($b['t'], intdiv(EPSON_COLS, 2)) as $l) $x .= '<text dw="true" dh="true">' . x($l) . '&#10;</text>';
+            $x .= '<text dw="false" dh="false"/>';
+            continue;
+        }
         if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
             $g = str_repeat('    ', $b['retrait']) . $b['t'];
-            $badge = !empty($b['badge']) ? ' ' . $b['badge'] . ' ' : '';  // « EMPORTER » / « UBER » en grand, blanc sur noir, avant le nom (demande de Kevin)
-            $pad = max(1, EPSON_COLS - mb_strlen($badge) * 2 - ($badge ? 1 : 0) - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
-            if ($badge) $x .= '<text align="left" dw="true" dh="true" em="true" reverse="true">' . x($badge) . '</text><text dw="false" dh="false" reverse="false"> </text>';
+            $pad = max(1, EPSON_COLS - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
             $x .= sprintf('<text align="left" dw="%s" dh="%s" em="%s" reverse="false">%s</text><text dw="false" dh="false" em="false">%s&#10;</text>',
                 $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
@@ -1076,10 +1081,17 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
         if ($b['t'] === '===') { $rangs[] = ['trait' => true, 'plein' => true, 'h' => 26]; continue; }
-        $pt = !empty($b['enorme']) ? 140 : (!empty($b['plat']) ? 30 : $tailles[$b['taille']]); $f = $police[$b['gras']];
+        $pt = !empty($b['enorme']) ? 140 : (!empty($b['plat']) ? 30 : (!empty($b['badge']) ? BADGE_PT : $tailles[$b['taille']])); $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
+        if (!empty($b['badge'])) {  // nom du client aussi grand que le badge : à côté s'il tient, sinon en dessous
+            unset($b['droite']);
+            $bd = imagettfbbox(BADGE_PT, 0, $police[true], $b['badge']); $bt = imagettfbbox($pt, 0, $f, $b['t']);
+            if ($bt[2] - $bt[0] > $dispo - ($bd[2] - $bd[0]) - 34) {
+                $rangs[] = ['l' => '', 'pt' => $pt, 'f' => $f, 'h' => (int)round((BADGE_PT + 4) * 1.55) + 8] + $b;
+                unset($b['badge']);
+            }
+        }
         if (!empty($b['droite'])) { $bd = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $dispo -= ($bd[2] - $bd[0]) + 16; }
-        if (!empty($b['badge'])) { $bd = imagettfbbox(BADGE_PT, 0, $police[true], $b['badge']); $dispo -= ($bd[2] - $bd[0]) + 34; }
         $decoupe = function (int $dispo) use ($b, &$pt, $f) {
             $mots = preg_split('/ (?=\S)/u', $b['t']); $ligne = ''; $lignes = [];
             foreach ($mots as $m) {
@@ -1101,13 +1113,6 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             for ($pt = 30; $pt >= 24; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $dispo) break; }
             if ($pt < 24) $pt = 30;
         }
-        if (!empty($b['ajuste'])) {  // plus grande taille (22 à 16 pt) qui tient sur une ligne à côté du texte de droite
-            $tient = function (int $d) use ($b, $f, &$pt) {
-                for ($pt = 22; $pt >= 16; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $d) return true; }
-                $pt = 16; return false;
-            };
-            if (!$tient($dispo) && !empty($b['droite'])) { $bdr = imagettfbbox($tailles[1], 0, $police[false], $b['droite']); $tient($dispo + ($bdr[2] - $bdr[0]) + 16); }  // sinon le texte de droite passera dessous (plus bas)
-        }
         $lignes = $decoupe($dispo);
         $bb = imagettfbbox($pt, 0, $f, $lignes[0]);
         $seule = null;  // le texte de droite ne tient pas à côté (nom long) : il passe sur sa propre ligne, calé à droite
@@ -1115,7 +1120,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             $seule = $b['droite']; unset($b['droite']);
             $lignes = $decoupe($dispo + ($bd0 = imagettfbbox($tailles[1], 0, $police[false], $seule))[2] - $bd0[0] + 16);
         }
-        foreach ($lignes as $n => $l) $rangs[] = ($n ? array_diff_key($b, ['droite' => 1, 'badge' => 1]) : $b) + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round((!$n && !empty($b['badge']) ? max($pt, BADGE_PT + 4) : $pt) * 1.55)];
+        foreach ($lignes as $n => $l) $rangs[] = ($n ? array_diff_key($b, ['droite' => 1]) : $b) + ['l' => $l, 'pt' => $pt, 'f' => $f, 'h' => (int)round((!$n && !empty($b['badge']) ? max($pt, BADGE_PT + 4) : $pt) * 1.55)];
         if ($seule !== null) $rangs[] = ['l' => '', 'droite' => $seule, 'pt' => $tailles[1], 'f' => $police[false], 'h' => 30, 'centre' => false, 'retrait' => 0, 'inverse' => false];
     }
     // 2. Dessin.
