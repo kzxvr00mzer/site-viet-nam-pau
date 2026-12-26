@@ -19,7 +19,8 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Les formules changent toutes seules : menus du midi jusqu'à 17 h, menus du
    soir (plateau tournant, menu du soir à emporter) à partir de 17 h.
    « + Créer un plat » : pour une demande spéciale (nom, détail, prix facultatif).
-   À emporter : nom du client et heure de retrait dans le panier.
+   À emporter : heure de retrait dans le panier ; le nom du client est demandé
+   à la fin, au moment d'envoyer la commande. Uber Eats : nom demandé au début.
    Le téléphone sonne quand la cuisine marque la commande « Prête ».
    Sur tablette, le panier reste affiché à droite, comme sur une caisse.
    Astuce : « Ajouter à l'écran d'accueil » depuis Safari / Chrome.

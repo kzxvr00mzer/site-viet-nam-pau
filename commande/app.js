@@ -173,6 +173,10 @@ function idsMemeNom(nom) {
   return ids;
 }
 
+/* Uber Eats : nom demandé avant la carte. À emporter : nom demandé à la fin, au moment d'envoyer (demande de Kevin). */
+const nomAuDebut = b => b.mode === 'emporter' && b.canal === 'uber';
+const nomALaFin = b => b.mode === 'emporter' && b.canal !== 'uber';
+
 function vueNouvelle() {
   if (!S.carte) return '<p class="vide">Chargement de la carte…</p>';
   const b = S.brouillon;
@@ -200,10 +204,10 @@ function vueNouvelle() {
       <p class="legende"><span class="l-prep">en préparation</span><span class="l-prete">prête à servir</span><span class="l-servie">servie</span><span>′ = minutes depuis l'installation · ⏸ = suite en attente</span></p>
       <p class="aide">Une table colorée est déjà installée : la nouvelle commande s'ajoute à son addition (« SUITE »).</p></section>`;
   }
-  if (b.mode === 'emporter' && !b.clientOk) {
+  if (nomAuDebut(b) && !b.clientOk) {
     return `<section class="tables">
       <div class="titre-etape"><button class="retour" data-a="mode" data-m="" aria-label="Retour">‹</button><h2>${libGenre(b)} · nom du client</h2></div>
-      <input type="text" class="nom-client" data-champ="client" maxlength="20" value="${esc(b.client)}" placeholder="${b.canal === 'uber' ? 'nom affiché sur Uber Eats' : 'ex. : M. Martin'}" autocomplete="off" enterkeyhint="go">
+      <input type="text" class="nom-client" data-champ="client" maxlength="20" value="${esc(b.client)}" placeholder="nom affiché sur Uber Eats" autocomplete="off" enterkeyhint="go">
       <button class="btn principal large" data-a="client-ok">Continuer</button>
       <p class="aide">Le nom est imprimé sur le ticket et sert à retrouver les commandes du client dans les archives 🗂.</p></section>`;
   }
@@ -234,7 +238,7 @@ function vueNouvelle() {
       <button class="retour" data-a="changer" aria-label="Changer">‹</button>
       <div class="qui">
         ${etiquette(b)}
-        <b>${b.mode === 'place' ? esc(nomTable(b.table)) : esc(b.client || 'Client')}</b>
+        <b>${b.mode === 'place' ? esc(nomTable(b.table)) : esc(b.client || (nomAuDebut(b) ? 'Client' : ''))}</b>
       </div>
       ${b.mode === 'place' ? rappelDessert(b.table) : ''}
       ${b.mode === 'place' ? `<div class="couverts" aria-label="Couverts"><button data-a="couverts" data-d="-1" aria-label="Moins">−</button><span><b>${b.couverts || '–'}</b> couv.</span><button data-a="couverts" data-d="1" aria-label="Plus">+</button></div>` : ''}
@@ -315,8 +319,8 @@ function contenuPanier(dansFeuille) {
   return `<h3>${titre}</h3>
     ${b.mode === 'place' ? zonesPanier() : `<ul class="lignes">${b.lignes.map((l, i) => lignePanier(l, i, false)).join('')}</ul>`}
     ${b.mode === 'emporter' ? `
-      <label class="champ">Nom du client (obligatoire)<input type="text" maxlength="20" data-champ="client" value="${esc(b.client)}" placeholder="ex. : M. Martin" autocomplete="off"></label>
-      ${uber ? `<div class="champ"><span>Heure de retrait</span>
+      ${uber ? `<label class="champ">Nom du client (obligatoire)<input type="text" maxlength="20" data-champ="client" value="${esc(b.client)}" placeholder="nom affiché sur Uber Eats" autocomplete="off"></label>
+      <div class="champ"><span>Heure de retrait</span>
         ${reglageHeure}
       </div>` : `<div class="champ"><span>Retrait</span><div class="puces">
         <button class="puce ${!b.retrait ? 'active' : ''}" data-a="retrait" data-h="">Dès que prêt</button>
@@ -440,6 +444,13 @@ function feuille() {
       <button class="btn principal large" data-a="valider-perso">Ajouter à la commande</button>`;
   } else if (f.type === 'panier') {
     contenu = contenuPanier(true);
+  } else if (f.type === 'nom') {
+    const b = S.brouillon;
+    contenu = `<h3>À emporter · nom du client</h3>
+      <input type="text" class="nom-client" data-champ="client" maxlength="20" value="${esc(b.client)}" placeholder="ex. : M. Martin" aria-label="Nom du client" autocomplete="off" enterkeyhint="send">
+      <p class="aide">${nbArticles()} article${nbArticles() > 1 ? 's' : ''} · ${euro(total())} · ${b.retrait ? 'retrait à ' + esc(b.retrait.replace(':', 'h')) : 'dès que prêt'}</p>
+      <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.every(horsLigne) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
+      <button class="btn lien" data-a="fermer">Revenir à la commande</button>`;
   } else if (f.type === 'menu') {
     contenu = `<h3>Menu</h3>
       <div class="menu-plus">
@@ -1291,11 +1302,12 @@ const actions = {
   mode(el) {
     const m = el.dataset.m;
     if (!m) { if (S.brouillon.lignes.length && !confirm('Abandonner la commande en cours ?')) return; S.brouillon = vide(); }
-    else { S.brouillon.mode = m === 'uber' ? 'emporter' : m; S.brouillon.canal = m === 'uber' ? 'uber' : ''; S.brouillon.retrait = m === 'uber' ? heureDans(30) : ''; S.cat = null; S.recherche = ''; if (m !== 'place') S.focus = '.nom-client'; }
+    else { S.brouillon.mode = m === 'uber' ? 'emporter' : m; S.brouillon.canal = m === 'uber' ? 'uber' : ''; S.brouillon.retrait = m === 'uber' ? heureDans(30) : ''; S.cat = null; S.recherche = ''; if (m === 'uber') S.focus = '.nom-client'; }
     sauver(); rendre(); window.scrollTo(0, 0);
   },
   changer() {
     const b = S.brouillon;
+    if (nomALaFin(b)) { actions.mode({ dataset: { m: '' } }); return; }  // pas d'étape avant la carte : retour à l'accueil
     if (b.mode === 'place') { b.table = ''; } else { b.clientOk = false; S.focus = '.nom-client'; }
     sauver(); rendre();
   },
@@ -1385,6 +1397,7 @@ const actions = {
   async envoyer() {
     if (S.envoi) return;
     const b = S.brouillon;
+    if (nomALaFin(b) && !(S.feuille && S.feuille.type === 'nom')) { S.feuille = { type: 'nom', retour: !!S.feuille }; S.focus = '.nom-client'; rendre(); return; }
     if (b.mode === 'emporter' && !b.client.trim()) { toast('Indiquez le nom du client.', 'alerte'); S.focus = '[data-champ="client"]'; rendre(); return; }
     S.envoi = true; rendre();
     const corps = { cle: 'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
@@ -1442,7 +1455,7 @@ const actions = {
     catch (e) { toast(e.message, 'alerte'); }
     S.feuille = null; await rafraichir(); rendre();
   },
-  fermer() { S.feuille = (S.feuille && S.feuille.type === 'note' && S.feuille.retour) ? { type: 'panier' } : null; rendre(); },
+  fermer() { S.feuille = (S.feuille && ['note', 'nom'].includes(S.feuille.type) && S.feuille.retour) ? { type: 'panier' } : null; rendre(); },
   async statut(el) {
     const id = +el.dataset.id, e = el.dataset.e;
     if (e === 'annulee' && !confirm('Annuler cette commande ?')) return;
@@ -1552,7 +1565,7 @@ $app.addEventListener('change', e => {
 });
 $app.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.classList.contains('pin-roue')) { e.preventDefault(); $app.querySelector('[data-a="roue-suppr-ok"]').click(); }
-  if (e.key === 'Enter' && e.target.classList.contains('nom-client')) { e.preventDefault(); actions['client-ok'](); }
+  if (e.key === 'Enter' && e.target.classList.contains('nom-client')) { e.preventDefault(); actions[S.feuille && S.feuille.type === 'nom' ? 'envoyer' : 'client-ok'](); }
 });
 $app.addEventListener('input', e => {
   const el = e.target, c = el.dataset.champ;
