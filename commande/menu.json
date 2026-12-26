@@ -1551,8 +1551,14 @@
       "boisson": true
      },
      {
-      "id": "boi-coupe-de-champagne-ou-kir-royal",
-      "nom": "Coupe de champagne ou kir royal",
+      "id": "boi-coupe-de-champagne",
+      "nom": "Coupe de champagne",
+      "prix": 6.5,
+      "boisson": true
+     },
+     {
+      "id": "boi-kir-royal",
+      "nom": "Kir royal",
       "prix": 6.5,
       "boisson": true
      },
