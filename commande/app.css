@@ -389,6 +389,7 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .ligne-txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
 .ligne-txt .lib{width:100%}
 .diviser{border:1px solid #cbbbe8;background:#fff;color:#4b2a86;border-radius:999px;padding:.4em .9em;margin-top:.15em;font:inherit;font-size:.82rem;font-weight:700}
+.diviser+.diviser{margin-top:.35em}
 .fantome .diviser{display:none}
 .zone-bas .tag-suivre{display:none}
 /* Plat issu d'un menu éclaté : rappel discret du menu d'origine */
