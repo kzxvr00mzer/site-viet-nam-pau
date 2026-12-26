@@ -122,6 +122,8 @@ try {
             json_sortie(['ok' => true, 'tour' => roue_tour()]);
         case 'roue_valider':
             json_sortie(['ticket' => roue_valider($d['code'] ?? '', 'appli')]);
+        case 'roue_annuler':  // annuler une validation faite par erreur
+            json_sortie(['ticket' => roue_annuler($d['code'] ?? '')]);
         case 'roue_pin':
             $pin = (string)($d['pin'] ?? '');
             if (!preg_match('/^\d{4,8}$/', $pin)) json_sortie(['erreur' => 'Le code PIN doit faire 4 à 8 chiffres.'], 400);
