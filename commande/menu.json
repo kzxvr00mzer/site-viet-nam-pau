@@ -200,7 +200,7 @@
     "plats": [
      {
       "id": "sou-soupe-pho-maison",
-      "nom": "Soupe phở maison",
+      "nom": "Soupe pho maison",
       "prix": 10.0,
       "desc": "Boulettes de bœuf, bœuf, basilic, soja, nouilles de riz"
      },
@@ -2027,12 +2027,12 @@
     "plats": [
      {
       "id": "sou-soupe-pho-maison",
-      "nom": "Soupe phở maison",
+      "nom": "Soupe pho maison",
       "prix": 7.0
      },
      {
       "id": "sou-vermicelles-et-poulet",
-      "nom": "Vermicelles et poulet",
+      "nom": "Soupe vermicelles et poulet",
       "prix": 7.0
      },
      {
@@ -2042,12 +2042,12 @@
      },
      {
       "id": "sou-nouilles-et-raviolis",
-      "nom": "Nouilles et raviolis",
+      "nom": "Soupe nouilles et raviolis",
       "prix": 7.0
      },
      {
       "id": "sou-asperges-et-crabe",
-      "nom": "Asperges et crabe",
+      "nom": "Soupe asperges et crabe",
       "prix": 7.5
      }
     ]
@@ -2459,7 +2459,7 @@
     "plats": [
      {
       "id": "ub-soupe-maison-pho",
-      "nom": "Soupe maison « phở »",
+      "nom": "Soupe maison « pho »",
       "prix": 8.0,
       "desc": "Boulettes et émincé de bœuf, basilic, soja, nouilles de riz, oignons"
      },
