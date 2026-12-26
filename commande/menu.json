@@ -229,26 +229,22 @@
     "nom": "À la vapeur",
     "plats": [
      {
-      "id": "vap-ha-kao-xiu-mai-6-pcs",
-      "nom": "Ha kao + xiu mai (6 pcs)",
+      "id": "vap-ha-kao-6-pcs",
+      "nom": "Ha kao (6 pcs)",
       "prix": 7.5,
-      "desc": "Farine de riz et farine de blé, crevettes",
-      "choix": [
-       {
-        "label": "Lequel ?",
-        "options": [
-         {
-          "n": "Ha kao (6 pcs)"
-         },
-         {
-          "n": "Xiu mai (6 pcs)"
-         },
-         {
-          "n": "Ha kao (3 pcs) + xiu mai (3 pcs)"
-         }
-        ]
-       }
-      ]
+      "desc": "Farine de riz et farine de blé, crevettes"
+     },
+     {
+      "id": "vap-xiu-mai-6-pcs",
+      "nom": "Xiu mai (6 pcs)",
+      "prix": 7.5,
+      "desc": "Farine de riz et farine de blé, crevettes"
+     },
+     {
+      "id": "vap-ha-kao-xiu-mai-6-pcs",
+      "nom": "Ha kao (3 pcs) + xiu mai (3 pcs)",
+      "prix": 7.5,
+      "desc": "Farine de riz et farine de blé, crevettes"
      },
      {
       "id": "vap-raviolis-aux-legumes-6-pcs",
@@ -1993,25 +1989,19 @@
     "nom": "À la vapeur",
     "plats": [
      {
+      "id": "vap-ha-kao-6-pcs",
+      "nom": "Ha kao (6 pcs)",
+      "prix": 6.5
+     },
+     {
+      "id": "vap-xiu-mai-6-pcs",
+      "nom": "Xiu mai (6 pcs)",
+      "prix": 6.5
+     },
+     {
       "id": "vap-ha-kao-xiu-mai-6-pcs",
-      "nom": "Ha kao + xiu mai (6 pcs)",
-      "prix": 6.5,
-      "choix": [
-       {
-        "label": "Lequel ?",
-        "options": [
-         {
-          "n": "Ha kao (6 pcs)"
-         },
-         {
-          "n": "Xiu mai (6 pcs)"
-         },
-         {
-          "n": "Ha kao (3 pcs) + xiu mai (3 pcs)"
-         }
-        ]
-       }
-      ]
+      "nom": "Ha kao (3 pcs) + xiu mai (3 pcs)",
+      "prix": 6.5
      },
      {
       "id": "vap-assiette-vapeur-9-pcs",
@@ -2430,25 +2420,19 @@
     "nom": "Vapeurs",
     "plats": [
      {
+      "id": "ub-ha-kao-6-pcs",
+      "nom": "Ha kao (6 pcs)",
+      "prix": 8.0
+     },
+     {
+      "id": "ub-xiu-mai-6-pcs",
+      "nom": "Xiu mai (6 pcs)",
+      "prix": 8.0
+     },
+     {
       "id": "ub-ha-kao-et-xiu-mai-aux-crevettes-6-pcs",
-      "nom": "Ha kao et xiu mai aux crevettes (6 pcs)",
-      "prix": 8.0,
-      "choix": [
-       {
-        "label": "Lequel ?",
-        "options": [
-         {
-          "n": "Ha kao (6 pcs)"
-         },
-         {
-          "n": "Xiu mai (6 pcs)"
-         },
-         {
-          "n": "Ha kao (3 pcs) + xiu mai (3 pcs)"
-         }
-        ]
-       }
-      ]
+      "nom": "Ha kao (3 pcs) + xiu mai (3 pcs)",
+      "prix": 8.0
      },
      {
       "id": "ub-crepes-vapeur-4-pcs",
