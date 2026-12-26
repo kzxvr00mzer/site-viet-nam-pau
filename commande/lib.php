@@ -899,12 +899,15 @@ function ticket_blocs(array $c, string $type): array {
         $ajoute($nom_table, 1, false);  // nom du client petit et sans gras (demande de Kevin)
         $b[count($b) - 1]['ajuste'] = true;  // réduit encore s'il est long (demande de Kevin)
         $b[count($b) - 1]['badge'] = $c['canal'] === 'uber' ? 'UBER' : ($c['canal'] === 'web' ? 'En ligne' : 'Emporter');
-        $droite = [$c['retrait'] !== '' ? 'pour ' . str_replace(':', 'h', $c['retrait']) : 'dès que prêt'];
+        $droite = [' '];  // rien à droite, mais garde la ligne badge + nom (le badge n'est dessiné que sur une ligne « avec droite »)
+        // heure de retrait sur sa propre ligne, en gras et en grand (demande de Kevin)
+        $heure_retrait = $c['retrait'] !== '' ? 'POUR ' . str_replace(':', 'H', $c['retrait']) : 'DES QUE PRET';
     } else {
         $ajoute($nom_table, 2, true);
         $droite = array_filter([$heure, $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
     }
     if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
+    if (isset($heure_retrait)) $ajoute($heure_retrait, 3, true);
     $trait();
     // Lignes identiques (même plat, même menu, mêmes options et remarque) regroupées : « 2 x Nems au porc » (demande de Kevin).
     $cumul = function (array $lignes): array {
