@@ -722,7 +722,7 @@ function vueRoue() {
   const ligne = t => `<li class="gain ${t.statut}">
       <div><b class="code">${esc(t.code)}</b> ${statut(t)}<br><span class="lot">${esc(t.nom)}</span>
       <small>Tiré le ${quand(t.cree)}${t.utilise ? ` · remis le ${quand(t.utilise)}${t.valide_par === 'pin' ? ' (PIN)' : ''}` : t.statut === 'valide' ? ` · valable jusqu'au ${new Date((t.expire - 86400) * 1000).toLocaleDateString('fr-FR')}` : ''}</small></div>
-      ${t.statut === 'valide' ? `<button class="btn petit principal" data-a="roue-valider" data-code="${esc(t.code)}">Remis ✓</button>` : ''}</li>`;
+      ${t.statut === 'valide' ? `<button class="btn petit principal" data-a="roue-valider" data-code="${esc(t.code)}">Remis ✓</button>` : t.statut === 'utilise' ? `<button class="btn petit" data-a="roue-devalider" data-code="${esc(t.code)}">↺ Annuler</button>` : ''}</li>`;
   return `<h2>Gains de la roue</h2>
     ${d.pin ? '' : `<p class="alerte">Choisissez le code PIN du personnel (Réglages ⚙) pour valider aussi les gains sur le téléphone du client.</p>`}
     <p class="chiffres"><span><b>${st.aujourdhui}</b> aujourd'hui</span><span><b>${st.total}</b> au total</span><span><b>${st.utilises}</b> remis</span></p>
@@ -1477,6 +1477,12 @@ const actions = {
     const code = el.dataset.code;
     if (!confirm(`Le gain ${code} a bien été remis au client ? Le ticket passera « utilisé ».`)) return;
     try { await api('roue_valider', { code }); toast(code + ' : gain remis', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
+    chargerRoue();
+  },
+  async 'roue-devalider'(el) {
+    const code = el.dataset.code;
+    if (!confirm(`Annuler la validation de ${code} ? Le ticket redeviendra « à remettre ».`)) return;
+    try { await api('roue_annuler', { code }); toast(code + ' : validation annulée', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
     chargerRoue();
   },
   'roue-modifier'() { S.roue.edit = S.roue.data.lots.map(l => Object.assign({}, l)); rendre(); window.scrollTo(0, 0); },

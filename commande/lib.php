@@ -1384,6 +1384,15 @@ function roue_valider($code, string $par): array {
     return roue_ticket($t['code']);
 }
 
+/** Validation faite par erreur : le ticket redevient « à remettre » (ou « expiré » si sa date est passée). Demande de Kevin. */
+function roue_annuler($code): array {
+    $t = roue_ticket($code);
+    if (!$t) throw new InvalidArgumentException('Code inconnu.');
+    if ($t['statut'] !== 'utilise') throw new InvalidArgumentException('Ce ticket n\'est pas validé.');
+    roue_db()->prepare('UPDATE roue SET utilise = 0, valide_par = \'\' WHERE code = ?')->execute([$t['code']]);
+    return roue_ticket($t['code']);
+}
+
 /** Liste pour l'appli : les 200 derniers tickets (ou ceux qui correspondent au code cherché), les totaux et les lots. */
 function roue_liste(string $q = ''): array {
     $pdo = roue_db();
