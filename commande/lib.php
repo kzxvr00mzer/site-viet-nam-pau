@@ -290,8 +290,8 @@ function plats_speciaux(array $c, string $k = ''): array {
                 // Marquée special : pas montrée dans « Gérer la carte », ajoutée à chaque fois ici.
                 foreach ($p['choix'] as &$ch) {
                     // Jus de fruits et sodas à emporter : une boisson hors liste, tapée par le serveur (demande de Kevin)
-                    if ($p['id'] === 'des-jus-de-fruits-et-sodas') {
-                        if (!array_filter(array_column($ch['options'], 'libre'))) $ch['options'][] = ['n' => 'Autre', 'libre' => true, 'special' => true, 'aide' => 'Quelle boisson ? (ex. : jus d’ananas, Sprite…)'];
+                    if (in_array($p['id'], ['des-sodas', 'des-jus-de-fruits'], true)) {
+                        if (!array_filter(array_column($ch['options'], 'libre'))) $ch['options'][] = ['n' => 'Autre', 'libre' => true, 'special' => true, 'aide' => 'Quelle boisson ? (ex. : Sprite, jus de goyave…)'];
                         continue;
                     }
                     if (!preg_match('/accompagnement|garniture/iu', (string)$ch['label'])) continue;
