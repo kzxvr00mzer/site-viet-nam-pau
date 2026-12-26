@@ -31,6 +31,10 @@ try {
             json_sortie(['ticket' => roue_valider($d['code'] ?? '', 'appli')]);
         case 'roue_annuler':  // annuler une validation faite par erreur
             json_sortie(['ticket' => roue_annuler($d['code'] ?? '')]);
+        case 'roue_supprimer':  // ticket effacé pour de bon, code PIN demandé
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
+            roue_supprimer($d['code'] ?? '', (string)($d['pin'] ?? ''));
+            json_sortie(['ok' => true]);
         case 'roue_pin':
             $pin = (string)($d['pin'] ?? '');
             if (!preg_match('/^\d{4,8}$/', $pin)) json_sortie(['erreur' => 'Le code PIN doit faire 4 à 8 chiffres.'], 400);

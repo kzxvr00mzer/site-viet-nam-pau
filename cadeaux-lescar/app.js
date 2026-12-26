@@ -63,7 +63,10 @@ function vueRoue() {
   const ligne = t => `<li class="gain ${t.statut}">
       <div><b class="code">${esc(t.code)}</b> ${statut(t)}<br><span class="lot">${esc(t.nom)}</span>
       <small>Tiré le ${quand(t.cree)}${t.utilise ? ` · remis le ${quand(t.utilise)}${t.valide_par === 'pin' ? ' (PIN)' : ''}` : t.statut === 'valide' ? ` · valable jusqu'au ${new Date((t.expire - 86400) * 1000).toLocaleDateString('fr-FR')}` : ''}</small></div>
-      ${t.statut === 'valide' ? `<button class="btn petit principal" data-a="roue-valider" data-code="${esc(t.code)}">Remis ✓</button>` : t.statut === 'utilise' ? `<button class="btn petit" data-a="roue-devalider" data-code="${esc(t.code)}">↺ Annuler</button>` : ''}</li>`;
+      <div class="gain-actions">${t.statut === 'valide' ? `<button class="btn petit principal" data-a="roue-valider" data-code="${esc(t.code)}">Remis ✓</button>` : t.statut === 'utilise' ? `<button class="btn petit" data-a="roue-devalider" data-code="${esc(t.code)}">↺ Annuler</button>` : ''}
+        ${r.suppr === t.code ? '' : `<button class="btn petit danger" data-a="roue-suppr" data-code="${esc(t.code)}" aria-label="Supprimer le ticket ${esc(t.code)}">🗑 Supprimer</button>`}</div>
+      ${r.suppr === t.code ? `<div class="gain-suppr"><label>Code PIN du personnel, pour supprimer ce ticket définitivement<input class="pin-roue" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+        <button class="btn petit" data-a="roue-suppr-non">Annuler</button><button class="btn petit principal" data-a="roue-suppr-ok" data-code="${esc(t.code)}">Supprimer</button></div>` : ''}</li>`;
   return `<h2>Gains de la roue</h2>
     ${d.pin ? '' : `<p class="alerte">Choisissez le code PIN du personnel (onglet Réglages) pour valider aussi les gains sur le téléphone du client.</p>`}
     <p class="chiffres"><span><b>${st.aujourdhui}</b> aujourd'hui</span><span><b>${st.total}</b> au total</span><span><b>${st.utilises}</b> remis</span></p>
@@ -126,7 +129,7 @@ async function chargerRoue() {
     if (S.roue.q.trim() !== q) return;
     const pareil = JSON.stringify(j) === JSON.stringify(S.roue.data);  // rien de neuf : on ne redessine pas (l'aperçu ne clignote pas)
     S.roue.data = j;
-    if (pareil || S.roue.edit) return;
+    if (pareil || S.roue.edit || (S.roue.suppr && saisieEnCours())) return;  // on n'efface pas le PIN en cours de saisie
     if (S.vue === 'cadeaux' && !saisieEnCours()) rendre(); else majRoue();
   } catch (e) { toast(e.message, 'alerte'); }
 }
@@ -171,7 +174,7 @@ function vueReglages() {
 
 /* ---------- actions ---------- */
 const actions = {
-  vue(el) { S.vue = el.dataset.v; S.roue.edit = null; rendre(); window.scrollTo(0, 0); chargerRoue(); },
+  vue(el) { S.vue = el.dataset.v; S.roue.edit = S.roue.suppr = null; rendre(); window.scrollTo(0, 0); chargerRoue(); },
   async 'roue-valider'(el) {
     const code = el.dataset.code;
     if (!confirm(`Le gain ${code} a bien été remis au client ? Le ticket passera « utilisé ».`)) return;
@@ -183,6 +186,17 @@ const actions = {
     if (!confirm(`Annuler la validation de ${code} ? Le ticket redeviendra « à remettre ».`)) return;
     try { await api('roue_annuler', { code }); toast(code + ' : validation annulée', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
     chargerRoue();
+  },
+  'roue-suppr'(el) {
+    if (!S.roue.data.pin) { toast('Choisissez d\'abord le code PIN du personnel dans Réglages.', 'alerte'); return; }
+    S.roue.suppr = el.dataset.code; rendre(); $app.querySelector('.pin-roue').focus();
+  },
+  'roue-suppr-non'() { S.roue.suppr = null; rendre(); },
+  async 'roue-suppr-ok'(el) {
+    const code = el.dataset.code, i = $app.querySelector('.pin-roue'), pin = i.value.trim();
+    if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code PIN (4 à 8 chiffres).', 'alerte'); i.focus(); return; }
+    try { await api('roue_supprimer', { code, pin }); } catch (e) { toast(e.message, 'alerte'); i.value = ''; i.focus(); return; }
+    S.roue.suppr = null; toast(code + ' : ticket supprimé', 'ok'); await chargerRoue(); rendre();
   },
   'roue-modifier'() { S.roue.edit = S.roue.data.lots.map(l => Object.assign({}, l)); rendre(); window.scrollTo(0, 0); },
   'roue-annuler'() { S.roue.edit = null; rendre(); window.scrollTo(0, 0); },
@@ -221,6 +235,9 @@ const actions = {
 $app.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'), f = el && actions[el.dataset.a];
   if (f) { e.preventDefault(); f(el); }
+});
+$app.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList.contains('pin-roue')) { e.preventDefault(); $app.querySelector('[data-a="roue-suppr-ok"]').click(); }
 });
 $app.addEventListener('input', e => {
   const el = e.target, c = el.dataset.champ;

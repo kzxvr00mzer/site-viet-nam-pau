@@ -336,11 +336,18 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 /* Gains de la roue des avis */
 .gains{list-style:none;margin:.6em 0;padding:0;display:grid;gap:.5em}
 .gain{display:flex;align-items:center;gap:.8em;justify-content:space-between;background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);padding:.7em .9em}
+.gain{flex-wrap:wrap}
+.gain>div:first-child{flex:1 1 10em}
 .gain .btn{flex:none;white-space:nowrap}
+.gain-actions{display:flex;flex-direction:column;gap:.4em}
+.gain-suppr{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-end;gap:.5em;border-top:1px solid var(--trait);padding-top:.6em}
+.gain-suppr label{flex:1 1 100%;font-size:.88rem;font-weight:600;color:var(--rouge)}
+.gain-suppr input{display:block;width:100%;margin-top:.3em;font-size:1.2rem;padding:.5em;border:1px solid var(--trait);border-radius:10px}
+.gain .btn.principal{color:#fff}
 .gain .code{font:700 1.15rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}
 .gain .lot{font-weight:600}
 .gain small{display:block;color:var(--gris);font-size:.82rem;margin-top:.15em}
-.gain.utilise,.gain.expire{opacity:.6}
+.gain.utilise>div:first-child,.gain.expire>div:first-child{opacity:.6}
 .etiquette.gain-valide{background:var(--or);color:#231a14}
 .etiquette.gain-utilise{background:var(--vert)}
 .etiquette.gain-expire{background:var(--gris)}
