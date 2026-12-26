@@ -2289,9 +2289,42 @@
       "boisson": true
      },
      {
-      "id": "des-jus-de-fruits-et-sodas",
-      "nom": "Jus de fruits et sodas",
+      "id": "des-sodas",
+      "nom": "Sodas",
       "prix": 3.0,
+      "desc": "Coca-Cola, Coca zéro, Orangina, Perrier, Ice Tea pêche, San Pellegrino",
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Coca-Cola"
+         },
+         {
+          "n": "Coca zéro"
+         },
+         {
+          "n": "Orangina"
+         },
+         {
+          "n": "Perrier"
+         },
+         {
+          "n": "Ice Tea pêche"
+         },
+         {
+          "n": "San Pellegrino"
+         }
+        ]
+       }
+      ],
+      "boisson": true
+     },
+     {
+      "id": "des-jus-de-fruits",
+      "nom": "Jus de fruits",
+      "prix": 3.0,
+      "desc": "Litchi, mangue, ananas, orange",
       "choix": [
        {
         "label": "Lequel ?",
@@ -2303,22 +2336,10 @@
           "n": "Mangue"
          },
          {
-          "n": "Coca-Cola"
+          "n": "Ananas"
          },
          {
-          "n": "Coca zéro"
-         },
-         {
-          "n": "Orangina"
-         },
-         {
-          "n": "Ice Tea pêche"
-         },
-         {
-          "n": "Perrier"
-         },
-         {
-          "n": "San Pellegrino"
+          "n": "Orange"
          }
         ]
        }

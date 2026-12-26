@@ -190,7 +190,7 @@ function suggestions() {
   const idees = [];
   if (!cats.has('entrees') && !cats.has('formules')) idees.push('ent-nems-au-porc-4-pcs', 'sal-rouleau-de-printemps-1-pc');
   if ((cats.has('terre') || cats.has('mer')) && !cats.has('garnitures')) idees.push('gar-riz-cantonais', 'gar-riz-nature');
-  if (!aBoisson) idees.push('des-jus-de-fruits-et-sodas', 'des-biere-asiatique');
+  if (!aBoisson) idees.push('des-sodas', 'des-biere-asiatique');
   if (!S.panier.some(l => /^des-(perles|nougat|assiette)/.test(l.id))) idees.push('des-perles-de-coco', 'des-assiette-de-beignets');
   return idees.filter(id => !ids.has(id) && plat(id) && !S.epuises.includes(id)).slice(0, 4).map(plat);
 }
