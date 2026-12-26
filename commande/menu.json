@@ -1389,62 +1389,8 @@
    },
    {
     "id": "boissons",
-    "nom": "Boissons & vins",
+    "nom": "Boissons",
     "plats": [
-     {
-      "id": "boi-cocktail-maison",
-      "nom": "Cocktail maison",
-      "prix": 5.9,
-      "desc": "Gin, martini, saké, jus de fruits",
-      "boisson": true
-     },
-     {
-      "id": "boi-blue-hawaiian",
-      "nom": "Blue Hawaiian",
-      "prix": 5.9,
-      "desc": "Malibu, gin, curaçao, jus d'ananas",
-      "boisson": true
-     },
-     {
-      "id": "boi-soleil-levant",
-      "nom": "Soleil levant",
-      "prix": 5.9,
-      "desc": "Soho, saké, grenadine, jus de mangue et d'orange",
-      "boisson": true
-     },
-     {
-      "id": "boi-americano",
-      "nom": "Americano",
-      "prix": 5.9,
-      "desc": "Campari, martini, gin",
-      "boisson": true
-     },
-     {
-      "id": "boi-bieres-asiatiques-blondes",
-      "nom": "Bières asiatiques blondes",
-      "prix": 6.0,
-      "desc": "Tsingtao (Chine), Saigon (Vietnam), Kirin (Japon), Singha (Thaïlande)",
-      "boisson": true,
-      "choix": [
-       {
-        "label": "Lequel ?",
-        "options": [
-         {
-          "n": "Tsingtao (Chine)"
-         },
-         {
-          "n": "Saigon (Vietnam)"
-         },
-         {
-          "n": "Kirin (Japon)"
-         },
-         {
-          "n": "Singha (Thaïlande)"
-         }
-        ]
-       }
-      ]
-     },
      {
       "id": "boi-sodas",
       "nom": "Sodas",
@@ -1495,6 +1441,66 @@
          },
          {
           "n": "orange"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "alcools",
+    "nom": "Alcools",
+    "plats": [
+     {
+      "id": "boi-cocktail-maison",
+      "nom": "Cocktail maison",
+      "prix": 5.9,
+      "desc": "Gin, martini, saké, jus de fruits",
+      "boisson": true
+     },
+     {
+      "id": "boi-blue-hawaiian",
+      "nom": "Blue Hawaiian",
+      "prix": 5.9,
+      "desc": "Malibu, gin, curaçao, jus d'ananas",
+      "boisson": true
+     },
+     {
+      "id": "boi-soleil-levant",
+      "nom": "Soleil levant",
+      "prix": 5.9,
+      "desc": "Soho, saké, grenadine, jus de mangue et d'orange",
+      "boisson": true
+     },
+     {
+      "id": "boi-americano",
+      "nom": "Americano",
+      "prix": 5.9,
+      "desc": "Campari, martini, gin",
+      "boisson": true
+     },
+     {
+      "id": "boi-bieres-asiatiques-blondes",
+      "nom": "Bières asiatiques blondes",
+      "prix": 6.0,
+      "desc": "Tsingtao (Chine), Saigon (Vietnam), Kirin (Japon), Singha (Thaïlande)",
+      "boisson": true,
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Tsingtao (Chine)"
+         },
+         {
+          "n": "Saigon (Vietnam)"
+         },
+         {
+          "n": "Kirin (Japon)"
+         },
+         {
+          "n": "Singha (Thaïlande)"
          }
         ]
        }
