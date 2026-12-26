@@ -7,7 +7,12 @@ declare(strict_types=1);
 date_default_timezone_set('Europe/Paris');
 mb_internal_encoding('UTF-8');
 
-const COOKIE_NAME = 'vnp_commande';
+/* Deux restaurants partagent ces fonctions : Pau (par défaut) et Lescar (dossier /cadeaux-lescar/, roue seulement),
+   qui définit ETAB avant d'inclure ce fichier. Chacun a sa base, son mot de passe, son PIN, ses lots et ses codes. */
+if (!defined('ETAB')) define('ETAB', 'pau');
+define('BASE_FICHIER', ETAB === 'pau' ? 'commandes.sqlite' : ETAB . '.sqlite');
+define('COOKIE_NAME', ETAB === 'pau' ? 'vnp_commande' : 'vnp_' . ETAB);
+define('ROUE_PREFIXE', ETAB === 'lescar' ? 'VL-' : 'VN-');  // un code de Lescar ne peut pas être confondu avec un code de Pau
 const COOKIE_DAYS = 90;
 const NB_TABLES = 45;              // nombre de boutons « Table » affichés
 const RENVOI_SECONDES = 90;        // ticket envoyé mais non confirmé : renvoyé après ce délai
@@ -32,7 +37,7 @@ function data_dir(): string {
 function db(): PDO {
     static $pdo = null;
     if ($pdo) return $pdo;
-    $pdo = new PDO('sqlite:' . data_dir() . '/commandes.sqlite');
+    $pdo = new PDO('sqlite:' . data_dir() . '/' . BASE_FICHIER);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $pdo->exec('PRAGMA busy_timeout = 5000');
@@ -1284,7 +1289,24 @@ function roue_db(): PDO {
 function roue_lots(): array {
     $l = json_decode((string)reglage('roue_lots', ''), true);
     if (is_array($l) && count($l) >= ROUE_MIN_LOTS) return $l;
+    if (ETAB !== 'pau' && ($l = roue_lots_de_pau())) {  // premier lancement : on part des lots de Pau, ensuite chacun les siens
+        set_reglage('roue_lots', json_encode($l, JSON_UNESCAPED_UNICODE));
+        return $l;
+    }
     return array_map(function ($x) { return ['nom' => $x[0], 'detail' => $x[1], 'roue1' => $x[2], 'roue2' => $x[3], 'pct' => $x[4]]; }, ROUE_LOTS);
+}
+
+/** Lots réglés à Pau (lecture seule), ou [] s'il n'y en a pas. */
+function roue_lots_de_pau(): array {
+    $f = data_dir() . '/commandes.sqlite';
+    if (!is_file($f)) return [];
+    try {
+        $pdo = new PDO('sqlite:' . $f);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->exec('PRAGMA busy_timeout = 5000');
+        $l = json_decode((string)$pdo->query("SELECT valeur FROM reglages WHERE cle = 'roue_lots'")->fetchColumn(), true);
+    } catch (PDOException $e) { return []; }
+    return is_array($l) && count($l) >= ROUE_MIN_LOTS ? $l : [];
 }
 
 /** Enregistre les lots réglés dans l'appli (2 à 10 lots, total 100 %). */
@@ -1332,7 +1354,7 @@ function roue_formater(array $r): array {
 
 function roue_code_valide($code): string {
     $c = strtoupper(trim((string)$code));
-    return preg_match('/^VN-\d{4,5}$/', $c) ? $c : '';
+    return preg_match('/^' . ROUE_PREFIXE . '\d{4,5}$/', $c) ? $c : '';
 }
 
 function roue_ticket($code): ?array {
@@ -1363,7 +1385,7 @@ function roue_tirer(string $appareil): array {
     $existe = $pdo->prepare('SELECT 1 FROM roue WHERE code = ?');
     $n = (int)$pdo->query('SELECT COUNT(*) FROM roue')->fetchColumn();
     for ($essai = 0; ; $essai++) {  // code libre : 4 chiffres, 5 quand les codes à 4 chiffres se font rares
-        $code = $n < 6000 && $essai < 50 ? 'VN-' . random_int(1000, 9999) : 'VN-' . random_int(10000, 99999);
+        $code = $n < 6000 && $essai < 50 ? ROUE_PREFIXE . random_int(1000, 9999) : ROUE_PREFIXE . random_int(10000, 99999);
         $existe->execute([$code]);
         if (!$existe->fetchColumn()) break;
     }
