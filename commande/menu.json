@@ -946,75 +946,13 @@
      {
       "id": "ter-nouilles-poulet-caramelise",
       "nom": "Nouilles poulet caramélisé",
-      "prix": 17.0,
-      "choix": [
-       {
-        "label": "Accompagnement",
-        "options": [
-         {
-          "n": "Riz nature"
-         },
-         {
-          "n": "Nouilles vapeur"
-         },
-         {
-          "n": "Frites"
-         },
-         {
-          "n": "Riz cantonais"
-         },
-         {
-          "n": "Riz thaï",
-          "p": 2.5
-         },
-         {
-          "n": "Riz fruits de mer",
-          "p": 3
-         },
-         {
-          "n": "Nouilles légumes",
-          "p": 1.5
-         }
-        ]
-       }
-      ]
+      "prix": 17.0
      },
      {
       "id": "ter-mi-xao-poulet",
       "nom": "Mi-xao poulet",
       "prix": 17.9,
-      "desc": "Nouilles frites, poulet, légumes, sucré-salé",
-      "choix": [
-       {
-        "label": "Accompagnement",
-        "options": [
-         {
-          "n": "Riz nature"
-         },
-         {
-          "n": "Nouilles vapeur"
-         },
-         {
-          "n": "Frites"
-         },
-         {
-          "n": "Riz cantonais"
-         },
-         {
-          "n": "Riz thaï",
-          "p": 2.5
-         },
-         {
-          "n": "Riz fruits de mer",
-          "p": 3
-         },
-         {
-          "n": "Nouilles légumes",
-          "p": 1.5
-         }
-        ]
-       }
-      ]
+      "desc": "Nouilles frites, poulet, légumes, sucré-salé"
      }
     ]
    },
