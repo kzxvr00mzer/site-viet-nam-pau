@@ -18,7 +18,7 @@ RewriteRule ^(wp-admin|wp-login\.php|wp-content|wp-includes|feed)(/.*)?$ / [L,R=
 
 # 3. Roue des avis Google (pages cachées, non indexées) : /jeu, alias /roulette, affiche /affiche-jeu
 #    Restaurant de Lescar : /jeu-lescar (clients) et /cadeaux-lescar (gestion des gains, mot de passe)
-RewriteRule ^(jeu|affiche-jeu|jeu-lescar|cadeaux-lescar)$ /$1/ [L,R=301]
+RewriteRule ^(jeu|affiche-jeu|jeu-lescar|cadeaux-lescar|affiche-lescar)$ /$1/ [L,R=301]
 RewriteRule ^roulette/?$ /jeu/ [L,R=302]
 
 # 4. Compression et mise en cache (site plus rapide, mieux classé)
