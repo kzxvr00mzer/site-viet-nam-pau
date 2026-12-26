@@ -336,7 +336,7 @@ function contenuPanier(dansFeuille) {
 function lignePanier(l, i, deplacable) {
   return `<li class="${l.suivre ? 'suivre' : ''} ${horsLigne(l) ? 'hors' : ''}" data-ligne="${i}">
       ${deplacable && !l.a_demander ? `<span class="poignee" data-poignee="${i}" aria-hidden="true">⠿</span>` : ''}
-      <button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>
+      <div class="ligne-txt"><button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>${l.qte > 1 && !l.part ? `<button class="diviser" data-a="ldiviser" data-i="${i}">Diviser en ${l.qte}</button>` : ''}</div>
       <span class="actions">${deplacable && !l.a_demander ? `<button data-a="lsuivre" data-i="${i}" class="fleche" aria-label="${l.suivre ? 'Remonter : envoyer tout de suite' : 'Descendre : envoyer après'}">${l.suivre ? '↑' : '↓'}</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
     </li>`;
 }
@@ -1147,6 +1147,8 @@ function ajouterLigne(l) {
   sauver();
 }
 
+const nouveauGroupe = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
 /** Quantité d'un menu éclaté : toutes ses lignes bougent ensemble (et disparaissent ensemble à 0). */
 function changerGroupe(g, d) {
   const b = S.brouillon;
@@ -1357,7 +1359,7 @@ const actions = {
     if (sansTexte >= 0) { toast('Précisez : ' + p.choix[sansTexte].label.toLowerCase(), 'alerte'); S.focus = `[data-champ="libre"][data-i="${sansTexte}"]`; rendre(); return; }
     const noms = p.choix.map((ch, i) => libres[i] ? (ch.options[f.choix[i]].prefixe || '') + libres[i] : ch.options[f.choix[i]].n);
     if (p.menu && S.brouillon.mode === 'place') {
-      const groupe = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const groupe = nouveauGroupe();
       partsMenu(p).forEach((idx, k) => { const o = p.choix[idx[0]].options[f.choix[idx[0]]];
         // Le dessert d'un menu attend toujours sous la barre « À envoyer après » (déplaçable).
         // Menu 50€ et menu enfant (demande de Kevin) : le plat et son accompagnement attendent aussi, pour « Envoyer la suite ».
@@ -1384,6 +1386,19 @@ const actions = {
     if (l.groupe) changerGroupe(l.groupe, +el.dataset.d);
     else { l.qte += +el.dataset.d; if (l.qte <= 0) b.lignes.splice(+el.dataset.i, 1); }
     sauver(); if (!b.lignes.length) S.feuille = null; rendre();
+  },
+  /** « 4× Nems » → 4 lignes « 1× Nems » (demande de Kevin), pour en garder certains « à envoyer après ». Un menu éclaté se divise en menus entiers. */
+  ldiviser(el) {
+    const b = S.brouillon, l = b.lignes[+el.dataset.i], g = l.groupe, n = l.qte;
+    const bloc = g ? b.lignes.filter(x => x.groupe === g) : [l];
+    const copies = [];
+    for (let k = 0; k < n; k++) {
+      const groupe = g ? { groupe: nouveauGroupe() } : {};  // chaque menu divisé a son propre groupe
+      bloc.forEach(x => copies.push({ ...x, ...groupe, qte: 1 }));
+    }
+    const debut = b.lignes.indexOf(bloc[0]);
+    b.lignes = [...b.lignes.slice(0, debut), ...copies, ...b.lignes.slice(debut).filter(x => !bloc.includes(x))];
+    sauver(); rendre();
   },
   lnote(el) { const i = +el.dataset.i; S.feuille = { type: 'note', i, note: S.brouillon.lignes[i].note, retour: S.feuille && S.feuille.type === 'panier' }; rendre(); },
   'valider-note'() { S.brouillon.lignes[S.feuille.i].note = S.feuille.note.trim(); sauver(); S.feuille = S.feuille.retour ? { type: 'panier' } : null; rendre(); },
