@@ -1453,32 +1453,34 @@
     "nom": "Alcools",
     "plats": [
      {
-      "id": "boi-cocktail-maison",
-      "nom": "Cocktail maison",
+      "id": "boi-cocktails",
+      "nom": "Cocktails",
       "prix": 5.9,
-      "desc": "Gin, martini, saké, jus de fruits",
-      "boisson": true
-     },
-     {
-      "id": "boi-blue-hawaiian",
-      "nom": "Blue Hawaiian",
-      "prix": 5.9,
-      "desc": "Malibu, gin, curaçao, jus d'ananas",
-      "boisson": true
-     },
-     {
-      "id": "boi-soleil-levant",
-      "nom": "Soleil levant",
-      "prix": 5.9,
-      "desc": "Soho, saké, grenadine, jus de mangue et d'orange",
-      "boisson": true
-     },
-     {
-      "id": "boi-americano",
-      "nom": "Americano",
-      "prix": 5.9,
-      "desc": "Campari, martini, gin",
-      "boisson": true
+      "desc": "Cocktail maison, Blue Hawaiian, Soleil levant, Americano",
+      "boisson": true,
+      "choix": [
+       {
+        "label": "Lequel ?",
+        "options": [
+         {
+          "n": "Cocktail maison",
+          "d": "Gin, martini, saké, jus de fruits"
+         },
+         {
+          "n": "Blue Hawaiian",
+          "d": "Malibu, gin, curaçao, jus d'ananas"
+         },
+         {
+          "n": "Soleil levant",
+          "d": "Soho, saké, grenadine, jus de mangue et d'orange"
+         },
+         {
+          "n": "Americano",
+          "d": "Campari, martini, gin"
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "boi-bieres-asiatiques-blondes",
