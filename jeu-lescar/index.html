@@ -364,9 +364,11 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
             function () { return { erreur: "Pas de connexion internet. Réessayez dans un instant.", reseau: true }; });
   }
   function depuisServeur(t) { return { p: t.lot, nom: t.nom, detail: t.detail, code: t.code, t: t.cree * 1000, used: t.utilise ? t.utilise * 1000 : null, srv: true }; }
-  $("hub").addEventListener("click", function () { if (!$("spin").disabled) $("spin").click(); });
+  /* Aperçu dans l'interface du restaurant : jamais de vrai tirage, donc jamais de ticket (le logo au centre en créait un). */
+  var APERCU = /[?&]apercu/.test(location.search);
+  $("hub").addEventListener("click", function () { if (!APERCU && !$("spin").disabled) $("spin").click(); });
   $("spin").addEventListener("click", function () {
-    if (spinning) return;
+    if (spinning || APERCU) return;
     if (store.get(KEY)) return renderTicket(store.get(KEY), false);
     var btn = this;
     spinning = true; btn.disabled = true; $("hub").disabled = true; btn.textContent = "Bonne chance…"; $("spin-note").textContent = "Un seul tour par téléphone.";
@@ -468,7 +470,7 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
   }
 
   /* ---------- Aperçu pour la gestion des cadeaux (/jeu-lescar/?apercu) : la roue seule, sans tirage réel ---------- */
-  if (/[?&]apercu/.test(location.search)) {
+  if (APERCU) {
     document.body.classList.add("apercu");
     show(2);
     var essais = [], tourne = false, rot0 = 0;
