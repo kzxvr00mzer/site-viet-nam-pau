@@ -1583,8 +1583,23 @@
       "id": "boi-cotes-de-provence-cascades",
       "nom": "Côtes de Provence, Cascades",
       "prix": 5.0,
-      "desc": "Rosé. Le verre de 12 cl ou la bouteille de 75 cl",
-      "boisson": true
+      "desc": "Rosé",
+      "boisson": true,
+      "choix": [
+       {
+        "label": "Taille",
+        "tailles": true,
+        "options": [
+         {
+          "n": "Verre 12 cl"
+         },
+         {
+          "n": "Bouteille 75 cl",
+          "p": 14.0
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "boi-bearn-bianersa-75-cl",
@@ -1597,8 +1612,23 @@
       "id": "boi-lussac-saint-emilion-la-croix-st-roc",
       "nom": "Lussac-Saint-Émilion, La Croix St-Roc",
       "prix": 6.0,
-      "desc": "Rouge. Le verre de 12 cl ou la bouteille de 75 cl",
-      "boisson": true
+      "desc": "Rouge",
+      "boisson": true,
+      "choix": [
+       {
+        "label": "Taille",
+        "tailles": true,
+        "options": [
+         {
+          "n": "Verre 12 cl"
+         },
+         {
+          "n": "Bouteille 75 cl",
+          "p": 16.0
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "boi-saint-nicolas-de-bourgueil-75-cl",
@@ -1620,6 +1650,95 @@
       "prix": 17.0,
       "desc": "Rouge",
       "boisson": true
+     },
+     {
+      "id": "boi-pichet-cotes-de-gascogne",
+      "nom": "Côtes de Gascogne (pichet)",
+      "prix": 5.0,
+      "desc": "Blanc doux",
+      "boisson": true,
+      "choix": [
+       {
+        "label": "Taille",
+        "tailles": true,
+        "options": [
+         {
+          "n": "Verre 12 cl"
+         },
+         {
+          "n": "Pichet 25 cl",
+          "p": 5.0
+         },
+         {
+          "n": "Pichet 50 cl",
+          "p": 10.0
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "boi-pichet-muscadet",
+      "nom": "Muscadet (pichet)",
+      "prix": 2.5,
+      "desc": "Blanc sec",
+      "boisson": true,
+      "choix": [
+       {
+        "label": "Taille",
+        "tailles": true,
+        "options": [
+         {
+          "n": "Verre 12 cl"
+         },
+         {
+          "n": "Pichet 25 cl",
+          "p": 2.5
+         },
+         {
+          "n": "Pichet 50 cl",
+          "p": 7.5
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "boi-pichet-accent-de-bearn",
+      "nom": "Accent de Béarn (pichet)",
+      "prix": 2.5,
+      "desc": "Rouge ou rosé",
+      "boisson": true,
+      "choix": [
+       {
+        "label": "Taille",
+        "tailles": true,
+        "options": [
+         {
+          "n": "Verre 12 cl"
+         },
+         {
+          "n": "Pichet 25 cl",
+          "p": 2.5
+         },
+         {
+          "n": "Pichet 50 cl",
+          "p": 7.5
+         }
+        ]
+       },
+       {
+        "label": "Couleur",
+        "options": [
+         {
+          "n": "Rouge"
+         },
+         {
+          "n": "Rosé"
+         }
+        ]
+       }
+      ]
      }
     ]
    }

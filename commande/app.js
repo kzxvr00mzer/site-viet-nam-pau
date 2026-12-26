@@ -242,6 +242,7 @@ function vueNouvelle() {
     <div class="recherche"><input type="search" data-champ="recherche" placeholder="Rechercher un plat…" value="${esc(S.recherche)}" enterkeyhint="search"><button class="btn petit" data-a="voir-epuises" aria-label="Plats épuisés">⛔${S.epuises.length ? ' ' + nbEpuises() : ''}</button></div>
     <nav class="cats">${cats.map(c => `<button data-a="cat" data-c="${c.id}" class="${!q && c.id === S.cat ? 'actif' : ''}">${esc(c.nom)}</button>`).join('')}</nav>
     <div class="tuiles">${tuiles || '<p class="vide">Aucun plat trouvé.</p>'}
+      ${q || plats.some(p => p.boisson) ? `<div class="tuile perso"><button class="tuile-btn" data-a="perso" data-boisson="1"><span class="nom">＋ Boisson personnalisée</span><span class="desc">Pas envoyée en cuisine</span></button></div>` : ''}
       <div class="tuile perso"><button class="tuile-btn" data-a="perso"><span class="nom">＋ Créer un plat</span><span class="desc">Demande spéciale du client</span></button></div>
     </div>
     ${panierLateral()}`;
@@ -420,17 +421,20 @@ function feuille() {
     const prix = prixAvecChoix(p, f.choix);
     contenu = `<h3>${esc(p.nom)}</h3>
       ${p.choix.map((ch, i) => `<fieldset><legend>${esc(ch.label)}</legend><div class="choix-grille">
-        ${ch.options.map((o, k) => [o, k]).sort((a, b) => (!!a[0].libre - !!b[0].libre) || a[1] - b[1]).map(([o, k]) => `<button class="choix ${f.choix[i] === k ? 'actif' : ''} ${o.libre ? 'libre' : ''}" data-a="opt" data-i="${i}" data-k="${k}">${o.libre ? '✎ ' : ''}${o.memo ? '★ ' : ''}${esc(o.n)}${o.p ? `<small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div>
+        ${ch.options.map((o, k) => [o, k]).sort((a, b) => (!!a[0].libre - !!b[0].libre) || a[1] - b[1]).map(([o, k]) => `<button class="choix ${f.choix[i] === k ? 'actif' : ''} ${o.libre ? 'libre' : ''}" data-a="opt" data-i="${i}" data-k="${k}">${o.libre ? '✎ ' : ''}${o.memo ? '★ ' : ''}${esc(o.n)}${ch.tailles && p.prix != null ? `<small>${euro(p.prix + (+o.p || 0))}</small>` : o.p ? `<small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div>
         ${ch.options[f.choix[i]] && ch.options[f.choix[i]].libre ? `<input type="text" class="note-libre" maxlength="60" data-champ="libre" data-i="${i}" value="${esc((f.libres || [])[i] || '')}" placeholder="${ch.options[f.choix[i]].aide ? esc(ch.options[f.choix[i]].aide) : ch.options[f.choix[i]].special ? `${esc(ch.options[f.choix[i]].n)} : lequel ? (pas encore sur la carte)` : ch.label === 'Dessert' ? 'Quel parfum ? (ex. : pistache)' : 'Quelle entrée ? (ex. : salade de crevettes)'}">` : ''}</fieldset>`).join('')}
       <fieldset><legend>Remarque</legend>${puces(f.note)}
       <input type="text" class="note-libre" maxlength="120" data-champ="note" value="${esc(f.note)}" placeholder="Autre remarque…"></fieldset>
       ${qteGrande(f.qte)}
       <button class="btn principal large" data-a="valider-choix">Ajouter${prix != null ? ' · ' + euro(prix * f.qte) : ''}</button>`;
   } else if (f.type === 'perso') {
-    contenu = `<h3>Créer un plat</h3>
+    contenu = (f.boisson ? `<h3>Boisson personnalisée</h3>
+      <p class="aide">Une boisson qui n'est pas sur la carte. Elle n'est jamais envoyée en cuisine.</p>
+      <label class="champ">Nom de la boisson<input type="text" maxlength="60" data-champ="nom" value="${esc(f.nom)}" placeholder="ex. : Bouteille de champagne, Schweppes"></label>
+      <label class="champ">Détail (facultatif)<input type="text" maxlength="160" data-champ="detail" value="${esc(f.detail)}" placeholder="ex. : 75 cl, avec glaçons"></label>` : `<h3>Créer un plat</h3>
       <p class="aide">Pour une demande spéciale : il apparaîtra en cuisine avec son détail.</p>
       <label class="champ">Nom du plat<input type="text" maxlength="60" data-champ="nom" value="${esc(f.nom)}" placeholder="ex. : Poulet curry sans riz, avec légumes"></label>
-      <label class="champ">Détail pour la cuisine<input type="text" maxlength="160" data-champ="detail" value="${esc(f.detail)}" placeholder="ex. : sauce à part, double portion de légumes"></label>
+      <label class="champ">Détail pour la cuisine<input type="text" maxlength="160" data-champ="detail" value="${esc(f.detail)}" placeholder="ex. : sauce à part, double portion de légumes"></label>`) + `
       <label class="champ">Prix (facultatif)<input type="text" inputmode="decimal" maxlength="7" data-champ="prix" value="${esc(f.prix)}" placeholder="ex. : 14,50"></label>
       ${qteGrande(f.qte)}
       <button class="btn principal large" data-a="valider-perso">Ajouter à la commande</button>`;
@@ -1348,14 +1352,14 @@ const actions = {
     } else ajouterLigne({ id: p.id, nom: p.nom, qte: f.qte, choix: f.choix.slice(), libres, options: noms, note: f.note.trim(), prix: prixAvecChoix(p, f.choix) });
     S.feuille = null; rendre(); toast(p.nom + ' ajouté', 'ok');
   },
-  perso() { S.feuille = { type: 'perso', nom: S.recherche.trim(), detail: '', prix: '', qte: 1 }; S.focus = '[data-champ="nom"]'; rendre(); },
+  perso(el) { S.feuille = { type: 'perso', boisson: !!(el && el.dataset.boisson), nom: S.recherche.trim(), detail: '', prix: '', qte: 1 }; S.focus = '[data-champ="nom"]'; rendre(); },
   'valider-perso'() {
     const f = S.feuille;
-    if (!f.nom.trim()) { toast('Donnez un nom au plat.', 'alerte'); return; }
+    if (!f.nom.trim()) { toast(f.boisson ? 'Donnez un nom à la boisson.' : 'Donnez un nom au plat.', 'alerte'); return; }
     const prix = f.prix.trim() === '' ? null : parseFloat(f.prix.replace(',', '.'));
     if (prix !== null && (isNaN(prix) || prix < 0 || prix > 500)) { toast('Prix invalide.', 'alerte'); return; }
-    ajouterLigne({ id: '__perso', nom: f.nom.trim(), detail: f.detail.trim(), qte: f.qte, choix: [], options: f.detail.trim() ? [f.detail.trim()] : [], note: '', prix: prix === null ? null : Math.round(prix * 100) / 100 });
-    S.feuille = null; S.recherche = ''; rendre(); toast('Plat ajouté', 'ok');
+    ajouterLigne({ id: f.boisson ? '__boisson' : '__perso', nom: f.nom.trim(), detail: f.detail.trim(), qte: f.qte, choix: [], options: f.detail.trim() ? [f.detail.trim()] : [], note: '', prix: prix === null ? null : Math.round(prix * 100) / 100, ...(f.boisson ? { boisson: true, cat: 'boissons' } : {}) });
+    S.feuille = null; S.recherche = ''; rendre(); toast(f.boisson ? 'Boisson ajoutée' : 'Plat ajouté', 'ok');
   },
   voir() { S.feuille = { type: 'panier' }; rendre(); },
   lqte(el) {

@@ -407,11 +407,12 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
     foreach ($brutes as $b) {
         if (!is_array($b)) continue;
         $id = (string)($b['id'] ?? '');
-        if ($id === '__perso') {  // plat créé à la demande du client
+        if ($id === '__perso' || $id === '__boisson') {  // plat (ou boisson, jamais en cuisine) créé à la demande du client
             $nom = texte_court((string)($b['nom'] ?? ''), 60);
             if ($nom === '') continue;
             $prix = is_numeric($b['prix'] ?? null) ? max(0, min(500, round((float)$b['prix'], 2))) : null;
             $plat = ['nom' => $nom, 'prix' => $prix, 'choix' => []]; $rang = 50; $cat = 'perso';
+            if ($id === '__boisson') { $plat['boisson'] = true; $cat = 'boissons'; }
         } elseif (isset($idx[$id])) {
             [$plat, $rang, $cat] = $idx[$id];
             if (!empty($plat['pause'])) throw new InvalidArgumentException($plat['nom'] . ' est en pause : retirez-le de la commande.');
@@ -440,7 +441,7 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
             $sup += (float)($o['p'] ?? 0);
         }
-        if ($id === '__perso' && ($detail = texte_court((string)($b['detail'] ?? ''), 160)) !== '') $options[] = $detail;
+        if (($id === '__perso' || $id === '__boisson') && ($detail = texte_court((string)($b['detail'] ?? ''), 160)) !== '') $options[] = $detail;
         $lignes[] = [
             'id' => $id, 'nom' => $plat['nom'], 'qte' => $qte, 'options' => $options,
             'note' => texte_court((string)($b['note'] ?? ''), 120),
