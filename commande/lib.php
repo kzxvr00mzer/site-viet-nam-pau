@@ -289,6 +289,11 @@ function plats_speciaux(array $c, string $k = ''): array {
                 // Plat avec accompagnement au choix : options « Sans accompagnement » et « Autre accompagnement » en plus (demande de Kevin).
                 // Marquée special : pas montrée dans « Gérer la carte », ajoutée à chaque fois ici.
                 foreach ($p['choix'] as &$ch) {
+                    // Jus de fruits et sodas à emporter : une boisson hors liste, tapée par le serveur (demande de Kevin)
+                    if ($p['id'] === 'des-jus-de-fruits-et-sodas') {
+                        if (!array_filter(array_column($ch['options'], 'libre'))) $ch['options'][] = ['n' => 'Autre', 'libre' => true, 'special' => true, 'aide' => 'Quelle boisson ? (ex. : jus d’ananas, Sprite…)'];
+                        continue;
+                    }
                     if (!preg_match('/accompagnement|garniture/iu', (string)$ch['label'])) continue;
                     $noms = array_map('mb_strtolower', array_column($ch['options'], 'n'));
                     if (!in_array('sans accompagnement', $noms, true)) $ch['options'][] = ['n' => 'Sans accompagnement', 'special' => true, 'sans' => true];
