@@ -724,7 +724,7 @@ function vueRoue() {
       <small>Tiré le ${quand(t.cree)}${t.utilise ? ` · remis le ${quand(t.utilise)}${t.valide_par === 'pin' ? ' (PIN)' : ''}` : t.statut === 'valide' ? ` · valable jusqu'au ${new Date((t.expire - 86400) * 1000).toLocaleDateString('fr-FR')}` : ''}</small></div>
       <div class="gain-actions">${t.statut === 'valide' ? `<button class="btn petit principal" data-a="roue-valider" data-code="${esc(t.code)}">Remis ✓</button>` : t.statut === 'utilise' ? `<button class="btn petit" data-a="roue-devalider" data-code="${esc(t.code)}">↺ Annuler</button>` : ''}
         ${r.suppr === t.code ? '' : `<button class="btn petit danger" data-a="roue-suppr" data-code="${esc(t.code)}" aria-label="Supprimer le ticket ${esc(t.code)}">🗑 Supprimer</button>`}</div>
-      ${r.suppr === t.code ? `<div class="gain-suppr"><label>Code PIN du personnel, pour supprimer ce ticket définitivement<input class="pin-roue" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      ${r.suppr === t.code ? `<div class="gain-suppr"><label>Code PIN du personnel, pour supprimer ce ticket (le client pourra rejouer)<input class="pin-roue" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
         <button class="btn petit" data-a="roue-suppr-non">Annuler</button><button class="btn petit principal" data-a="roue-suppr-ok" data-code="${esc(t.code)}">Supprimer</button></div>` : ''}</li>`;
   return `<h2>Gains de la roue</h2>
     ${d.pin ? '' : `<p class="alerte">Choisissez le code PIN du personnel (Réglages ⚙) pour valider aussi les gains sur le téléphone du client.</p>`}

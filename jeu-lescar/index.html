@@ -424,7 +424,10 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
     var tk = store.get(KEY); if (!tk || !tk.srv) return;
     serveur("ticket", { code: tk.code }).then(function (j) {
       if (j.ticket) { var n = depuisServeur(j.ticket); if (n.used !== tk.used || n.p !== tk.p || n.nom !== tk.nom) { store.set(KEY, n); renderTicket(n, false); } }
-      else if (j.inconnu && !tk.bad) { tk.bad = true; store.set(KEY, tk); renderTicket(tk, false); }
+      else if (j.inconnu) {   // ticket supprimé par le restaurant : ce téléphone peut rejouer, depuis le début (demande de Kevin)
+        try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_CLICK); } catch (e) { return; }
+        location.reload();
+      }
     });
   }
   $("validate").addEventListener("click", function () {
