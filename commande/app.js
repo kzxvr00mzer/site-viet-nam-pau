@@ -332,11 +332,24 @@ function contenuPanier(dansFeuille) {
     <button class="btn lien" data-a="vider">Vider la commande</button>`;
 }
 
+/** Lignes du même article que l : un menu éclaté compte tous ses plats. */
+const blocLigne = l => l.groupe ? S.brouillon.lignes.filter(x => x.groupe === l.groupe) : [l];
+/** Deux articles se rassemblent s'ils ont les mêmes choix, la même remarque et sont du même côté de la barre « À envoyer après ». */
+const signature = l => JSON.stringify(blocLigne(l).sort((a, b) => (a.part || 0) - (b.part || 0))
+  .map(x => [x.id, x.nom, x.detail || '', x.prix, x.choix, x.libres || [], x.options, x.note, !!x.suivre, x.menu || '', x.part || 0]));
+/** Articles identiques à l, dans l'ordre du panier (un seul représentant par menu). */
+const identiques = l => { const s = signature(l); return S.brouillon.lignes.filter(x => !x.part && signature(x) === s); };
+function boutonRassembler(l, i) {
+  if (l.part) return '';
+  const m = identiques(l);
+  return m.length > 1 && m[0] === l ? `<button class="diviser" data-a="lrassembler" data-i="${i}">Rassembler les ${m.reduce((s, x) => s + x.qte, 0)}</button>` : '';
+}
+
 /** Une ligne du panier. Sur place, la poignée ⠿ permet de la glisser au-dessus ou en dessous de la barre. */
 function lignePanier(l, i, deplacable) {
   return `<li class="${l.suivre ? 'suivre' : ''} ${horsLigne(l) ? 'hors' : ''}" data-ligne="${i}">
       ${deplacable && !l.a_demander ? `<span class="poignee" data-poignee="${i}" aria-hidden="true">⠿</span>` : ''}
-      <div class="ligne-txt"><button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>${l.qte > 1 && !l.part ? `<button class="diviser" data-a="ldiviser" data-i="${i}">Diviser en ${l.qte}</button>` : ''}</div>
+      <div class="ligne-txt"><button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>${l.qte > 1 && !l.part ? `<button class="diviser" data-a="ldiviser" data-i="${i}">Diviser en ${l.qte}</button>` : ''}${boutonRassembler(l, i)}</div>
       <span class="actions">${deplacable && !l.a_demander ? `<button data-a="lsuivre" data-i="${i}" class="fleche" aria-label="${l.suivre ? 'Remonter : envoyer tout de suite' : 'Descendre : envoyer après'}">${l.suivre ? '↑' : '↓'}</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
     </li>`;
 }
@@ -1398,6 +1411,15 @@ const actions = {
     }
     const debut = b.lignes.indexOf(bloc[0]);
     b.lignes = [...b.lignes.slice(0, debut), ...copies, ...b.lignes.slice(debut).filter(x => !bloc.includes(x))];
+    sauver(); rendre();
+  },
+  /** L'inverse de « Diviser » : les lignes identiques redeviennent une seule ligne. */
+  lrassembler(el) {
+    const b = S.brouillon, l = b.lignes[+el.dataset.i];
+    const autres = identiques(l).filter(x => x !== l), plus = autres.reduce((s, x) => s + x.qte, 0);
+    const enlever = new Set([].concat(...autres.map(blocLigne)));
+    blocLigne(l).forEach(x => { x.qte += plus; });
+    b.lignes = b.lignes.filter(x => !enlever.has(x));
     sauver(); rendre();
   },
   lnote(el) { const i = +el.dataset.i; S.feuille = { type: 'note', i, note: S.brouillon.lignes[i].note, retour: S.feuille && S.feuille.type === 'panier' }; rendre(); },
