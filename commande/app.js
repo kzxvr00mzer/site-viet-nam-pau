@@ -878,11 +878,13 @@ function carteCommande(c) {
   </article>`;
 }
 
+/** Menu d'origine, options et remarque d'un plat, sous son nom (plats à suivre compris). */
+const detailLigne = l => `${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.options && l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}`;
 /** Ligne de la carte cuisine : case « donné » à cocher/décocher + ✕ pour retirer l'article. */
 const ligneCuisine = (c, l, i, salle) => {
-  if (l.suivre) return `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}</li>`;
+  if (l.suivre) return `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}${detailLigne(l)}</li>`;
   const fait = (c.faits || []).includes(i);
-  return `<li class="coch ${l.id === '__perso' ? 'perso' : ''} ${fait ? 'fait' : ''} ${salle ? 'salle' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}" role="checkbox" aria-checked="${fait}"><span class="case" aria-hidden="true">${fait ? '✓' : ''}</span><span class="txt">${salle ? '<span class="tag-salle">salle</span> ' : ''}<b>${l.qte}×</b> ${esc(l.nom)}${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.options && l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}${fait ? '<span class="tag-donne">donné</span>' : ''}</span>${l.a_demander ? '' : `<button class="mini x" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer ${esc(l.nom)}">✕</button>`}</li>`;
+  return `<li class="coch ${l.id === '__perso' ? 'perso' : ''} ${fait ? 'fait' : ''} ${salle ? 'salle' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}" role="checkbox" aria-checked="${fait}"><span class="case" aria-hidden="true">${fait ? '✓' : ''}</span><span class="txt">${salle ? '<span class="tag-salle">salle</span> ' : ''}<b>${l.qte}×</b> ${esc(l.nom)}${detailLigne(l)}${fait ? '<span class="tag-donne">donné</span>' : ''}</span>${l.a_demander ? '' : `<button class="mini x" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer ${esc(l.nom)}">✕</button>`}</li>`;
 };
 /** Dessert : catégories glaces / desserts, ou étape « Dessert » d'un menu éclaté. */
 function estDessert(l) {
