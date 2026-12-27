@@ -273,7 +273,18 @@ function carte(): array {
     $c['emporter'] = appliquer_perso($b['emporter'], $perso['emporter']);
     $c['uber'] = appliquer_perso($b['uber'] ?? $b['emporter'], $perso['uber']);  // carte Uber Eats à part (menu.json « uber »)
     $c['uber']['nom'] = 'Uber Eats';
-    foreach (CARTES_PERSO as $k) $c[$k] = plats_speciaux($c[$k], $k);
+    foreach (CARTES_PERSO as $k) $c[$k] = supplements_categorie(plats_speciaux($c[$k], $k));
+    return $c;
+}
+
+/** Suppléments facultatifs d'une catégorie (menu.json « supplements », ex. les glaces) proposés sur chacun de ses articles (demande de Kevin). */
+function supplements_categorie(array $c): array {
+    foreach ($c['categories'] as &$cat) {
+        if (empty($cat['supplements'])) continue;
+        foreach ($cat['plats'] as &$p) $p['supplements'] = $cat['supplements'];
+        unset($p);
+    }
+    unset($cat);
     return $c;
 }
 
@@ -467,6 +478,12 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
         if ($libre !== '' && !empty($o['prefixe'])) $libre = $o['prefixe'] . $libre;  // « Glace » + parfum tapé
             $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
             $sup += (float)($o['p'] ?? 0);
+        }
+        foreach (($plat['supplements'] ?? []) as $s) {  // suppléments cochés (glaces) : « + Chantilly »
+            if (!in_array($s['n'], (array)($b['supps'] ?? []), true)) continue;
+            $opts_accomp[] = count($options);
+            $options[] = '+ ' . $s['n'];
+            $sup += (float)$s['p'];
         }
         if (($id === '__perso' || $id === '__boisson') && ($detail = texte_court((string)($b['detail'] ?? ''), 160)) !== '') $options[] = $detail;
         $lignes[] = [
@@ -978,7 +995,7 @@ function ticket_blocs(array $c, string $type): array {
                 // l'accompagnement choisi, même taille et police que le plat (demande de Kevin) ; anciennes commandes : choix des plats Mer / Terre
                 $accomp = $l['opts_accomp'] ?? (in_array($l['cat'] ?? '', ['mer', 'terre'], true) ? array_keys($l['options']) : []);
                 foreach ($l['options'] as $i => $o) {
-                    if (in_array($i, $accomp, true)) $plat('> ' . $o, true, 1);
+                    if (in_array($i, $accomp, true)) $plat((strpos($o, '+ ') === 0 ? '' : '> ') . $o, true, 1);
                     else $ajoute('> ' . $o, 1, false, false, false, 1);
                 }
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 1);

@@ -1007,6 +1007,28 @@
    {
     "id": "glaces",
     "nom": "Glaces",
+    "supplements": [
+     {
+      "n": "Chantilly",
+      "p": 1.0
+     },
+     {
+      "n": "Sauce chocolat",
+      "p": 1.0
+     },
+     {
+      "n": "Sauce caramel",
+      "p": 1.0
+     },
+     {
+      "n": "Sauce café",
+      "p": 1.0
+     },
+     {
+      "n": "Coulis de fruits rouges",
+      "p": 1.0
+     }
+    ],
     "plats": [
      {
       "id": "gla-dame-blanche",
