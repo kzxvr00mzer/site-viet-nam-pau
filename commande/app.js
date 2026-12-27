@@ -1366,7 +1366,7 @@ const actions = {
       if (p.choix.every(fixe) && !p.supplements) { actions['valider-choix'](); if (navigator.vibrate) navigator.vibrate(15); return; }  // rien à choisir (plateau)
       rendre(); return;
     }
-    if (p.supplements) { S.feuille = { type: 'choix', id: p.id, choix: [], libres: [], supps: [], note: '', qte: 1 }; rendre(); return; }  // glaces : suppléments au choix
+    if (p.supplements) { S.feuille = { type: 'choix', id: p.id, choix: [], libres: [], supps: [], note: '', qte: 1 }; rendre(); return; }  // glaces, beignets : suppléments au choix
     ajouterLigne({ id: p.id, nom: p.nom, qte: 1, choix: [], options: [], note: '', prix: p.prix });
     if (navigator.vibrate) navigator.vibrate(15);
     rendre();
@@ -1382,8 +1382,9 @@ const actions = {
   },
   opt(el) { S.feuille.choix[+el.dataset.i] = +el.dataset.k; rendre(); },
   supp(el) {  // supplément coché / décoché, gardé dans l'ordre de la carte
-    const f = S.feuille, tous = plat(f.id).supplements, n = tous[+el.dataset.k].n, avant = f.supps || [];
-    f.supps = tous.map(s => s.n).filter(x => x === n ? !avant.includes(n) : avant.includes(x));
+    const f = S.feuille, tous = plat(f.id).supplements, { n, g } = tous[+el.dataset.k], avant = f.supps || [];
+    // « g » : un seul choix dans ce groupe (flambage : alcool de riz ou saké)
+    f.supps = tous.filter(s => s.n === n ? !avant.includes(n) : avant.includes(s.n) && !(g && s.g === g)).map(s => s.n);
     rendre();
   },
   puce(el) { S.feuille.note = basculerPuce(S.feuille.note, el.dataset.n); rendre(); },

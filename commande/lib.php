@@ -277,7 +277,8 @@ function carte(): array {
     return $c;
 }
 
-/** Suppléments facultatifs d'une catégorie (menu.json « supplements », ex. les glaces) proposés sur chacun de ses articles (demande de Kevin). */
+/** Suppléments facultatifs d'une catégorie (menu.json « supplements », ex. les glaces) proposés sur chacun de ses articles (demande de Kevin).
+ *  Un article peut aussi avoir les siens (flambage des beignets) ; « g » : un seul choix possible dans ce groupe. */
 function supplements_categorie(array $c): array {
     foreach ($c['categories'] as &$cat) {
         if (empty($cat['supplements'])) continue;
@@ -479,8 +480,10 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
             $sup += (float)($o['p'] ?? 0);
         }
-        foreach (($plat['supplements'] ?? []) as $s) {  // suppléments cochés (glaces) : « + Chantilly »
+        $groupes = [];
+        foreach (($plat['supplements'] ?? []) as $s) {  // suppléments cochés (glaces, beignets) : « + Chantilly »
             if (!in_array($s['n'], (array)($b['supps'] ?? []), true)) continue;
+            if (isset($s['g'])) { if (isset($groupes[$s['g']])) continue; $groupes[$s['g']] = true; }  // un seul par groupe (flambage)
             $opts_accomp[] = count($options);
             $options[] = '+ ' . $s['n'];
             $sup += (float)$s['p'];
