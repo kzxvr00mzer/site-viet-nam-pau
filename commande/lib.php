@@ -274,6 +274,7 @@ function carte(): array {
     $c['uber'] = appliquer_perso($b['uber'] ?? $b['emporter'], $perso['uber']);  // carte Uber Eats à part (menu.json « uber »)
     $c['uber']['nom'] = 'Uber Eats';
     foreach (CARTES_PERSO as $k) $c[$k] = supplements_categorie(plats_speciaux($c[$k], $k));
+    $c['place'] = supplements_menus($c['place']);
     return $c;
 }
 
@@ -287,6 +288,44 @@ function supplements_categorie(array $c): array {
     }
     unset($cat);
     return $c;
+}
+
+/** Desserts des menus sur place : mêmes suppléments que les glaces et les beignets de la carte (demande de Kevin), selon le nom du dessert. */
+function supplements_menus(array $c): array {
+    $glaces = $beignets = [];
+    foreach ($c['categories'] as $cat) {
+        if ($cat['id'] === 'glaces') $glaces = $cat['supplements'] ?? [];
+        foreach ($cat['plats'] as $p) if ($p['id'] === 'des-beignets-ananas') $beignets = $p['supplements'] ?? [];
+    }
+    foreach ($c['categories'] as &$cat) foreach ($cat['plats'] as &$p) {
+        if (empty($p['menu']) || empty($p['choix'])) continue;
+        foreach ($p['choix'] as &$ch) {
+            if ($ch['label'] !== 'Dessert') continue;
+            foreach ($ch['options'] as &$o) {
+                $nom = ($o['prefixe'] ?? '') . $o['n'];  // « Autre parfum » : une glace
+                if (preg_match('/beignet/iu', $nom)) $s = $beignets;
+                elseif (preg_match('/\bglaces?\b|nougat glacé|mochi|profiterole/iu', $nom)) $s = $glaces;
+                else $s = [];
+                if ($s) $o['supplements'] = $s;
+            }
+            unset($o);
+        }
+        unset($ch);
+    }
+    unset($cat, $p);
+    return $c;
+}
+
+/** Suppléments cochés parmi ceux proposés => [['+ Chantilly', …], total en €]. « g » : un seul par groupe (flambage). */
+function supplements_coches(array $dispo, $coches): array {
+    $noms = []; $total = 0.0; $groupes = [];
+    foreach ($dispo as $s) {
+        if (!in_array($s['n'], (array)$coches, true)) continue;
+        if (isset($s['g'])) { if (isset($groupes[$s['g']])) continue; $groupes[$s['g']] = true; }
+        $noms[] = '+ ' . $s['n'];
+        $total += (float)$s['p'];
+    }
+    return [$noms, $total];
 }
 
 /** Menus (menus, formules, plateau) : chaque étape propose « ✎ Plat spécial » (ou Entrée / Dessert spécial, Autre garniture, Autre boisson…) à taper, pour un plat qui
@@ -480,14 +519,9 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
             $options[] = $libre !== '' ? $libre : $o['n'];  // « Autre entrée » : le texte tapé par le serveur
             $sup += (float)($o['p'] ?? 0);
         }
-        $groupes = [];
-        foreach (($plat['supplements'] ?? []) as $s) {  // suppléments cochés (glaces, beignets) : « + Chantilly »
-            if (!in_array($s['n'], (array)($b['supps'] ?? []), true)) continue;
-            if (isset($s['g'])) { if (isset($groupes[$s['g']])) continue; $groupes[$s['g']] = true; }  // un seul par groupe (flambage)
-            $opts_accomp[] = count($options);
-            $options[] = '+ ' . $s['n'];
-            $sup += (float)$s['p'];
-        }
+        [$noms_supps, $prix_supps] = supplements_coches($plat['supplements'] ?? [], $b['supps'] ?? []);  // glaces, beignets : « + Chantilly »
+        foreach ($noms_supps as $s) { $opts_accomp[] = count($options); $options[] = $s; }
+        $sup += $prix_supps;
         if (($id === '__perso' || $id === '__boisson') && ($detail = texte_court((string)($b['detail'] ?? ''), 160)) !== '') $options[] = $detail;
         $lignes[] = [
             'id' => $id, 'nom' => $plat['nom'], 'qte' => $qte, 'options' => $options,
@@ -538,11 +572,13 @@ function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, strin
     foreach (array_slice($idx, 1) as $i) $options[] = $noms[$i];
     $label = $plat['choix'][$idx[0]]['label'];
     $o0 = $plat['choix'][$idx[0]]['options'][(int)$b['choix'][$idx[0]]];
+    [$noms_supps, $prix_supps] = supplements_coches($o0['supplements'] ?? [], $b['supps'] ?? []);  // dessert du menu : prix porté par sa ligne
+    $options = array_merge($options, $noms_supps);
     $plus_tard = !empty($o0['plus_tard']);  // « Choix plus tard » : rappel « dessert à demander », rien en cuisine
     return [
         'id' => $plat['id'], 'nom' => $plus_tard ? 'Dessert à demander' : $noms[$idx[0]], 'qte' => $qte, 'options' => $options,
         'note' => texte_court((string)($b['note'] ?? ''), 120),
-        'prix' => $k === 0 && $plat['prix'] !== null ? round((float)$plat['prix'] + $sup, 2) : 0.0,
+        'prix' => $k === 0 && $plat['prix'] !== null ? round((float)$plat['prix'] + $sup + $prix_supps, 2) : $prix_supps,
         'rang' => $rang, 'cat' => $cat, 'boisson' => $label === 'Boisson', 'hors_cuisine' => !empty($o0['hc']) || $plus_tard, 'a_demander' => $plus_tard,
         'menu' => $plat['court'] ?? $plat['nom'], 'part' => $k, 'groupe' => texte_court((string)($b['groupe'] ?? ''), 24),
         'suivre' => !empty($b['suivre']) && !$plus_tard,
@@ -710,7 +746,7 @@ function stats_plats(string $du, string $au): array {
             if (!empty($l['a_demander'])) continue;
             $type = est_boisson($l) ? 'boisson' : 'plat';
             if (!empty($l['menu'])) {
-                $ajoute((string)$l['nom'], $type, $q, 0.0, $k);
+                $ajoute((string)$l['nom'], $type, $q, (int)($l['part'] ?? 0) === 0 ? 0.0 : $ca, $k);  // suppléments du dessert
                 if ((int)($l['part'] ?? 0) === 0) $ajoute((string)$l['menu'], 'menu', $q, $ca, $k);
             } else {
                 $ajoute((string)$l['nom'], ($l['cat'] ?? '') === 'menus' ? 'menu' : $type, $q, $ca, $k);
@@ -841,7 +877,7 @@ function inserer_suite(array $c0, string $table, array $lancees, string $serveur
  * Glace, café, thé : la ligne est simplement remplacée (rien en cuisine).
  * Dessert cuisiné : la ligne quitte sa commande et part en cuisine dans une SUITE.
  */
-function choisir_dessert(int $id, int $i, int $k, string $serveur = '', string $libre = ''): array {
+function choisir_dessert(int $id, int $i, int $k, string $serveur = '', string $libre = '', array $supps = []): array {
     $c = commande($id);
     $l = $c['lignes'][$i] ?? null;
     if (!$c || !$l || empty($l['a_demander'])) throw new InvalidArgumentException('Ce dessert a déjà été choisi.');
@@ -855,6 +891,9 @@ function choisir_dessert(int $id, int $i, int $k, string $serveur = '', string $
     unset($l['a_demander']);
     $l['nom'] = !empty($o['libre']) ? ($o['prefixe'] ?? '') . $libre : $o['n'];
     $l['hors_cuisine'] = !empty($o['hc']);
+    [$noms_supps, $prix_supps] = supplements_coches($o['supplements'] ?? [], $supps);
+    $l['options'] = array_merge($l['options'], $noms_supps);
+    $l['prix'] = round((float)$l['prix'] + $prix_supps, 2);
     $pdo = db();
     $pdo->beginTransaction();
     $lignes = $c['lignes'];
@@ -1016,7 +1055,10 @@ function ticket_blocs(array $c, string $type): array {
                 $titre(array_sum($menus[$e['menu']]['n']), $e['menu'], $n);
                 foreach ($menus[$e['menu']]['l'] as $l) {
                     $plat($l['qte'] . ' x ' . $l['nom'], true, 1);
-                    foreach ($l['options'] as $o) $ajoute('> ' . $o, 1, false, false, false, 2);
+                    foreach ($l['options'] as $o) {
+                        if (strpos($o, '+ ') === 0) $plat($o, true, 2);  // supplément d'un dessert, en grand comme sur la carte
+                        else $ajoute('> ' . $o, 1, false, false, false, 2);
+                    }
                     if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
                 }
             }
