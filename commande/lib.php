@@ -277,7 +277,7 @@ function carte(): array {
     return $c;
 }
 
-/** Menus (menus, formules, plateau) : chaque étape (sauf boisson et garniture) propose « ✎ Plat spécial » (ou Entrée / Dessert spécial) à taper, pour un plat qui
+/** Menus (menus, formules, plateau) : chaque étape propose « ✎ Plat spécial » (ou Entrée / Dessert spécial, Autre garniture, Autre boisson…) à taper, pour un plat qui
  *  n'est pas encore sur la carte (demande de Kevin). Ajouté en dernier : les indices des autres choix ne bougent pas. */
 const CATS_MENUS = ['menus', 'formules', 'plateau'];
 function plats_speciaux(array $c, string $k = ''): array {
@@ -305,10 +305,17 @@ function plats_speciaux(array $c, string $k = ''): array {
             }
             foreach ($p['choix'] as $i => &$ch) {
                 $lab = mb_strtolower((string)$ch['label']);
-                $libre = false; foreach ($ch['options'] as $o) if (!empty($o['libre'])) $libre = true;  // déjà un choix à taper (« Autre entrée »)
-                if (!$libre && !preg_match('/boisson|garniture|accompagnement/u', $lab)) {
-                    $n = strpos($lab, 'dessert') !== false ? 'Dessert spécial' : (strpos($lab, 'entrée') !== false ? 'Entrée spéciale' : 'Plat spécial');
-                    $ch['options'][] = ['n' => $n, 'libre' => true, 'special' => true];
+                // Un choix à taper dans toutes les étapes (demande de Kevin), sauf si l'étape en a déjà un (« Autre entrée »).
+                // « Autre parfum » ne sert que pour les glaces : un « Autre dessert » est proposé en plus.
+                $libre = false; foreach ($ch['options'] as $o) if (!empty($o['libre']) && empty($o['prefixe'])) $libre = true;
+                $parfum = (bool)array_filter(array_column($ch['options'], 'prefixe'));
+                if (!$libre) {
+                    if (strpos($lab, 'boisson') !== false) $x = ['Autre boisson', 'Quelle boisson ? (ex. : Sprite, jus de litchi…)'];
+                    elseif (strpos($lab, 'garniture') !== false) $x = ['Autre garniture', 'Quelle garniture ? (ex. : frites, nouilles…)'];
+                    elseif (strpos($lab, 'accompagnement') !== false) $x = ['Autre accompagnement', 'Quel accompagnement ? (ex. : salade, riz sauté…)'];
+                    elseif (strpos($lab, 'dessert') !== false) $x = $parfum ? ['Autre dessert', 'Quel dessert ? (ex. : perles de coco)'] : ['Dessert spécial', ''];
+                    else $x = [strpos($lab, 'entrée') !== false ? 'Entrée spéciale' : 'Plat spécial', ''];
+                    $ch['options'][] = ['n' => $x[0], 'libre' => true, 'special' => true] + ($x[1] !== '' ? ['aide' => $x[1]] : []);
                 }
                 // Plats spéciaux déjà tapés dans cette étape : ensuite proposés comme des choix normaux (demande de Kevin).
                 // Ajoutés après « Plat spécial » : les indices des autres choix ne bougent pas quand la liste s'allonge.
