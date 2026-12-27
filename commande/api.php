@@ -54,7 +54,7 @@ try {
         case 'envoyer_suite':
             json_sortie(['commande' => envoyer_suite(texte_court((string)($d['table'] ?? ''), 20), (string)($d['serveur'] ?? ''))]);
         case 'dessert':
-            json_sortie(['commande' => choisir_dessert(cmd_id($d), (int)($d['i'] ?? -1), (int)($d['k'] ?? -1), (string)($d['serveur'] ?? ''), (string)($d['libre'] ?? ''))]);
+            json_sortie(['commande' => choisir_dessert(cmd_id($d), (int)($d['i'] ?? -1), (int)($d['k'] ?? -1), (string)($d['serveur'] ?? ''), (string)($d['libre'] ?? ''), (array)($d['supps'] ?? []))]);
         case 'liberer':
             liberer_table(texte_court((string)($d['table'] ?? ''), 20));
             json_sortie(['ok' => true]);
