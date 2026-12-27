@@ -92,6 +92,9 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Boissons, cocktails, vins, café et thé portent "boisson": true : la cuisine
    ne les voit pas (ni écran, ni ticket). Une commande faite uniquement de
    boissons est juste enregistrée (addition de la table, archives).
+   Une catégorie peut avoir des « supplements » (les glaces : chantilly, sauces,
+   coulis, 1 € chacun), à cocher au moment d'ajouter l'article.
+   Un article seul aussi (flambage des beignets, 2 €, un seul alcool au choix).
 
 6. DONNÉES
    Les commandes sont dans une petite base SQLite rangée hors du site

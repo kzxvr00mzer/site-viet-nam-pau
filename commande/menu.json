@@ -1007,6 +1007,28 @@
    {
     "id": "glaces",
     "nom": "Glaces",
+    "supplements": [
+     {
+      "n": "Chantilly",
+      "p": 1.0
+     },
+     {
+      "n": "Sauce chocolat",
+      "p": 1.0
+     },
+     {
+      "n": "Sauce caramel",
+      "p": 1.0
+     },
+     {
+      "n": "Sauce café",
+      "p": 1.0
+     },
+     {
+      "n": "Coulis de fruits rouges",
+      "p": 1.0
+     }
+    ],
     "plats": [
      {
       "id": "gla-dame-blanche",
@@ -1240,25 +1262,73 @@
       "id": "des-beignets-ananas",
       "nom": "Beignets ananas",
       "prix": 5.5,
-      "desc": "2 beignets d'ananas, miel, chantilly"
+      "desc": "2 beignets d'ananas, miel, chantilly",
+      "supplements": [
+       {
+        "n": "Flambé alcool de riz",
+        "p": 2.0,
+        "g": "flambage"
+       },
+       {
+        "n": "Flambé saké chinois",
+        "p": 2.0,
+        "g": "flambage"
+       }
+      ]
      },
      {
       "id": "des-beignets-pommes",
       "nom": "Beignets pommes",
       "prix": 5.5,
-      "desc": "2 beignets de pomme, miel, chantilly"
+      "desc": "2 beignets de pomme, miel, chantilly",
+      "supplements": [
+       {
+        "n": "Flambé alcool de riz",
+        "p": 2.0,
+        "g": "flambage"
+       },
+       {
+        "n": "Flambé saké chinois",
+        "p": 2.0,
+        "g": "flambage"
+       }
+      ]
      },
      {
       "id": "des-beignets-bananes",
       "nom": "Beignets bananes",
       "prix": 5.5,
-      "desc": "2 beignets de banane, miel, chantilly"
+      "desc": "2 beignets de banane, miel, chantilly",
+      "supplements": [
+       {
+        "n": "Flambé alcool de riz",
+        "p": 2.0,
+        "g": "flambage"
+       },
+       {
+        "n": "Flambé saké chinois",
+        "p": 2.0,
+        "g": "flambage"
+       }
+      ]
      },
      {
       "id": "des-assiette-de-beignets",
       "nom": "Assiette de beignets",
       "prix": 7.5,
-      "desc": "1 beignet ananas, 1 beignet pomme, 1 beignet banane, miel, chantilly"
+      "desc": "1 beignet ananas, 1 beignet pomme, 1 beignet banane, miel, chantilly",
+      "supplements": [
+       {
+        "n": "Flambé alcool de riz",
+        "p": 2.0,
+        "g": "flambage"
+       },
+       {
+        "n": "Flambé saké chinois",
+        "p": 2.0,
+        "g": "flambage"
+       }
+      ]
      },
      {
       "id": "des-perles-de-coco",
