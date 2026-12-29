@@ -199,6 +199,14 @@ function nom_actuel(string $nom): string {
 function carte_perso(): array {
     $p = json_decode((string)reglage('carte_perso', '{}'), true);
     $p = is_array($p) ? $p : [];
+    if (reglage('maj_decafeine') === null) {  // une seule fois : un menu du midi déjà modifié dans « Gérer la carte » reçoit aussi le décaféiné
+        foreach ($p['place']['modifs']['menu-midi']['choix'] ?? [] as $i => $ch) {
+            if (($ch['label'] ?? '') !== 'Dessert' || preg_grep('/^déca/iu', array_column($ch['options'], 'n'))) continue;
+            $p['place']['modifs']['menu-midi']['choix'][$i]['options'][] = ['n' => 'Décaféiné', 'hc' => true];
+            set_reglage('carte_perso', json_encode($p, JSON_UNESCAPED_UNICODE));
+        }
+        set_reglage('maj_decafeine', '1');
+    }
     foreach (CARTES_PERSO as $k) $p[$k] = ($p[$k] ?? []) + ['ajouts' => [], 'supprimes' => [], 'pauses' => [], 'modifs' => []];
     foreach (CARTES_PERSO as $k) foreach (['ajouts', 'modifs'] as $t) foreach ($p[$k][$t] as $i => $x) {
         if (isset($x['nom'])) $p[$k][$t][$i]['nom'] = nom_actuel((string)$x['nom']);
@@ -292,10 +300,13 @@ function supplements_categorie(array $c): array {
 
 /** Desserts des menus sur place : mêmes suppléments que les glaces et les beignets de la carte (demande de Kevin), selon le nom du dessert. */
 function supplements_menus(array $c): array {
-    $glaces = $beignets = [];
+    $glaces = $beignets = $parfums = [];
     foreach ($c['categories'] as $cat) {
         if ($cat['id'] === 'glaces') $glaces = $cat['supplements'] ?? [];
-        foreach ($cat['plats'] as $p) if ($p['id'] === 'des-beignets-ananas') $beignets = $p['supplements'] ?? [];
+        foreach ($cat['plats'] as $p) {
+            if ($p['id'] === 'des-beignets-ananas') $beignets = $p['supplements'] ?? [];
+            if ($p['id'] === 'gla-coupe-de-glace-2-boules') $parfums = array_column($p['choix'][0]['options'] ?? [], 'n');
+        }
     }
     foreach ($c['categories'] as &$cat) foreach ($cat['plats'] as &$p) {
         if (empty($p['menu']) || empty($p['choix'])) continue;
@@ -307,6 +318,8 @@ function supplements_menus(array $c): array {
                 elseif (preg_match('/\bglaces?\b|nougat glacé|mochi|profiterole/iu', $nom)) $s = $glaces;
                 else $s = [];
                 if ($s) $o['supplements'] = $s;
+                // « Glace 2 boules » : le serveur choisit le parfum de chaque boule (demande de Kevin).
+                if ($parfums && preg_match('/\bglace\D*([1-4])\s*boules?\b/iu', $nom, $b)) { $o['boules'] = (int)$b[1]; $o['parfums'] = $parfums; }
             }
             unset($o);
         }
@@ -314,6 +327,14 @@ function supplements_menus(array $c): array {
     }
     unset($cat, $p);
     return $c;
+}
+
+/** Parfums choisis pour un dessert « Glace 2 boules » (vide pour les autres, ou depuis un téléphone resté sur l'ancienne version). */
+function parfums_boules(array $o, $parfums): array {
+    if (empty($o['boules'])) return [];
+    $noms = [];
+    foreach (array_slice((array)$parfums, 0, (int)$o['boules']) as $n) if (is_string($n) && ($n = texte_court($n, 40)) !== '') $noms[] = $n;
+    return $noms;
 }
 
 /** Suppléments cochés parmi ceux proposés => [['+ Chantilly', …], total en €]. « g » : un seul par groupe (flambage). */
@@ -573,7 +594,7 @@ function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, strin
     $label = $plat['choix'][$idx[0]]['label'];
     $o0 = $plat['choix'][$idx[0]]['options'][(int)$b['choix'][$idx[0]]];
     [$noms_supps, $prix_supps] = supplements_coches($o0['supplements'] ?? [], $b['supps'] ?? []);  // dessert du menu : prix porté par sa ligne
-    $options = array_merge($options, $noms_supps);
+    $options = array_merge($options, parfums_boules($o0, $b['parfums'] ?? []), $noms_supps);
     $plus_tard = !empty($o0['plus_tard']);  // « Choix plus tard » : rappel « dessert à demander », rien en cuisine
     return [
         'id' => $plat['id'], 'nom' => $plus_tard ? 'Dessert à demander' : $noms[$idx[0]], 'qte' => $qte, 'options' => $options,
@@ -937,7 +958,7 @@ function desserts_de_ligne(array $l, array $options, array $choix): array {
         $d['nom'] = !empty($o['libre']) ? ($o['prefixe'] ?? '') . $libre : $o['n'];
         $d['hors_cuisine'] = !empty($o['hc']);
         [$noms_supps, $prix_supps] = supplements_coches($o['supplements'] ?? [], $x['supps'] ?? []);
-        $d['options'] = array_merge($d['options'], $noms_supps);
+        $d['options'] = array_merge($d['options'], parfums_boules($o, $x['parfums'] ?? []), $noms_supps);
         $d['prix'] = round((float)$d['prix'] + $prix_supps, 2);
         $cle = json_encode([$d['nom'], $d['options'], $d['prix']], JSON_UNESCAPED_UNICODE);  // même dessert pour deux menus : une ligne « 2× »
         if ($d['hors_cuisine']) { if (isset($salle[$cle])) $salle[$cle]['qte'] += $n; else $salle[$cle] = $d; }

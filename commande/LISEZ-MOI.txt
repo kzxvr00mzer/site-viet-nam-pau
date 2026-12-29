@@ -97,6 +97,9 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Un article seul aussi (flambage des beignets, 2 €, un seul alcool au choix).
    Les desserts des menus sur place reprennent ces suppléments d'après leur nom
    (glace, profiteroles, beignets), même choisis plus tard.
+   « Glace 2 boules » dans un menu demande le parfum de chaque boule, parmi ceux
+   de la « Coupe de glace 2 boules ». Les emojis des desserts et parfums ne sont
+   que sur les boutons de l'appli.
    À la commande, le dessert d'un menu est noté « Plus tard » d'office (bouton
    « Choisir maintenant » sinon). « Choisir les desserts », sur la carte de la
    table (onglet Tables) ou dans sa fiche, demande ensuite le
