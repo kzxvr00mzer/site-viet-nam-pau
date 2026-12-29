@@ -54,7 +54,11 @@ try {
         case 'envoyer_suite':
             json_sortie(['commande' => envoyer_suite(texte_court((string)($d['table'] ?? ''), 20), (string)($d['serveur'] ?? ''))]);
         case 'dessert':
-            json_sortie(['commande' => choisir_dessert(cmd_id($d), (int)($d['i'] ?? -1), (int)($d['k'] ?? -1), (string)($d['serveur'] ?? ''), (string)($d['libre'] ?? ''), (array)($d['supps'] ?? []))]);
+$id = cmd_id($d); $i = (int)($d['i'] ?? -1);
+            // Téléphone resté sur l'ancienne version de l'appli (sans « choix ») : un seul dessert, pour tous les menus de la ligne.
+            $choix = isset($d['choix']) ? array_slice(array_values((array)$d['choix']), 0, 99)
+                : [['k' => $d['k'] ?? -1, 'libre' => $d['libre'] ?? '', 'supps' => $d['supps'] ?? [], 'qte' => commande($id)['lignes'][$i]['qte'] ?? 1]];
+            json_sortie(['commande' => choisir_desserts($id, $i, $choix, (string)($d['serveur'] ?? ''))]);
         case 'liberer':
             liberer_table(texte_court((string)($d['table'] ?? ''), 20));
             json_sortie(['ok' => true]);
