@@ -1123,6 +1123,14 @@ function ticket_blocs(array $c, string $type): array {
     [$nums, $totaux] = numeros_menus($c);
     $sortir = function (array $lignes) use ($nums, $totaux, $cumul, $plat, $ajoute, $trait, &$b) {
         $un_menu = function (array $l) { return empty($l['menu']) && $l['options'] && (isset($l['opts_boisson']) || in_array($l['cat'] ?? '', CATS_MENUS, true)); };
+        // Un seul plat du menu dans cette partie du ticket : juste le plat, sans nom ni numéro de menu (demande de Kevin) ; les mêmes plats s'additionnent.
+        $nb = array_count_values(array_map('cle_menu', array_filter($lignes, function ($l) { return !empty($l['menu']); })));
+        foreach ($lignes as &$l) {
+            if (empty($l['menu']) || $nb[cle_menu($l)] > 1) continue;
+            $l['menu'] = ''; $l['cat'] = '';
+            $l['opts_accomp'] = array_keys(array_filter($l['options'], function ($o) { return strpos($o, '+ ') === 0; }));  // suppléments en grand
+        }
+        unset($l);
         $elements = []; $menus = [];
         foreach ($cumul($lignes, true) as $l) {
             if ($un_menu($l)) { $elements[] = ['un' => $l]; continue; }  // menu sur une ligne (à emporter, Uber, formules) : ses plats sont dans les options
