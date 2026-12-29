@@ -1075,6 +1075,29 @@ function nom_generique(string $nom): bool { return (bool)preg_match('/^(entr[ée
 /** Un menu éclaté sur place : ses lignes ont le même nom de menu et le même groupe. */
 function cle_menu(array $l): string { return $l['menu'] . '§' . ($l['groupe'] ?? ''); }
 
+/** Tous les noms de la carte (plats, choix, suppléments), en minuscules ; pas les textes tapés par les serveurs. */
+function noms_carte(): array {
+    static $noms = null;
+    if ($noms !== null) return $noms;
+    $noms = [];
+    foreach ([carte_brute(), carte()] as $carte) foreach (['place', 'emporter', 'uber'] as $k) foreach ($carte[$k]['categories'] ?? [] as $cat) foreach ($cat['plats'] as $p) {
+        $noms[mb_strtolower($p['nom'])] = true;
+        foreach ($p['choix'] ?? [] as $ch) foreach ($ch['options'] as $o) if (empty($o['libre']) && empty($o['memo'])) $noms[mb_strtolower($o['n'])] = true;
+    }
+    return $noms;
+}
+
+/**
+ * Nom d'un plat de la carte raccourci pour le ticket cuisine : sans « au », « aux », « de » (demande de Kevin). « Nems au porc » => « Nems porc ».
+ * Gardés, sinon le nom se lit mal : « fruits de mer », « nouilles de riz », « vermicelles de riz ».
+ */
+function nom_court(string $nom): string {
+    if (!isset(noms_carte()[mb_strtolower($nom)])) return $nom;  // texte tapé par le serveur : jamais modifié
+    if (preg_match('/^soupe (aux )?nouilles (aux|et|avec) raviolis( au porc)?$/iu', $nom)) return 'Soupe nouilles raviolis';
+    if (preg_match('/^ha kao .*\+ *xiu mai/iu', $nom)) return 'Ha kao + xiu mai';  // sans les « (3 pcs) »
+    return preg_replace('/(?<!\bfruits)(?<!\bnouilles)(?<!\bvermicelles) (au|aux|de)(?= )|(?<=\bnouilles|\bvermicelles) (au|aux|de)(?= (?!riz\b))/iu', '', $nom) ?? $nom;
+}
+
 /** Liste de blocs : [texte, taille (1 normal, 2 haut, 3 grand), gras, centré, inversé, retrait]. */
 function ticket_blocs(array $c, string $type): array {
     $b = [];
@@ -1089,10 +1112,6 @@ function ticket_blocs(array $c, string $type): array {
     $plat = function (string $t, bool $gras, int $retrait = 0) use ($ajoute, &$b) {
         $t = strtr(mb_strtoupper($t), ['À'=>'A','Â'=>'A','Ä'=>'A','É'=>'E','È'=>'E','Ê'=>'E','Ë'=>'E','Î'=>'I','Ï'=>'I','Ô'=>'O','Ö'=>'O','Ù'=>'U','Û'=>'U','Ü'=>'U','Ç'=>'C','Œ'=>'OE','Æ'=>'AE']);
         $t = preg_replace(['/^(\d+) X /u', '/\((\d+)P\)/u'], ['$1 x ', '($1p)'], $t) ?? $t;  // « 2 x … (4p) » reste en minuscules
-        $t = strtr($t, ['NOUILLES DE PORC AUX LEGUMES' => 'NOUILLES PORC LEGUMES',  // noms courts, sur le ticket seulement (demande de Kevin)
-                        'RAVIOLIS AUX LEGUMES' => 'RAVIOLIS LEGUMES',
-                        'SOUPE NOUILLES AUX RAVIOLIS' => 'SOUPE NOUILLES RAVIOLIS', 'SOUPE NOUILLES ET RAVIOLIS' => 'SOUPE NOUILLES RAVIOLIS',  // sur place, à emporter
-                        'SOUPE AUX NOUILLES AVEC RAVIOLIS AU PORC' => 'SOUPE NOUILLES RAVIOLIS']);  // Uber
         $ajoute($t, 2, true, false, false, $retrait); $b[count($b) - 1]['plat'] = true;
     };
     if ($type === 'cadeau') {  // cadeau de la roue validé dans l'appli : la cuisine doit voir que c'est un cadeau (demande de Kevin)
@@ -1146,6 +1165,11 @@ function ticket_blocs(array $c, string $type): array {
     if (isset($heure_retrait)) $ajoute($heure_retrait, 3, true);
     $trait();
     $c['lignes'] = separer_menus($c['lignes']);  // commandes enregistrées avec « 2 × » le même menu
+    foreach ($c['lignes'] as &$l) {  // noms courts, sur le ticket seulement (demande de Kevin)
+        $l['nom'] = nom_court($l['nom']);
+        $l['options'] = array_map('nom_court', $l['options']);
+    }
+    unset($l);
     // Lignes identiques (même plat, même menu, mêmes options et remarque) regroupées : « 2 x Nems au porc » (demande de Kevin).
     $cumul = function (array $lignes, bool $par_menu = false): array {  // « par_menu » : sans mélanger les plats de deux menus
         $res = [];
@@ -1158,7 +1182,6 @@ function ticket_blocs(array $c, string $type): array {
     $attente = []; $lancer = [];
     foreach ($c['lignes'] as $l) {
         if (est_boisson($l)) continue;  // les boissons ne vont pas en cuisine
-        if (preg_match('/^menu\s+enfant/iu', $l['menu'] ?? '')) $l['nom'] = preg_replace('/^(nems?) au /iu', '$1 ', $l['nom']);  // « ENFANT 1 x NEMS PORC » (demande de Kevin)
         if (est_a_suivre($l)) $attente[] = $l; else $lancer[] = $l;
     }
     // Plats d'un menu (demande de Kevin) : pas de « (Menu enfant) » sous chaque plat, mais un titre « MENU ENFANT » en blanc sur noir
