@@ -125,7 +125,8 @@ $id = cmd_id($d); $i = (int)($d['i'] ?? -1);
         case 'roue_lots':     // nouveaux lots et pourcentages de la roue
             json_sortie(['lots' => roue_set_lots(array_values((array)($d['lots'] ?? [])))]);
         case 'roue_nouveau_tour':   // tout le monde peut rejouer une fois (les gains déjà tirés restent valables)
-            set_reglage('roue_tour', (string)time());
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
+            roue_nouveau_tour((string)($d['pin'] ?? ''));
             json_sortie(['ok' => true, 'tour' => roue_tour()]);
         case 'roue_valider':
             $mode = (string)($d['mode'] ?? '');

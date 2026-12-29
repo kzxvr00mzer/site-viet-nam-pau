@@ -1214,7 +1214,9 @@ function vueReglages() {
     <button class="btn" data-a="roue-rejouer">Rejouer à la roue sur ce téléphone</button>
     <p class="aide">Remise à zéro : chaque téléphone qui a déjà joué peut rejouer <b>une</b> fois. Les gains déjà gagnés restent valables.
       ${S.roue && S.roue.data && S.roue.data.tour ? `Dernière remise à zéro : ${new Date(S.roue.data.tour * 1000).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</p>
-    <button class="btn" data-a="roue-nouveau-tour">Tout le monde peut rejouer une fois</button>
+    ${S.roue.tourPin ? `<div class="gain-suppr"><label>Code PIN du personnel, pour que tout le monde puisse rejouer une fois<input class="pin-roue" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      <button class="btn petit" data-a="roue-nouveau-tour-non">Annuler</button><button class="btn petit principal" data-a="roue-nouveau-tour-ok">Confirmer</button></div>`
+      : '<button class="btn" data-a="roue-nouveau-tour">Tout le monde peut rejouer une fois</button>'}
 
     <h2>Sécurité</h2>
     <details><summary>Changer le mot de passe</summary>
@@ -1437,7 +1439,7 @@ const actions = {
   'stats-au'(el) { S.stats.au = el.value; chargerStats(); },
   'menu-plus'() { S.feuille = { type: 'menu' }; rendre(); },
   vue(el) {
-    S.vue = el.dataset.v; S.feuille = null; S.roue.suppr = null; LS.set('vue', S.vue);
+    S.vue = el.dataset.v; S.feuille = null; S.roue.suppr = S.roue.tourPin = null; LS.set('vue', S.vue);
     if (S.vue === 'reglages') chargerReglages();
     if (S.vue === 'archives') chargerJours();
     if (S.vue === 'roue') chargerRoue();
@@ -1761,9 +1763,17 @@ const actions = {
     try { await api('roue_lots', { lots: S.roue.edit }); S.roue.edit = null; toast('Roue enregistrée : les clients voient les nouveaux lots.', 'ok'); await chargerRoue(); rendre(); window.scrollTo(0, 0); }
     catch (e) { toast(e.message, 'alerte'); }
   },
-  async 'roue-nouveau-tour'() {
-    if (!confirm('Remettre la roue à zéro ? Chaque téléphone qui a déjà joué pourra rejouer une fois.')) return;
-    try { await api('roue_nouveau_tour', {}); toast('C\'est fait : chaque téléphone peut rejouer une fois.', 'ok'); await chargerRoue(); rendre(); }
+  'roue-nouveau-tour'() {
+    if (!(S.reglages && S.reglages.roue_pin)) { toast('Choisissez d\'abord le code PIN du personnel, juste au-dessus.', 'alerte'); return; }
+    S.roue.tourPin = true; rendre(); $app.querySelector('.pin-roue').focus();
+  },
+  'roue-nouveau-tour-non'() { S.roue.tourPin = false; rendre(); },
+  async 'roue-nouveau-tour-ok'() {
+    const i = $app.querySelector('.pin-roue'), pin = i.value.trim();
+    if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code PIN (4 à 8 chiffres).', 'alerte'); i.focus(); return; }
+    try { await api('roue_nouveau_tour', { pin }); } catch (e) { toast(e.message, 'alerte'); i.value = ''; i.focus(); return; }
+    S.roue.tourPin = false;
+    try { toast('C\'est fait : chaque téléphone peut rejouer une fois.', 'ok'); await chargerRoue(); rendre(); }
     catch (e) { toast(e.message, 'alerte'); }
   },
   'roue-rejouer'() {
@@ -1799,7 +1809,7 @@ $app.addEventListener('change', e => {
   if (el.dataset.champ === 'retrait') { S.brouillon.retrait = el.value; sauver(); rendre(); }
 });
 $app.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.classList.contains('pin-roue')) { e.preventDefault(); $app.querySelector('[data-a="roue-suppr-ok"]').click(); }
+  if (e.key === 'Enter' && e.target.classList.contains('pin-roue')) { e.preventDefault(); e.target.closest('.gain-suppr').querySelector('.principal').click(); }
   if (e.key === 'Enter' && e.target.classList.contains('nom-client')) { e.preventDefault(); actions[S.feuille && S.feuille.type === 'nom' ? 'envoyer' : 'client-ok'](); }
 });
 $app.addEventListener('input', e => {

@@ -1583,11 +1583,22 @@ function roue_annuler($code): array {
     return roue_ticket($t['code']);
 }
 
-/** Supprime définitivement un ticket (essai, erreur) : code PIN du personnel exigé. Demande de Kevin. */
-function roue_supprimer($code, string $pin): void {
+/** Refuse l'action si le code PIN du personnel n'est pas le bon. */
+function roue_exiger_pin(string $pin): void {
     if (reglage('roue_pin') === null) throw new InvalidArgumentException('Choisissez d\'abord le code PIN du personnel dans Réglages.');
     if (trop_d_essais()) throw new InvalidArgumentException('Trop d\'essais. Réessayez dans 15 minutes.');
     if (!roue_pin_ok($pin)) throw new InvalidArgumentException('Code PIN incorrect.');
+}
+
+/** Remise à zéro : chaque téléphone peut rejouer une fois. Code PIN exigé pour éviter les erreurs. Demande de Kevin. */
+function roue_nouveau_tour(string $pin): void {
+    roue_exiger_pin($pin);
+    set_reglage('roue_tour', (string)time());
+}
+
+/** Supprime définitivement un ticket (essai, erreur) : code PIN du personnel exigé. Demande de Kevin. */
+function roue_supprimer($code, string $pin): void {
+    roue_exiger_pin($pin);
     $t = roue_ticket($code);
     if (!$t) throw new InvalidArgumentException('Ce ticket n\'existe plus.');
     roue_db()->prepare('DELETE FROM roue WHERE code = ?')->execute([$t['code']]);
