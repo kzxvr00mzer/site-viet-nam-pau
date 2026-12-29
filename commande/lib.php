@@ -1093,7 +1093,7 @@ function noms_carte(): array {
  */
 function nom_court(string $nom): string {
     if (!isset(noms_carte()[mb_strtolower($nom)])) return $nom;  // texte tapé par le serveur : jamais modifié
-    if (preg_match('/^soupe (aux )?nouilles (aux|et|avec) raviolis( au porc)?$/iu', $nom)) return 'Soupe nouilles raviolis';
+    if (preg_match('/^soupe (aux )?nouilles (aux|et|avec) raviolis( au porc)?$/iu', $nom)) return 'Soupe nouille ravioli';  // sans S, pour tenir sur une ligne (demande de Kevin)
     if (preg_match('/^ha kao .*\+ *xiu mai/iu', $nom)) return 'Ha kao + xiu mai';  // sans les « (3 pcs) »
     if (preg_match('/^nouilles (de )?porc (aux )?légumes$/iu', $nom)) return 'Nouille porc légume';  // sans S, pour tenir sur une ligne en grand (demande de Kevin)
     if (preg_match('/^assortiment (de )?brochettes$/iu', $nom)) return 'Assortiment brochette';  // idem
@@ -1107,7 +1107,7 @@ function nom_court(string $nom): string {
     if (preg_match('/^saint-jacques (aux )?champignons noirs$/iu', $nom)) return 'St Jacques champi n';  // idem
     if (preg_match('/^porc (au )?caramel classique$/iu', $nom)) return 'Porc caramel classiq';  // idem
     if (preg_match('/^saint-jacques (au )?curry rouge$/iu', $nom)) return 'StJacques curry rouge';  // collé, pour tenir sur une ligne (demande de Kevin)
-    foreach ([  // noms courts choisis par Kevin sur ses tickets d'exemple (la soupe nouilles raviolis reste sur deux lignes)
+    foreach ([  // noms courts choisis par Kevin sur ses tickets d'exemple
         '/^cuisses de grenouilles à l.ail$/iu' => "Grenouilles à l'ail",
         '/^crevettes sauce piquante$/iu' => 'Crevettes piquantes',
         '/^fruits de mer sautés à l.ail$/iu' => "Fruits de mer à l'ail",
