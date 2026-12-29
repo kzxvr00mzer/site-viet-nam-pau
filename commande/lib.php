@@ -1117,7 +1117,7 @@ function nom_court(string $nom): string {
         '/^soupe vermicelles et poulet$/iu' => 'Soupe vermicel poulet',
         '/^nouilles (de riz )?(au |de )?bœuf (et |aux )?légumes$/iu' => 'Nouille bœuf légume',
         '/^nouilles de riz (au )?poulet (et |aux )?légumes$/iu' => 'Nouille poulet légume',
-        '/^brochettes yakitori poulet\b/iu' => 'Yakitori poulet',
+        '/^brochettes yakitori poulet\b/iu' => 'Brochette yakitori poulet',  // « brochette » gardé, même sur deux lignes (demande de Kevin)
         '/^lard de porc au caramel traditionnel$/iu' => 'Lard porc caram tradi',
         '/^canard laqué sauce traditionnelle$/iu' => 'Canard laqué tradi',
         '/^calamars sautés aux germes de soja$/iu' => 'Calamars germes soja',
