@@ -1233,7 +1233,7 @@ function ticket_blocs(array $c, string $type): array {
                 $accomp = $l['opts_accomp'] ?? (in_array($l['cat'] ?? '', ['mer', 'terre'], true) ? array_keys($l['options']) : []);
                 foreach ($l['options'] as $i => $o) {
                     if (in_array($i, $accomp, true)) $plat((strpos($o, '+ ') === 0 ? '' : '> ') . $o, true, 1);
-                    else $ajoute('> ' . $o, 1, false, false, false, 1);
+                    else $plat('> ' . $o, true, 1);  // en grand aussi (demande de Kevin : la cuisine doit pouvoir lire)
                 }
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 1);
                 if (!empty($l['lie']) && $n < count($elements) - 1) $trait();
@@ -1266,7 +1266,7 @@ function ticket_blocs(array $c, string $type): array {
                     if ($meme_ligne && !$rang) $b[count($b) - 1]['badge'] = trim(mb_strtoupper(str_replace('€', '', $enfant ? preg_replace('/^menu\s+/iu', '', $m['nom']) : $m['nom'])));
                     foreach ($l['options'] as $o) {
                         if (strpos($o, '+ ') === 0) $plat($o, true, 2);  // supplément d'un dessert, en grand comme sur la carte
-                        else $ajoute('> ' . $o, 1, false, false, false, 2);
+                        else $plat('> ' . $o, true, 2);
                     }
                     if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
                 }
@@ -1332,7 +1332,7 @@ function ticket_xml(array $c, string $type): string {
         if (!empty($b['badge']) && !empty($b['plat'])) {  // « MENU 50 » / « ENFANT » en blanc sur noir, aussi grand que le plat qui suit sur la même ligne (demande de Kevin)
             $cols = intdiv(EPSON_COLS, 2);
             $badge = ' ' . $b['badge'] . ' ';
-            if (mb_strlen($badge) + 1 + mb_strlen($b['t']) > $cols) $badge = $b['badge'];  // sans marges noires, pour gagner deux caractères
+            if (mb_strlen($badge) + 1 + mb_strlen($b['t']) > $cols && mb_strlen($b['badge'] . $b['t']) < $cols) $badge = $b['badge'];  // sans marges noires, pour gagner deux caractères
             $pris = mb_strlen($badge) + 1;
             $x .= '<text align="left" dw="true" dh="true" em="true" reverse="true">' . x($badge) . '</text><text reverse="false">';
             if ($pris > $cols - 8) { $x .= '&#10;'; $lignes = couper_mots($b['t'], $cols, 4); }  // nom de menu très long : seul sur sa ligne
@@ -1354,7 +1354,7 @@ function ticket_xml(array $c, string $type): string {
             $x .= '<text dw="false" dh="false"/>';
             continue;
         }
-        if (!empty($b['apres'])) {  // « SUR PLACE » puis « CADEAU » en blanc sur noir, en double largeur et double hauteur
+        if (!empty($b['apres'])) {  // « SUR PLACE » puis « CADEAU » en blanc sur noir, aussi grand que les plats
             $x .= '<text align="left" dw="true" dh="true" em="true" reverse="false">' . x($b['t']) . ' </text><text reverse="true">' . x(' ' . $b['apres'] . ' ') . '</text><text dw="false" dh="false" em="false" reverse="false">&#10;</text>';
             continue;
         }
@@ -1371,12 +1371,17 @@ function ticket_xml(array $c, string $type): string {
             $x .= '<feed unit="100"/><text align="center" width="6" height="6" em="true" reverse="false">' . x($b['t']) . '&#10;</text><text width="1" height="1" em="false"/>';
             continue;
         }
-        if (!empty($b['plat'])) {  // plat en double largeur et double hauteur (24 caractères par ligne), coupé entre les mots, suite alignée après « 2 x »
+        if (!empty($b['plat'])) {  // plat en double largeur et double hauteur (24 caractères par ligne ; toutes les lignes à la même taille, demande de Kevin), coupé entre les mots, suite alignée après « 2 x »
             $dec = str_repeat('  ', $b['retrait']);  // 2 caractères doubles = 4 normaux, comme les autres retraits
             $retrait = mb_strlen($dec) + (preg_match('/^\d+ x /', $b['t'], $m) ? mb_strlen($m[0]) : 0);
             if (mb_strlen($dec . $b['t']) === intdiv(EPSON_COLS, 2) + 1) $b['t'] = preg_replace('/^(\d+) x /', '$1x ', $b['t']);  // un caractère de trop : « 3x NOUILLES PORC LEGUMES » tient sur une ligne
             foreach (couper_mots($dec . $b['t'], intdiv(EPSON_COLS, 2), $retrait) as $l)
                 $x .= '<text align="left" dw="true" dh="true" em="true" reverse="false">' . x($l) . '&#10;</text>';
+            $x .= '<text dw="false" dh="false" em="false"/>';
+            continue;
+        }
+        if ($b['inverse'] && !$b['centre']) {  // titre « MENU DU MIDI » en blanc sur noir, aussi grand que les plats
+            foreach (couper_mots(trim($b['t']), intdiv(EPSON_COLS, 2) - 2) as $l) $x .= '<text align="left" dw="true" dh="true" em="true" reverse="true">' . x(' ' . $l . ' ') . '</text><text reverse="false">&#10;</text>';
             $x .= '<text dw="false" dh="false" em="false"/>';
             continue;
         }
@@ -1426,10 +1431,6 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             $lignes[] = $ligne;
             return $lignes;
         };
-        if (!empty($b['plat'])) {  // plat sur une seule ligne : police réduite de 30 à 24 pt si besoin, sinon sur 2 lignes
-            for ($pt = 30; $pt >= 24; $pt--) { $bt = imagettfbbox($pt, 0, $f, $b['t']); if ($bt[2] - $bt[0] <= $dispo) break; }
-            if ($pt < 24) $pt = 30;
-        }
         $lignes = $decoupe($dispo);
         $bb = imagettfbbox($pt, 0, $f, $lignes[0]);
         $seule = null;  // le texte de droite ne tient pas à côté (nom long) : il passe sur sa propre ligne, calé à droite
