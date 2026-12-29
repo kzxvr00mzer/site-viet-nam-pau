@@ -974,11 +974,11 @@ function ticket_blocs(array $c, string $type): array {
     };
     if ($type === 'cadeau') {  // cadeau de la roue validé dans l'appli : la cuisine doit voir que c'est un cadeau (demande de Kevin)
         $nom = mb_strtoupper($c['client']);
-        $ajoute(' CADEAU ', 3, true, true, true);
-        if ($c['mode'] === 'emporter' && $nom !== '') {
-            $ajoute($nom, 3, false);
-            $b[count($b) - 1]['badge'] = 'Emporter'; $b[count($b) - 1]['droite'] = ' ';
-        } else $plat($c['mode'] === 'emporter' ? 'Emporter' : 'Sur place' . ($nom !== '' ? ' - ' . $nom : ''), true);
+        // « SUR PLACE » puis « CADEAU » en blanc sur noir à sa droite, même ligne et même taille (demande de Kevin)
+        $lieu = $c['mode'] === 'emporter' ? 'EMPORTER' : 'SUR PLACE';
+        $cote = $nom !== '' && mb_strlen($lieu . ' - ' . $nom) + 9 <= intdiv(EPSON_COLS, 2);  // numéro de table : tient sur la même ligne ; nom : en dessous
+        $plat($lieu . ($cote ? ' - ' . $nom : ''), true); $b[count($b) - 1]['apres'] = 'CADEAU';
+        if ($nom !== '' && !$cote) $plat($nom, true);
         $ajoute(implode(' - ', array_filter([$c['heure'], $c['serveur'], $c['code']])));
         $trait();
         $plat($c['lot'], true);
@@ -1155,6 +1155,10 @@ function ticket_xml(array $c, string $type): string {
             $x .= '<text dw="false" dh="false"/>';
             continue;
         }
+        if (!empty($b['apres'])) {  // « SUR PLACE » puis « CADEAU » en blanc sur noir, en double largeur et double hauteur
+            $x .= '<text align="left" dw="true" dh="true" em="true" reverse="false">' . x($b['t']) . ' </text><text reverse="true">' . x(' ' . $b['apres'] . ' ') . '</text><text dw="false" dh="false" em="false" reverse="false">&#10;</text>';
+            continue;
+        }
         if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
             $g = str_repeat('    ', $b['retrait']) . $b['t'];
             $large = $b['taille'] === 3 || !empty($b['plat']);
@@ -1257,6 +1261,11 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
             imagefilledrectangle($im, $x, $base - BADGE_PT - 9, $x + $wb + 20, $base + 9, $noir);
             imagettftext($im, BADGE_PT, 0, $x + 10, $base, $blanc, $police[true], $r['badge']);
             $x += $wb + 34;
+        }
+        if (!empty($r['apres'])) {
+            $bd = imagettfbbox($r['pt'], 0, $r['f'], $r['apres']); $xa = $x + $w + 24;
+            imagefilledrectangle($im, $xa, $base - $r['pt'] - 7, $xa + $bd[2] - $bd[0] + 20, $base + 7, $noir);
+            imagettftext($im, $r['pt'], 0, $xa + 10, $base, $blanc, $r['f'], $r['apres']);
         }
         $encre = $noir;
         if ($r['inverse']) { imagefilledrectangle($im, $x - 10, $y + 2, $x + $w + 10, $y + $r['h'] - 2, $noir); $encre = $blanc; }
