@@ -1179,6 +1179,7 @@ function ticket_blocs(array $c, string $type): array {
     $attente = []; $lancer = [];
     foreach ($c['lignes'] as $l) {
         if (est_boisson($l)) continue;  // les boissons ne vont pas en cuisine
+        if (preg_match('/^menu\s+enfant/iu', $l['menu'] ?? '')) $l['nom'] = preg_replace('/^(nems?) au /iu', '$1 ', $l['nom']);  // « ENFANT 1 x NEMS PORC » (demande de Kevin)
         if (est_a_suivre($l)) $attente[] = $l; else $lancer[] = $l;
     }
     // Plats d'un menu (demande de Kevin) : pas de « (Menu enfant) » sous chaque plat, mais un titre « MENU ENFANT » en blanc sur noir
@@ -1245,10 +1246,16 @@ function ticket_blocs(array $c, string $type): array {
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
             } else {
                 $m = $menus[$e['menu']]; $nos = $nums[$e['menu']] ?? [];
-                $titre(array_sum($m['n']), $m['nom'], $n, $totaux[$m['nom']] > 1 && count($nos) === 1 ? ' N°' . $nos[0] : '');
+                $numero = $totaux[$m['nom']] > 1 && count($nos) === 1 ? ' N°' . $nos[0] : '';
+                // Menu 50 et menu enfant (« ENFANT ») : le titre et le premier plat sur la même ligne (demande de Kevin).
+                $enfant = (bool)preg_match('/^menu\s+enfant/iu', $m['nom']);
+                $meme_ligne = $enfant || strpos($e['menu'], '§*') !== false;
+                if (!$meme_ligne) $titre(array_sum($m['n']), $m['nom'], $n, $numero);
+                elseif ($n > 0 && $b[count($b) - 1]['t'] !== '---') $trait();
                 usort($m['l'], function ($a, $b) { return ($a['part'] ?? 0) <=> ($b['part'] ?? 0); });
-                foreach ($cumul($m['l']) as $l) {
-                    $plat($l['qte'] . ' x ' . $l['nom'], true, 1);
+                foreach ($cumul($m['l']) as $rang => $l) {
+                    $plat($l['qte'] . ' x ' . $l['nom'], true, $meme_ligne && !$rang ? 0 : 1);
+                    if ($meme_ligne && !$rang) $b[count($b) - 1]['badge'] = trim(mb_strtoupper(str_replace('€', '', $enfant ? preg_replace('/^menu\s+/iu', '', $m['nom']) : $m['nom']))) . $numero;
                     foreach ($l['options'] as $o) {
                         if (strpos($o, '+ ') === 0) $plat($o, true, 2);  // supplément d'un dessert, en grand comme sur la carte
                         else $ajoute('> ' . $o, 1, false, false, false, 2);
@@ -1312,6 +1319,15 @@ function ticket_xml(array $c, string $type): string {
         if ($b['t'] === '---') { $x .= '<text align="left" dw="false" dh="false" em="false" reverse="false">' . str_repeat('-', EPSON_COLS) . '&#10;</text>'; continue; }
         if ($b['t'] === '===') {  // trait plein en gras (demande de Kevin) : image noire de 576 × 6 points (les « = » sortaient en double pointillé)
             $x .= '<feed unit="8"/><image width="576" height="6" color="color_1" mode="mono">' . base64_encode(str_repeat("\xFF", 72 * 6)) . '</image><feed unit="10"/>';
+            continue;
+        }
+        if (!empty($b['badge']) && !empty($b['plat'])) {  // « MENU 50 » / « ENFANT » en blanc sur noir, double hauteur, puis le plat à sa taille habituelle sur la même ligne
+            $badge = ' ' . $b['badge'] . ' ';
+            $pris = intdiv(mb_strlen($badge) + 2, 2);  // place prise, en caractères de double largeur
+            $lignes = couper_mots(str_repeat('#', $pris) . $b['t'], intdiv(EPSON_COLS, 2), $pris + (preg_match('/^\d+ x /', $b['t'], $m) ? mb_strlen($m[0]) : 0));
+            $x .= '<text align="left" dw="false" dh="true" em="true" reverse="true">' . x($badge) . '</text><text reverse="false">' . str_repeat(' ', $pris * 2 - mb_strlen($badge)) . '</text>';
+            foreach ($lignes as $n => $l) $x .= '<text dw="true" dh="true" em="true">' . x($n ? $l : mb_substr($l, $pris)) . '&#10;</text>';
+            $x .= '<text dw="false" dh="false" em="false"/>';
             continue;
         }
         if (!empty($b['badge'])) {  // « Emporter » / « UBER » en blanc sur noir puis le nom du client, tous deux en double largeur et double hauteur (demande de Kevin)
