@@ -280,6 +280,7 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .tuile.epuise{opacity:.45;background:repeating-linear-gradient(135deg,#fff 0 10px,#f3eee7 10px 20px)}
 .tuile.epuise .nom{text-decoration:line-through}
 .tuile .ruban{align-self:flex-start;background:#2c2420;color:#fff;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:.15em .5em}
+.tuile .ruban.info{background:#fbeecb;color:#7a5200;text-transform:none;letter-spacing:0}
 .tables .grille button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .tables .grille button small{font-size:.72rem;font-weight:700;margin-top:.25em;opacity:.85}
 .tables .grille button.prep{border:2px solid var(--rouge);color:var(--rouge);background:#fbeaea}

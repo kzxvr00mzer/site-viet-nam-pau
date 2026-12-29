@@ -134,7 +134,8 @@ function alerteImprimante() {
 const NOTES_RAPIDES = ['Sans piment', 'Pimenté', 'Sans oignons', 'Sans coriandre', 'Sans cacahuètes', 'Sans gluten', 'Bien cuit', 'Sauce à part'];
 const vide = () => ({ mode: '', canal: '', table: '', client: '', retrait: '', couverts: 0, lignes: [], note: '' });
 const enCommande = () => S.carte && S.brouillon.mode && (S.brouillon.mode === 'emporter' || S.brouillon.table);
-/* Carte du moment : les formules du midi jusqu'à 17 h, celles du soir ensuite. */
+/* Carte du moment : jusqu'à 17 h, les formules du midi ; ensuite celles du soir, puis celles du midi
+   avec la mention « Pas servi le soir » (toujours commandables, demande de Kevin). */
 function carteActive() {
   const sv = new Date().getHours() < 17 ? 'midi' : 'soir';
   const cle = S.brouillon.mode === 'emporter' && S.brouillon.canal === 'uber' && S.carte.uber ? 'uber' : S.brouillon.mode;
@@ -145,8 +146,9 @@ function carteActive() {
     // À emporter : tous les menus (midi et soir) à toute heure, pour commander à l'avance.
     if (S.brouillon.mode === 'emporter') return c;
     const plats = c.plats.filter(p => !p.service || p.service === sv);
+    if (sv === 'soir') c.plats.filter(p => p.service === 'midi').forEach(p => plats.push(Object.assign({}, p, { pasServi: 'Pas servi le soir' })));
     const formules = c.plats.some(p => p.service);
-    return Object.assign({}, c, { plats, nom: formules ? c.nom + (sv === 'midi' ? ' du midi' : ' du soir') : c.nom });
+    return Object.assign({}, c, { plats, nom: formules && sv === 'midi' ? c.nom + ' du midi' : c.nom });
   }).filter(c => c.plats.length) };
   carteActive.memo = { cle, sv, carte };
   return carte;
@@ -227,7 +229,7 @@ function vueNouvelle() {
   const tuiles = plats.map(p => `
       <div class="tuile ${qtes[p.id] ? 'choisie' : ''} ${estEpuise(p.id) || p.pause ? 'epuise' : ''}">
         <button class="tuile-btn" data-a="ajouter" data-id="${p.id}">
-          ${p.pause ? '<span class="ruban pause">En pause</span>' : estEpuise(p.id) ? '<span class="ruban">Épuisé</span>' : ''}
+          ${p.pause ? '<span class="ruban pause">En pause</span>' : estEpuise(p.id) ? '<span class="ruban">Épuisé</span>' : p.pasServi ? `<span class="ruban info">${p.pasServi}</span>` : ''}
           <span class="nom">${esc(p.nom)}</span>
           ${p.desc ? `<span class="desc">${esc(p.desc)}</span>` : ''}
           <span class="prix">${p.prix != null ? euro(p.prix) : ''}${p.choix && p.choix.some(ch => ch.options.filter(o => !o.special).length > 1) ? ' <em>· au choix</em>' : ''}</span>
