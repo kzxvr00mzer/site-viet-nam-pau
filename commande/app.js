@@ -299,9 +299,46 @@ function rappelDessert(table) {
   const n = dessertsADemander(table).reduce((s, x) => s + x.l.qte, 0);
   return n ? `<button class="rappel-dessert" data-a="desserts-table" data-t="${esc(table)}">🍨 <b>${n} dessert${n > 1 ? 's' : ''} de menu à demander</b> au client · choisir</button>` : '';
 }
-function libelleLigne(l) {
+/* Menus éclatés (demande de Kevin) : chaque menu forme un bloc, son entrée avec son plat et son accompagnement.
+   Plusieurs menus du même nom à une table : « Menu enfant n° 1 », « n° 2 »… Même numérotation que numeros_menus() dans lib.php (ticket cuisine). */
+const cleMenu = l => l.menu + '§' + (l.groupe || '');
+/** Numéros de chaque menu : clé => [1] (ou [1, 2] pour un menu en 2 exemplaires) ; « totaux » : nombre de menus de ce nom. */
+function numerosMenus(cmds) {
+  const parts = new Map(), nums = new Map(), totaux = {};
+  [...cmds].sort((a, b) => a.id - b.id).forEach(c => c.lignes.forEach(l => {
+    if (!l.menu) return;
+    const k = cleMenu(l), x = parts.get(k) || { menu: l.menu, q: {} };
+    x.q[l.part || 0] = (x.q[l.part || 0] || 0) + l.qte; parts.set(k, x);
+  }));
+  parts.forEach((x, k) => {
+    const n = Math.max(...Object.values(x.q)), t = totaux[x.menu] || 0;
+    nums.set(k, Array.from({ length: n }, (_, j) => t + j + 1)); totaux[x.menu] = t + n;
+  });
+  return { nums, totaux };
+}
+/** Commandes de la même table (même installation) que c. */
+const cmdsSeance = c => c.mode === 'emporter' || !c.seance ? [c] : [c, ...S.commandes.filter(x => x.id !== c.id && x.mode !== 'emporter' && x.seance === c.seance && x.etat !== 'annulee')];
+function nomMenuNums(menu, nums, N) { return menu + (nums.length < (N.totaux[menu] || 0) ? ` n° ${[...nums].sort((a, b) => a - b).join(' + ')}` : ''); }
+const nomMenu = (l, N) => l.menu ? nomMenuNums(l.menu, N.nums.get(cleMenu(l)) || [], N) : '';
+/** Regroupe les plats d'un même menu sous son nom. « items » : [{ l, html }], html sans le nom du menu. */
+function blocsMenus(items, N) {
+  const sortie = [], blocs = new Map();
+  items.forEach(x => {
+    if (!x.l.menu) { sortie.push(x); return; }
+    const k = cleMenu(x.l);
+    if (!blocs.has(k)) { blocs.set(k, { l: x.l, items: [] }); sortie.push(blocs.get(k)); }
+    blocs.get(k).items.push(x);
+  });
+  return sortie.map(x => {
+    if (!x.items) return x.html;
+    const n = (N.nums.get(cleMenu(x.l)) || []).length;
+    return `<li class="bloc-menu"><b class="titre-menu">${n > 1 ? n + '× ' : ''}${esc(nomMenu(x.l, N))}</b><ul>${x.items.sort((a, b) => (a.l.part || 0) - (b.l.part || 0)).map(y => y.html).join('')}</ul></li>`;
+  });
+}
+/** « menu » : nom du menu rappelé sous le plat ('' quand le plat est déjà dans le bloc de son menu). */
+function libelleLigne(l, menu = l.menu) {
   if (l.retire) return `<s class="barre-retire"><b>${l.qte}×</b> ${esc(l.nom)}</s> <span class="tag-retire">${txtRetire(l)}</span>`;
-  return `${l.suivre ? '<span class="tag-suivre">⏸ à suivre</span> ' : ''}<b>${l.qte}×</b> ${l.a_demander ? `<span class="tag-dessert">🍨 ${esc(l.nom)}</span>` : esc(l.nom)}${l.menu ? `<small class="menu-de">${esc(l.menu)}</small>` : ''}${l.options.length ? `<small>${esc(l.options.join(' · '))}</small>` : ''}${l.note ? `<small class="note">! ${esc(l.note)}</small>` : ''}`;
+  return `${l.suivre ? '<span class="tag-suivre">⏸ à suivre</span> ' : ''}<b>${l.qte}×</b> ${l.a_demander ? `<span class="tag-dessert">🍨 ${esc(l.nom)}</span>` : esc(l.nom)}${menu ? `<small class="menu-de">${esc(menu)}</small>` : ''}${l.options.length ? `<small>${esc(l.options.join(' · '))}</small>` : ''}${l.note ? `<small class="note">! ${esc(l.note)}</small>` : ''}`;
 }
 
 const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -351,10 +388,10 @@ function boutonRassembler(l, i) {
 }
 
 /** Une ligne du panier. Sur place, la poignée ⠿ permet de la glisser au-dessus ou en dessous de la barre. */
-function lignePanier(l, i, deplacable) {
+function lignePanier(l, i, deplacable, menu) {
   return `<li class="${l.suivre ? 'suivre' : ''} ${horsLigne(l) ? 'hors' : ''}" data-ligne="${i}">
       ${deplacable && !l.a_demander ? `<span class="poignee" data-poignee="${i}" aria-hidden="true">⠿</span>` : ''}
-      <div class="ligne-txt"><button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l)}</button>${l.qte > 1 && !l.part ? `<button class="diviser" data-a="ldiviser" data-i="${i}">Diviser en ${l.qte}</button>` : ''}${boutonRassembler(l, i)}</div>
+      <div class="ligne-txt"><button class="lib" data-a="lnote" data-i="${i}">${libelleLigne(l, menu)}</button>${l.qte > 1 && !l.part ? `<button class="diviser" data-a="ldiviser" data-i="${i}">Diviser en ${l.qte}</button>` : ''}${boutonRassembler(l, i)}</div>
       <span class="actions">${deplacable && !l.a_demander ? `<button data-a="lsuivre" data-i="${i}" class="fleche" aria-label="${l.suivre ? 'Remonter : envoyer tout de suite' : 'Descendre : envoyer après'}">${l.suivre ? '↑' : '↓'}</button>` : ''}<button data-a="lqte" data-i="${i}" data-d="-1" aria-label="Moins">−</button><button data-a="lqte" data-i="${i}" data-d="1" aria-label="Plus">+</button></span>
     </li>`;
 }
@@ -365,16 +402,21 @@ function zonesPanier() {
   const haut = [], bas = [], boissons = [], aDemander = [];
   // Les boissons (et ce qui est servi en salle) se rangent juste au-dessus de la barre, sauf si le serveur les a déplacées.
   // Les desserts « plus tard » vont tout en bas (demande de Kevin) : rien à envoyer tant qu'ils ne sont pas choisis.
-  b.lignes.forEach((l, i) => (l.a_demander ? aDemander : l.suivre ? bas : horsLigne(l) && !l.bouge ? boissons : haut).push(lignePanier(l, i, true)));
-  haut.push(...boissons);
+  const table = S.commandes.filter(c => c.mode !== 'emporter' && c.table_nom === b.table && !c.liberee && c.etat !== 'annulee' && c.service === serviceActuel());
+  const N = numerosMenus([...table, { id: Infinity, lignes: b.lignes }]);  // à la suite des menus déjà commandés par la table
+  b.lignes.forEach((l, i) => {
+    if (l.a_demander) aDemander.push(lignePanier(l, i, true, nomMenu(l, N)));
+    else if (!l.suivre && horsLigne(l) && !l.bouge) boissons.push(lignePanier(l, i, true, nomMenu(l, N)));
+    else (l.suivre ? bas : haut).push({ l, html: lignePanier(l, i, true, '') });
+  });
   const auto = !bas.length && b.lignes.some(l => CATS_SUITE.includes(catLigne(l))) && b.lignes.some(l => { const c = catLigne(l); return c && !CATS_SUITE.includes(c) && !horsLigne(l); });
   return `<p class="zone-titre">🔥 Envoyé tout de suite</p>
-    <ul class="lignes zone" data-zone="haut">${haut.join('') || '<li class="zone-vide">Aucun plat : tout est à envoyer après.</li>'}</ul>
+    <ul class="lignes zone" data-zone="haut">${blocsMenus(haut, N).concat(boissons).join('') || '<li class="zone-vide">Aucun plat : tout est à envoyer après.</li>'}</ul>
     <div class="barre-suite" data-zone-barre>
       <span>⏸ À envoyer après</span>
       ${auto ? '<button class="btn petit" data-a="etapes" data-v="1">Plats et desserts en dessous</button>' : bas.length ? '<button class="btn petit" data-a="etapes" data-v="0">Tout remonter</button>' : ''}
     </div>
-    <ul class="lignes zone zone-bas" data-zone="bas">${bas.join('') || '<li class="zone-vide">Glissez ici (⠿ ou ↓) les plats à envoyer plus tard.</li>'}</ul>
+    <ul class="lignes zone zone-bas" data-zone="bas">${blocsMenus(bas, N).join('') || '<li class="zone-vide">Glissez ici (⠿ ou ↓) les plats à envoyer plus tard.</li>'}</ul>
     ${bas.length ? '<p class="aide">Ils partiront en cuisine avec « 🔥 Envoyer la suite » dans l\'onglet Tables.</p>' : ''}
     ${aDemander.length ? `<p class="zone-titre zone-desserts">🍨 Desserts à demander plus tard</p><ul class="lignes">${aDemander.join('')}</ul>` : ''}`;
 }
@@ -598,7 +640,7 @@ function feuille() {
       <p class="aide">Installée à ${cmds[0].heure} · ${cmds.length} envoi${cmds.length > 1 ? 's' : ''} en cuisine · service du ${cmds[0].service}</p>
       ${recap(cmds)}
       <details class="envois" ${f.ouvert ? 'open' : ''}><summary>Détail des envois · retirer un article</summary>${cmds.map(c => `<div class="envoi"><b>n° ${c.numero} · ${c.heure}</b>${c.suite ? ' <span class="suite">SUITE</span>' : ''} <small>${etatTxt(c)}</small>
-        <ul>${c.lignes.map((l, i) => `<li class="ligne-envoi"><span>${libelleLigne(l)}</span>${l.a_demander ? '' : l.retire ? `<button class="btn petit" data-a="remettre-ligne" data-id="${c.id}" data-i="${i}">↺ Remettre</button>` : `<button class="btn petit retirer" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer">✕ Retirer</button>`}</li>`).join('')}</ul>${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}</div>`).join('')}</details>
+        <ul>${c.lignes.map((l, i) => `<li class="ligne-envoi"><span>${libelleLigne(l, nomMenu(l, numerosMenus(cmds)))}</span>${l.a_demander ? '' : l.retire ? `<button class="btn petit" data-a="remettre-ligne" data-id="${c.id}" data-i="${i}">↺ Remettre</button>` : `<button class="btn petit retirer" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer">✕ Retirer</button>`}</li>`).join('')}</ul>${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}</div>`).join('')}</details>
       <details class="envois tickets-table" ${f.ticketsOuvert ? 'open' : ''} data-a-toggle="tickets"><summary>🧾 Tickets imprimés pour cette table${f.tickets ? ` (${f.tickets.length})` : ''}</summary>${!f.tickets ? '<p class="vide petit">Chargement…</p>' : !f.tickets.length ? '<p class="aide">Aucun ticket pour cette table.</p>' : f.tickets.map(ticketJourHtml).join('')}</details>`}
       ${(() => { const d = []; cmds.forEach(c => c.lignes.forEach((l, i) => { if (l.a_demander) d.push(`<li><span>🍨 <b>${l.qte}×</b> dessert du ${esc(l.menu || 'menu')}</span><button class="btn petit" data-a="dessert-choix" data-id="${c.id}" data-i="${i}">Choisir</button></li>`); }));
         return d.length ? `<div class="bloc-dessert"><b>À demander au client</b><ul>${d.join('')}</ul>${d.length > 1 ? `<button class="btn large demander-desserts" data-a="desserts-table" data-t="${esc(f.table)}" data-fiche="1">🍨 Choisir tous les desserts</button>` : ''}</div>` : ''; })()}
@@ -621,7 +663,7 @@ function feuille() {
       ${champBoules(choisi, f.parfums)}
       ${champSupps(choisi.supplements || [], f.supps)}
       <button class="btn principal large" data-a="dessert-valider">${suite}${(f.supps || []).length ? ' · +' + euro(prixSupps(choisi.supplements || [], f.supps)) : ' sans supplément'}</button>
-      <button class="btn lien" data-a="dessert-retour">Autre dessert</button>` : `<h3>${rang} · ${esc(p ? p.nom : 'Menu')} · ${esc(nomTable(f.table))}</h3>
+      <button class="btn lien" data-a="dessert-retour">Autre dessert</button>` : `<h3>${rang} · ${esc(f.menus[n].menu)} · ${esc(nomTable(f.table))}</h3>
       ${deja}
       ${pris ? `<button class="btn large" data-a="dessert-envoyer">Valider ${pris > 1 ? `ces ${pris} desserts` : 'ce dessert'}, le reste plus tard</button>` : ''}
       <div class="choix-dessert">${ch ? ch.options.map((o, k) => o.plus_tard ? '' : `<button class="btn large" data-a="dessert-ok" data-k="${k}"${o.libre ? ` data-libre="${o.special ? 'special' : '1'}"` : ''}>${o.libre ? '' : emojiDessert(o.n)}${esc(o.n)}${o.libre ? '…' : ''}</button>`).join('') : ''}</div>
@@ -733,15 +775,27 @@ const tableOccupee = t => S.commandes.some(c => c.mode !== 'emporter' && c.table
 const etatTxt = c => ({ en_cours: 'en préparation', prete: 'prête', servie: c.mode === 'emporter' ? (c.canal === 'uber' ? 'remise au livreur' : 'remise') : 'servie', annulee: 'annulée' }[c.etat] || '');
 const totalCmds = cmds => cmds.reduce((s, c) => s + c.lignes.reduce((t, l) => t + (l.retire ? 0 : (l.prix || 0) * l.qte), 0), 0);
 
-/** Regroupe les plats de plusieurs envois : « 3× Nems au porc » au lieu de 3 lignes. */
-function recap(cmds, avecTotal = true) {
-  const m = new Map();
-  cmds.forEach(c => c.lignes.forEach(l => {
-    const k = [l.nom, l.menu || '', l.options.join('|'), l.note, l.suivre ? 1 : 0, l.retire ? 'r' + (l.retire_par || '') + (l.retire_a || '') : ''].join('§');
-    const x = m.get(k) || Object.assign({}, l, { qte: 0 });
-    x.qte += l.qte; m.set(k, x);
+/** Regroupe les plats de plusieurs envois : « 3× Nems au porc » au lieu de 3 lignes ; les menus, chacun dans son bloc (menus identiques ensemble).
+    « parMenu » faux : tous les plats du jour confondus (archives), sans blocs. */
+function recap(cmds, avecTotal = true, parMenu = true) {
+  const m = new Map(), menus = new Map(), blocs = new Map(), N = numerosMenus(cmds);
+  const cle = l => [l.nom, l.menu || '', l.options.join('|'), l.note, l.suivre ? 1 : 0, l.retire ? 'r' + (l.retire_par || '') + (l.retire_a || '') : ''].join('§');
+  const ajoute = (dans, l) => { const k = cle(l), x = dans.get(k) || Object.assign({}, l, { qte: 0 }); x.qte += l.qte; dans.set(k, x); };
+  [...cmds].sort((a, b) => a.id - b.id).forEach(c => c.lignes.forEach(l => {
+    if (!l.menu || !parMenu) { ajoute(m, l); return; }
+    const k = cleMenu(l);
+    if (!menus.has(k)) menus.set(k, []);
+    menus.get(k).push(l);
   }));
-  return `<ul class="lignes recap">${[...m.values()].sort((a, b) => a.rang - b.rang).map(l => `<li><span class="lib">${libelleLigne(l)}</span>${l.prix != null && !l.retire && !(l.menu && l.part && !l.prix) ? `<small class="px">${euro(l.prix * l.qte)}</small>` : ''}</li>`).join('')}</ul>
+  menus.forEach((lignes, k) => {
+    lignes.sort((a, b) => (a.part || 0) - (b.part || 0));
+    const nums = N.nums.get(k), s = JSON.stringify(lignes.map(l => [cle(l), l.qte / nums.length, l.prix]));
+    const x = blocs.get(s) || { menu: lignes[0].menu, rang: lignes[0].rang, nums: [], lignes: new Map(), prix: 0 };
+    x.nums.push(...nums); lignes.forEach(l => { ajoute(x.lignes, l); if (!l.retire) x.prix += (l.prix || 0) * l.qte; }); blocs.set(s, x);
+  });
+  return `<ul class="lignes recap">${[...m.values(), ...blocs.values()].sort((a, b) => a.rang - b.rang).map(l => l.nums
+    ? `<li class="bloc-menu"><b class="titre-menu">${l.nums.length > 1 ? l.nums.length + '× ' : ''}${esc(nomMenuNums(l.menu, l.nums, N))}${l.prix ? `<small class="px">${euro(l.prix)}</small>` : ''}</b><ul>${[...l.lignes.values()].map(x => `<li><span class="lib">${libelleLigne(x, '')}</span></li>`).join('')}</ul></li>`
+    : `<li><span class="lib">${libelleLigne(l)}</span>${l.prix != null && !l.retire && !(l.menu && l.part && !l.prix) ? `<small class="px">${euro(l.prix * l.qte)}</small>` : ''}</li>`).join('')}</ul>
     ${avecTotal ? `<p class="total">Total indicatif <b>${euro(totalCmds(cmds))}</b></p>` : ''}`;
 }
 
@@ -786,7 +840,7 @@ function vueArchives() {
     return `<section class="service"><h3>Service du ${sv}</h3>
       <p class="chiffres"><span><b>${groupes.size - nbEmp}</b> table${groupes.size - nbEmp > 1 ? 's' : ''}</span><span><b>${couverts}</b> couverts</span><span><b>${nbEmp}</b> à emporter${cmds.some(c => c.canal === 'uber') ? ` (dont ${cmds.filter(c => c.canal === 'uber').length} Uber Eats)` : ''}</span><span><b>${euro(totalCmds(cmds))}</b> indicatif</span>${couverts ? `<span><b>${euro(totalCmds(cmds.filter(c => c.mode !== 'emporter')) / couverts)}</b> par couvert</span>` : ''}${moy !== null ? `<span>⏱ <b>${moy} min</b> en cuisine en moyenne</span>` : ''}</p>
       ${meilleuresVentes(cmds)}
-      <details><summary>Plats commandés</summary>${recap(cmds, false)}</details>
+      <details><summary>Plats commandés</summary>${recap(cmds, false, false)}</details>
       ${[...groupes.values()].map(g => `<details class="groupe"><summary>${etiquette(g[0], true)}
         <b>${esc(g[0].mode === 'emporter' ? g[0].table_nom : nomTable(g[0].table_nom))}</b> <small>${g[0].heure}${g.length > 1 ? ` · ${g.length} envois` : ''} · ${euro(totalCmds(g))}</small></summary>
         ${recap(g, false)}${g.filter(c => c.note).map(c => `<p class="rq">Note : ${esc(c.note)}</p>`).join('')}
@@ -958,7 +1012,7 @@ function minutes(c) { return Math.max(0, Math.floor((Date.now() / 1000 - c.cree)
 function carteCommande(c) {
   const m = minutes(c);
   const tk = c.ticket ? { attente: 'ticket en attente', envoye: 'ticket envoyé', imprime: 'ticket imprimé ✓', erreur: 'ticket NON imprimé', expire: 'ticket non imprimé' }[c.ticket.etat] : '';
-  const emp = c.mode === 'emporter';
+  const emp = c.mode === 'emporter', N = numerosMenus(cmdsSeance(c));
   return `<article class="cmd etat-${c.etat} ${emp ? 'emp' : ''} ${c.etat === 'en_cours' ? (m >= 20 ? 'retard' : m >= 10 ? 'tiede' : '') : ''}">
     <header>
       ${etiquette(c)}
@@ -967,8 +1021,8 @@ function carteCommande(c) {
       <span class="depuis">${c.etat === 'en_cours' ? (m ? m + ' min' : 'à l\'instant') : c.etat === 'prete' ? 'prête' : c.etat === 'servie' ? (emp ? 'remise' : 'servie') : 'annulée'}</span>
     </header>
     ${emp && c.retrait ? `<p class="retrait">Retrait à ${c.retrait.replace(':', 'h')}</p>` : ''}
-    <ul>${c.lignes.map((l, i) => l.retire && !estBoisson(l) && !estDessert(l) && !l.hors_cuisine ? ligneRetiree(l, c, i) : horsCuisine(l) || estDessert(l) ? '' : ligneCuisine(c, l, i)).join('')}</ul>
-    ${blocSalle(c)}
+    <ul>${blocsMenus(c.lignes.map((l, i) => ({ l, html: l.retire && !estBoisson(l) && !estDessert(l) && !l.hors_cuisine ? ligneRetiree(l, c, i) : horsCuisine(l) || estDessert(l) ? '' : ligneCuisine(c, l, i, false, '') })).filter(x => x.html), N).join('')}</ul>
+    ${blocSalle(c, N)}
     ${c.note ? `<p class="rq">Note : ${esc(c.note)}</p>` : ''}
     <footer>
       ${c.etat === 'en_cours' ? `<button class="btn principal" data-a="statut" data-id="${c.id}" data-e="prete">Prête</button>` : ''}
@@ -981,12 +1035,12 @@ function carteCommande(c) {
 }
 
 /** Menu d'origine, options et remarque d'un plat, sous son nom (plats à suivre compris). */
-const detailLigne = l => `${l.menu ? `<span class="opt menu-de">${esc(l.menu)}</span>` : ''}${l.options && l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}`;
+const detailLigne = (l, menu = l.menu) => `${menu ? `<span class="opt menu-de">${esc(menu)}</span>` : ''}${l.options && l.options.length ? `<span class="opt">${esc(l.options.join(' · '))}</span>` : ''}${l.note ? `<span class="rq">! ${esc(l.note)}</span>` : ''}`;
 /** Ligne de la carte cuisine : case « donné » à cocher/décocher + ✕ pour retirer l'article. */
-const ligneCuisine = (c, l, i, salle) => {
-  if (l.suivre) return `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}${detailLigne(l)}</li>`;
+const ligneCuisine = (c, l, i, salle, menu) => {
+  if (l.suivre) return `<li class="attente"><span class="tag-suivre">⏸ à suivre</span> <b>${l.qte}×</b> ${esc(l.nom)}${detailLigne(l, menu)}</li>`;
   const fait = (c.faits || []).includes(i);
-  return `<li class="coch ${l.id === '__perso' ? 'perso' : ''} ${fait ? 'fait' : ''} ${salle ? 'salle' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}" role="checkbox" aria-checked="${fait}"><span class="case" aria-hidden="true">${fait ? '✓' : ''}</span><span class="txt">${salle ? '<span class="tag-salle">salle</span> ' : ''}<b>${l.qte}×</b> ${esc(l.nom)}${detailLigne(l)}${fait ? '<span class="tag-donne">donné</span>' : ''}</span>${l.a_demander ? '' : `<button class="mini x" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer ${esc(l.nom)}">✕</button>`}</li>`;
+  return `<li class="coch ${l.id === '__perso' ? 'perso' : ''} ${fait ? 'fait' : ''} ${salle ? 'salle' : ''}" data-a="fait" data-id="${c.id}" data-i="${i}" role="checkbox" aria-checked="${fait}"><span class="case" aria-hidden="true">${fait ? '✓' : ''}</span><span class="txt">${salle ? '<span class="tag-salle">salle</span> ' : ''}<b>${l.qte}×</b> ${esc(l.nom)}${detailLigne(l, menu)}${fait ? '<span class="tag-donne">donné</span>' : ''}</span>${l.a_demander ? '' : `<button class="mini x" data-a="retirer-ligne" data-id="${c.id}" data-i="${i}" aria-label="Retirer ${esc(l.nom)}">✕</button>`}</li>`;
 };
 /** Dessert : catégories glaces / desserts, ou étape « Dessert » d'un menu éclaté. */
 function estDessert(l) {
@@ -997,13 +1051,13 @@ function estDessert(l) {
   return !!part && p.choix[part[0]].label === 'Dessert';
 }
 /** Boissons puis desserts servis en salle : regroupés sous les plats, pour info (jamais imprimés). */
-function blocSalle(c) {
+function blocSalle(c, N) {
   const bois = [], desserts = [], salle = [];
   c.lignes.forEach((l, i) => {
     if (l.retire) { const r = ligneRetiree(l, c, i); if (estBoisson(l)) bois.push(r); else if (estDessert(l)) desserts.push(r); else if (l.hors_cuisine) salle.push(r); return; }
-    if (horsCuisine(l) && estBoisson(l)) bois.push(ligneCuisine(c, l, i));
-    else if (estDessert(l)) desserts.push(ligneCuisine(c, l, i, horsCuisine(l)));
-    else if (horsCuisine(l)) salle.push(ligneCuisine(c, l, i));
+    if (horsCuisine(l) && estBoisson(l)) bois.push(ligneCuisine(c, l, i, false, nomMenu(l, N)));
+    else if (estDessert(l)) desserts.push(ligneCuisine(c, l, i, horsCuisine(l), nomMenu(l, N)));
+    else if (horsCuisine(l)) salle.push(ligneCuisine(c, l, i, false, nomMenu(l, N)));
   });
   return (desserts.length ? `<div class="bloc-salle bloc-desserts"><b>🍮 Desserts</b><ul>${desserts.join('')}</ul></div>` : '')
     + (bois.length ? `<div class="bloc-salle"><b>🍷 Boissons</b><ul>${bois.join('')}</ul></div>` : '')
@@ -1043,10 +1097,12 @@ function carteService(cmds, t) {
   const debut = Math.min(...cmds.map(c => c.cree)), m = Math.max(0, Math.floor((Date.now() / 1000 - debut) / 60));
   const plats = [], desserts = [], bois = [], salle = [];
   let total = 0, donnes = 0, attente = 0;
+  const N = numerosMenus(cmds);
   cmds.forEach(c => c.lignes.forEach((l, i) => {
-    const r = l.retire ? ligneRetiree(l, c, i) : estDessert(l) ? ligneCuisine(c, l, i, horsCuisine(l)) : ligneCuisine(c, l, i);
+    const dansBloc = !(estBoisson(l) && !l.a_demander) && !estDessert(l) && !l.hors_cuisine;  // plats : dans le bloc de leur menu ; desserts et boissons : le nom du menu en dessous
+    const r = l.retire ? ligneRetiree(l, c, i) : ligneCuisine(c, l, i, estDessert(l) && horsCuisine(l), dansBloc ? '' : nomMenu(l, N));
     if (!l.retire && !l.a_demander) { if (l.suivre) attente++; else { total++; if ((c.faits || []).includes(i)) donnes++; } }
-    if (estBoisson(l) && !l.a_demander) bois.push(r); else if (estDessert(l)) desserts.push(r); else if (l.hors_cuisine) salle.push(r); else plats.push(r);
+    if (estBoisson(l) && !l.a_demander) bois.push(r); else if (estDessert(l)) desserts.push(r); else if (l.hors_cuisine) salle.push(r); else plats.push({ l, html: r });
   }));
   const bloc = (titre, cls, lignes) => lignes.length ? `<div class="bloc-salle ${cls}"><b>${titre}</b><ul>${lignes.join('')}</ul></div>` : '';
   const couv = Math.max(0, ...cmds.map(c => c.couverts || 0));
@@ -1059,7 +1115,7 @@ function carteService(cmds, t) {
       <span class="depuis compteur">${total ? `${donnes}/${total} donné${donnes > 1 ? 's' : ''}` : ''}</span>
     </header>
     ${dem ? `<button class="btn large demander-desserts" data-a="desserts-table" data-t="${esc(t)}">🍨 Choisir ${dem > 1 ? `les desserts (${dem})` : 'le dessert'}</button>` : ''}
-    ${plats.length ? `<ul>${plats.join('')}</ul>` : ''}
+    ${plats.length ? `<ul>${blocsMenus(plats, N).join('')}</ul>` : ''}
     ${bloc('🍮 Desserts', 'bloc-desserts', desserts)}${bloc('🍷 Boissons', '', bois)}${bloc('🍨 Servi en salle', '', salle)}
     ${cmds.filter(c => c.note).map(c => `<p class="rq">Note : ${esc(c.note)}</p>`).join('')}
     <footer>
@@ -1325,7 +1381,11 @@ function champSupps(dispo, supps, m) {
 }
 /** Choix du dessert de chaque menu. « fiche » : ouvert depuis la fiche de la table, on y revient ensuite. */
 function ouvrirDesserts(table, lignes, fiche) {
-  const menus = [].concat(...lignes.map(({ c, l, i }) => Array.from({ length: l.qte }, () => ({ id: c.id, i, plat: l.id, menu: l.menu || 'Menu' }))));
+  const N = lignes.length ? numerosMenus(cmdsSeance(lignes[0].c)) : null;
+  const menus = [].concat(...lignes.map(({ c, l, i }) => {
+    const nums = l.menu ? (N.nums.get(cleMenu(l)) || []).slice(-l.qte) : [];
+    return Array.from({ length: l.qte }, (_, j) => ({ id: c.id, i, plat: l.id, menu: l.menu ? nomMenuNums(l.menu, nums.slice(j, j + 1), N) : 'Menu' }));
+  }));
   S.feuille = { type: 'dessert', table, menus, choisis: [], fiche }; rendre();
 }
 const nomDessert = (o, libre) => libre ? (o.prefixe || '') + libre : o.n;

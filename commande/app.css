@@ -397,6 +397,12 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 /* Plat issu d'un menu éclaté : rappel discret du menu d'origine */
 .lignes .lib small.menu-de,.cmd .opt.menu-de{font-size:.72rem;font-weight:700;color:#8a6d1f;text-transform:uppercase;letter-spacing:.04em}
 .lignes .lib small.menu-de::before,.cmd .opt.menu-de::before{content:"↳ "}
+/* Chaque menu dans son bloc : son nom, puis son entrée, son plat et son accompagnement */
+.lignes li.bloc-menu,.cmd li.bloc-menu{display:block;margin:.45em 0;padding:0;border:1.5px solid #dcc58d;border-left-width:5px;border-radius:10px;background:#fff;overflow:hidden}
+.bloc-menu>.titre-menu{display:flex;justify-content:space-between;align-items:baseline;gap:.6em;padding:.3em .6em;background:#f8efd9;color:#6b5210;font-size:.84rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+.bloc-menu>.titre-menu .px{text-transform:none}
+.lignes .bloc-menu>ul,.cmd .bloc-menu>ul{list-style:none;margin:0;padding:.1em .6em;font-size:inherit}
+.bloc-menu>ul>li:last-child{border-bottom:0}
 /* Statistiques des plats (Réglages) */
 .stats-liste{list-style:none;padding:0;margin:.4em 0}
 .stats-liste li{padding:.45em .6em}
