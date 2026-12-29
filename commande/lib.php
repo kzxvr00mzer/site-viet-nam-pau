@@ -1148,9 +1148,12 @@ function ticket_blocs(array $c, string $type): array {
         $nb = array_count_values(array_map('cle_menu', array_filter($lignes, function ($l) { return !empty($l['menu']); })));
         foreach ($lignes as &$l) if (!empty($l['menu']) && $nb[cle_menu($l)] === 1 && nom_generique($l['nom'])) $l['generique'] = true;
         unset($l);
+        // Article ajouté à la main dans la catégorie Menus (« Gérer la carte »), sans étapes : sa ligne n'a ni menu ni options (demande de Kevin).
+        $ajoute_menu = function (array $l) { return empty($l['menu']) && !$l['options'] && in_array($l['cat'] ?? '', CATS_MENUS, true); };
         $elements = []; $menus = [];
         foreach ($cumul($lignes, true) as $l) {
             if ($un_menu($l)) { $elements[] = ['un' => $l]; continue; }  // menu sur une ligne (à emporter, Uber, formules) : ses plats sont dans les options
+            if ($ajoute_menu($l)) { $elements[] = ['ajoute' => $l]; continue; }
             if (empty($l['menu'])) { $elements[] = ['plat' => $l]; continue; }
             $m = !empty($l['generique']) ? $l['menu'] . '§*' : cle_menu($l);  // « 2 x MENU 50 », « 2 x ENTREE » : un seul titre ; sinon menu éclaté sur place : une ligne par plat
             if (!isset($menus[$m])) { $menus[$m] = ['n' => [], 'l' => [], 'nom' => $l['menu']]; $elements[] = ['menu' => $m]; }
@@ -1179,7 +1182,13 @@ function ticket_blocs(array $c, string $type): array {
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 1);
                 continue;
             }
-            if (isset($e['un'])) {  // titre du menu, puis ses plats en grand ; la boisson en petit
+            if (isset($e['ajoute'])) {  // « MENU » au-dessus du plat, ou son nom seul en titre s'il dit déjà que c'est un menu (« Menu nouilles »)
+                $l = $e['ajoute'];
+                $deja_menu = (bool)preg_match('/^(menu|formule|plateau)\b/iu', $l['nom']);
+                $titre((int)$l['qte'], $deja_menu ? $l['nom'] : 'Menu', $n);
+                if (!$deja_menu) $plat($l['qte'] . ' x ' . $l['nom'], true, 1);
+                if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
+            } elseif (isset($e['un'])) {  // titre du menu, puis ses plats en grand ; la boisson en petit
                 $l = $e['un'];
                 $titre((int)$l['qte'], $l['nom'], $n);
                 foreach ($l['options'] as $i => $o) {

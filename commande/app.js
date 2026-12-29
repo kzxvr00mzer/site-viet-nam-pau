@@ -300,7 +300,7 @@ function rappelDessert(table) {
   return n ? `<button class="rappel-dessert" data-a="desserts-table" data-t="${esc(table)}">🍨 <b>${n} dessert${n > 1 ? 's' : ''} de menu à demander</b> au client · choisir</button>` : '';
 }
 /* Menus éclatés (demande de Kevin) : chaque menu forme un bloc, son entrée avec son plat et son accompagnement.
-   Plusieurs menus du même nom à une table : « Menu enfant n° 1 », « n° 2 »… Même numérotation que numeros_menus() dans lib.php (ticket cuisine, qui nomme toujours le menu). */
+   Plusieurs menus du même nom à une table : « Menu enfant n° 1 », « n° 2 »… Même numérotation que numeros_menus() dans lib.php (ticket cuisine, qui nomme toujours le menu, y compris pour un article ajouté à la main dans la catégorie Menus). */
 const cleMenu = l => l.menu + '§' + (l.groupe || '');
 /** Numéros de chaque menu : clé => [1] (ou [1, 2] pour un menu en 2 exemplaires dans le panier : sans numéro, le serveur en fait deux menus à l'envoi) ; « totaux » : nombre de menus de ce nom. */
 function numerosMenus(cmds) {
