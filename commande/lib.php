@@ -1126,14 +1126,9 @@ function ticket_blocs(array $c, string $type): array {
     [$nums, $totaux] = numeros_menus($c);
     $sortir = function (array $lignes) use ($nums, $totaux, $cumul, $plat, $ajoute, $trait, &$b) {
         $un_menu = function (array $l) { return empty($l['menu']) && $l['options'] && (isset($l['opts_boisson']) || in_array($l['cat'] ?? '', CATS_MENUS, true)); };
-        // Un seul plat du menu dans cette partie du ticket : juste le plat, sans nom ni numéro de menu (demande de Kevin) ; les mêmes plats s'additionnent.
+        // Le nom du menu est toujours écrit, même pour un seul plat (demande de Kevin). Menu 50 (« Entrée », « Plats ») : tous sous un seul titre.
         $nb = array_count_values(array_map('cle_menu', array_filter($lignes, function ($l) { return !empty($l['menu']); })));
-        foreach ($lignes as &$l) {
-            if (empty($l['menu']) || $nb[cle_menu($l)] > 1) continue;
-            if (nom_generique($l['nom'])) { $l['generique'] = true; continue; }  // menu 50 : « 1 x ENTREE » ne dit rien sans « MENU 50 » (demande de Kevin)
-            $l['menu'] = ''; $l['cat'] = '';
-            $l['opts_accomp'] = array_keys(array_filter($l['options'], function ($o) { return strpos($o, '+ ') === 0; }));  // suppléments en grand
-        }
+        foreach ($lignes as &$l) if (!empty($l['menu']) && $nb[cle_menu($l)] === 1 && nom_generique($l['nom'])) $l['generique'] = true;
         unset($l);
         $elements = []; $menus = [];
         foreach ($cumul($lignes, true) as $l) {
