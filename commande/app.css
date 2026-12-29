@@ -232,6 +232,7 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .ticket .t1{font-size:14px}
 .ticket .t2{font-size:19px}
 .ticket .t2.tplat{font-size:19px;font-weight:700;letter-spacing:-.04em}
+.ticket .t2.tboisson{font-size:16.5px}
 .ticket .t4{font-size:105px;line-height:1;font-weight:800;text-align:center;padding:.45em 0 .3em}
 .ticket .t3{font-size:30px;line-height:1.15}
 .ticket .g{font-weight:700}

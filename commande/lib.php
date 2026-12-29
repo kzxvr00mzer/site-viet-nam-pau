@@ -1204,7 +1204,8 @@ function ticket_blocs(array $c, string $type): array {
     // Plats d'un menu (demande de Kevin) : pas de « (Menu enfant) » sous chaque plat, mais un titre « MENU ENFANT » en blanc sur noir
     // au-dessus des plats du menu, décalés vers la droite, puis un trait pour finir le menu.
     // Pas de numéro de menu ; les menus au contenu identique sont additionnés : « ENFANT 2 x NEMS PORC » (demande de Kevin).
-    $sortir = function (array $lignes) use ($cumul, $plat, $ajoute, $trait, &$b) {
+    $a_gauche = $c['mode'] === 'emporter';  // à emporter, Uber, en ligne : plats des menus collés à gauche, sans décalage (demande de Kevin)
+    $sortir = function (array $lignes) use ($cumul, $plat, $ajoute, $trait, &$b, $a_gauche) {
         $un_menu = function (array $l) { return empty($l['menu']) && $l['options'] && (isset($l['opts_boisson']) || in_array($l['cat'] ?? '', CATS_MENUS, true)); };
         // Le nom du menu est toujours écrit, même pour un seul plat (demande de Kevin). Menu 50 (« Entrée », « Plats ») : tous sous un seul titre.
         $nb = array_count_values(array_map('cle_menu', array_filter($lignes, function ($l) { return !empty($l['menu']); })));
@@ -1259,17 +1260,21 @@ function ticket_blocs(array $c, string $type): array {
                 $l = $e['ajoute'];
                 $deja_menu = (bool)preg_match('/^(menu|formule|plateau)\b/iu', $l['nom']);
                 $titre($deja_menu ? (int)$l['qte'] : 1, $deja_menu ? $l['nom'] : 'Menu', $n);
-                if (!$deja_menu) $plat($l['qte'] . ' x ' . $l['nom'], true, 1);
-                if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
+                $dec = $a_gauche ? 0 : 1;
+                if (!$deja_menu) $plat($l['qte'] . ' x ' . $l['nom'], true, $dec);
+                if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2 * $dec);
             } elseif (isset($e['un'])) {  // titre du menu, puis ses plats en grand ; la boisson en petit
                 $l = $e['un'];
                 $titre((int)$l['qte'], $l['nom'], $n);
-                $dec = preg_match('/^plateaux? repas\b/iu', $l['nom']) ? 0 : 1;  // plateau repas : tout collé à gauche, sans décalage (demande de Kevin)
+                $dec = $a_gauche ? 0 : 1;
                 foreach ($l['options'] as $i => $o) {
-                    if ($boisson($l, $i, $o)) $ajoute('> ' . $o, 1, false, false, false, $dec + 1);
+                    if ($boisson($l, $i, $o)) {
+                        if ($a_gauche) { $ajoute('> ' . $o, 2, true); $b[count($b) - 1]['boisson'] = true; }  // un peu plus grosse, mais moins que les plats (demande de Kevin)
+                        else $ajoute('> ' . $o, 1, false, false, false, 2);
+                    }
                     else $plat($l['qte'] . ' x ' . $o, true, $dec);
                 }
-                if ($l['note'] !== '') $plat('! ' . $l['note'], true, $dec + 1);
+                if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2 * $dec);
             } else {
                 $m = $menus[$e['menu']];
                 // Menu 50 et menu enfant (« ENFANT ») : le titre et le premier plat sur la même ligne (demande de Kevin).
@@ -1419,7 +1424,7 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
     foreach (ticket_blocs($c, $type) as $b) {
         if ($b['t'] === '---') { $rangs[] = ['trait' => true, 'h' => 22]; continue; }
         if ($b['t'] === '===') { $rangs[] = ['trait' => true, 'plein' => true, 'h' => 26]; continue; }
-        $pt = !empty($b['enorme']) ? 140 : (!empty($b['plat']) ? 30 : (!empty($b['badge']) ? BADGE_PT : $tailles[$b['taille']])); $f = $police[$b['gras']];
+        $pt = !empty($b['enorme']) ? 140 : (!empty($b['plat']) ? 30 : (!empty($b['boisson']) ? 26 : (!empty($b['badge']) ? BADGE_PT : $tailles[$b['taille']]))); $f = $police[$b['gras']];
         $dispo = $largeur - 2 * $marge - $b['retrait'] * 36;
         if (!empty($b['badge'])) {  // nom du client aussi grand que le badge : à côté s'il tient, sinon en dessous
             unset($b['droite']);

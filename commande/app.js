@@ -761,13 +761,13 @@ function ticketJourHtml(t) {
     ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="${t.type === 'cadeau' ? 'reimprimer-cadeau' : 'reimprimer'}" data-id="${t.type === 'cadeau' ? t.id : t.commande}">Réimprimer</button>` : ''}</div>`;
 }
 /** Aperçu des tickets : tous les plats à la même taille, un nom trop long passe à la ligne (demande de Kevin : jamais rétréci). */
-// Les blocs arrivent tout prêts de ticket_blocs() (lib.php), noms courts compris : « NEMS PORC », « RIZ THAI », « NOUILLE PORC LEGUME », « STJACQUES CURRY ROUGE », plateaux repas collés à gauche, voir nom_court().
+// Les blocs arrivent tout prêts de ticket_blocs() (lib.php), noms courts compris : « NEMS PORC », « RIZ THAI », « NOUILLE PORC LEGUME », « STJACQUES CURRY ROUGE », menus à emporter collés à gauche, voir nom_court().
 function ticketHtml(blocs) {
   return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' : b.t === '===' ? '<hr class="plein">' :
     b.badge && b.plat ? `<p class="t2 tplat g"><span class="inv tmenu">${esc(b.badge)}</span> ${esc(b.t)}</p>` :
     b.badge ? `<p class="tnom"><span class="inv tbadge">${esc(b.badge)}</span><span>${esc(b.t)}</span></p>` :
     b.apres ? `<p class="t2 tplat g">${esc(b.t)} <span class="inv">${esc(b.apres)}</span></p>` :
-    (b.droite ? `<p class="t${b.taille}${b.gras ? ' g' : ''} avec-droite"><span>${esc(b.t)}</span><span class="droite">${esc(b.droite)}</span></p>` : `<p class="t${b.enorme ? 4 : b.taille}${b.plat ? ' tplat' : ''}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`)).join('')}
+    (b.droite ? `<p class="t${b.taille}${b.gras ? ' g' : ''} avec-droite"><span>${esc(b.t)}</span><span class="droite">${esc(b.droite)}</span></p>` : `<p class="t${b.enorme ? 4 : b.taille}${b.plat ? ' tplat' : ''}${b.boisson ? ' tboisson' : ''}${b.gras ? ' g' : ''}${b.centre ? ' c' : ''}${b.retrait ? ' r' : ''}">${b.inverse ? `<span class="inv">${esc(b.t.trim())}</span>` : esc(b.t)}</p>`)).join('')}
     </div></div>`;
 }
 
