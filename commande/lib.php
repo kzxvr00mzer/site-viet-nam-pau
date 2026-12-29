@@ -1100,6 +1100,7 @@ function nom_court(string $nom): string {
     if (preg_match('/^nems porc et crabe\b/iu', $nom)) return preg_replace('/ et /iu', ' & ', $nom, 1);  // idem
     if (preg_match('/^brochettes (de )?poulet caramélisée?s?$/iu', $nom)) return 'Brochette poulet caramel';  // idem
     if (preg_match('/^bœuf à la citronnelle$/iu', $nom)) return 'Bœuf citronnelle';  // idem
+    if (preg_match('/^nouilles (au )?poulet caramélisé$/iu', $nom)) return 'Nouille poulet caramel';  // idem
     if (preg_match('/^poulet à la citronnelle$/iu', $nom)) return 'Poulet citronnelle';  // idem
     if (preg_match('/^riz à la thaïlandaise$/iu', $nom)) return 'Riz thaï';  // demande de Kevin
     if (preg_match('/^soupe (aux |d.)?asperges?,? (et |au |et au )?crabe$/iu', $nom)) return 'Soupe asperge crabe';  // idem
