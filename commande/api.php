@@ -82,6 +82,9 @@ try {
             json_sortie(['commandes' => commandes_client((string)($d['q'] ?? ''))]);
         case 'ticket':  // aperçu du ticket cuisine, tel que l'imprimante l'imprimerait
             json_sortie(['blocs' => ticket_blocs(commande(cmd_id($d)), 'commande')]);
+        case 'ticket_apercu':  // mode test : ticket de la commande en cours, rien n'est envoyé ni enregistré
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
+            json_sortie(['blocs' => apercu_commande($d)]);
         case 'tickets_jour':  // tickets envoyés à l'imprimante de la cuisine aujourd'hui
             json_sortie(['tickets' => tickets_du_jour(isset($d['ids']) ? (array)$d['ids'] : null)]);
         case 'reimprimer':
