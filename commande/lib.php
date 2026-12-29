@@ -997,6 +997,34 @@ function etat_imprimante(): array {
 /* Le contenu du ticket est décrit une seule fois (ticket_blocs), puis rendu soit en
    ePOS-Print XML pour les Epson, soit en image PNG pour les Star (CloudPRNT). */
 
+/**
+ * Numéros des menus éclatés d'une table (demande de Kevin : savoir quel plat va avec quel menu) : « Menu enfant n° 1 », « n° 2 »…
+ * Même calcul que numerosMenus() dans app.js. Rend [clé du menu => [numéros], nom => nombre de menus].
+ */
+function cle_menu(array $l): string { return $l['menu'] . '§' . ($l['groupe'] ?? ''); }
+function numeros_menus(array $c): array {
+    $toutes = [];
+    if (!empty($c['seance']) && !empty($c['id'])) {  // les menus déjà commandés par la table comptent aussi
+        $st = db()->prepare('SELECT lignes FROM commandes WHERE seance = ? AND id < ? AND mode = "place" AND etat != "annulee" ORDER BY id');
+        $st->execute([$c['seance'], $c['id']]);
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $j) $toutes = array_merge($toutes, json_decode((string)$j, true) ?: []);
+    }
+    $parts = []; $noms = [];
+    foreach (array_merge($toutes, $c['lignes']) as $l) {
+        if (empty($l['menu'])) continue;
+        $k = cle_menu($l); $p = (int)($l['part'] ?? 0);
+        $noms[$k] = $l['menu'];
+        $parts[$k][$p] = ($parts[$k][$p] ?? 0) + (int)$l['qte'];
+    }
+    $nums = []; $totaux = [];
+    foreach ($parts as $k => $q) {
+        $t = $totaux[$noms[$k]] ?? 0; $n = max($q);
+        $nums[$k] = range($t + 1, $t + $n);
+        $totaux[$noms[$k]] = $t + $n;
+    }
+    return [$nums, $totaux];
+}
+
 /** Liste de blocs : [texte, taille (1 normal, 2 haut, 3 grand), gras, centré, inversé, retrait]. */
 function ticket_blocs(array $c, string $type): array {
     $b = [];
@@ -1064,10 +1092,10 @@ function ticket_blocs(array $c, string $type): array {
     if (isset($heure_retrait)) $ajoute($heure_retrait, 3, true);
     $trait();
     // Lignes identiques (même plat, même menu, mêmes options et remarque) regroupées : « 2 x Nems au porc » (demande de Kevin).
-    $cumul = function (array $lignes): array {
+    $cumul = function (array $lignes, bool $par_menu = false): array {  // « par_menu » : sans mélanger les plats de deux menus
         $res = [];
         foreach ($lignes as $l) {
-            $k = json_encode([$l['nom'], $l['menu'] ?? '', $l['options'], $l['note']], JSON_UNESCAPED_UNICODE);
+            $k = json_encode([$l['nom'], $l['menu'] ?? '', $par_menu && !empty($l['menu']) ? cle_menu($l) : '', $l['options'], $l['note']], JSON_UNESCAPED_UNICODE);
             if (isset($res[$k])) $res[$k]['qte'] += $l['qte']; else $res[$k] = $l;
         }
         return array_values($res);
@@ -1079,20 +1107,38 @@ function ticket_blocs(array $c, string $type): array {
     }
     // Plats d'un menu (demande de Kevin) : pas de « (Menu enfant) » sous chaque plat, mais un titre « MENU ENFANT » en blanc sur noir
     // au-dessus des plats du menu, décalés vers la droite, puis un trait pour finir le menu.
-    $sortir = function (array $lignes) use ($cumul, $plat, $ajoute, $trait, &$b) {
+    // Un titre par menu, avec son entrée, son plat et son accompagnement (demande de Kevin) : « MENU ENFANT N°1 », « MENU ENFANT N°2 »,
+    // le même au-dessus et en dessous du trait plein. Menus identiques ensemble : « 2 x MENU DU MIDI N°1+3 ».
+    [$nums, $totaux] = numeros_menus($c);
+    $contenu = []; $detail = [];
+    foreach (array_merge($lancer, $attente) as $l) {
+        if (empty($l['menu'])) continue;
+        $k = cle_menu($l);
+        $contenu[$k][] = [(int)($l['part'] ?? 0), $l['nom'], $l['options'], $l['note'], est_a_suivre($l), $l['qte'] / count($nums[$k])];
+        if (count($contenu[$k]) > 1) $detail[$l['menu']] = true;  // un seul plat par menu (desserts) : rien à associer, tous sous un même titre
+    }
+    $bloc_menu = []; $nums_bloc = [];
+    foreach ($contenu as $k => $x) {
+        sort($x);
+        $m = explode('§', $k)[0];
+        $bloc_menu[$k] = isset($detail[$m]) ? $m . json_encode($x, JSON_UNESCAPED_UNICODE) : $m;
+        $nums_bloc[$bloc_menu[$k]] = array_merge($nums_bloc[$bloc_menu[$k]] ?? [], $nums[$k]);
+    }
+    $sortir = function (array $lignes) use ($bloc_menu, $nums_bloc, $totaux, $detail, $cumul, $plat, $ajoute, $trait, &$b) {
         $un_menu = function (array $l) { return empty($l['menu']) && $l['options'] && (isset($l['opts_boisson']) || in_array($l['cat'] ?? '', CATS_MENUS, true)); };
         $elements = []; $menus = [];
-        foreach ($cumul($lignes) as $l) {
+        foreach ($cumul($lignes, true) as $l) {
             if ($un_menu($l)) { $elements[] = ['un' => $l]; continue; }  // menu sur une ligne (à emporter, Uber, formules) : ses plats sont dans les options
             if (empty($l['menu'])) { $elements[] = ['plat' => $l]; continue; }
-            $m = $l['menu'];  // menu éclaté sur place : une ligne par plat
-            if (!isset($menus[$m])) { $menus[$m] = ['n' => [], 'l' => []]; $elements[] = ['menu' => $m]; }
+            $m = $bloc_menu[cle_menu($l)];  // menu éclaté sur place : une ligne par plat
+            if (!isset($menus[$m])) { $menus[$m] = ['n' => [], 'l' => [], 'nom' => $l['menu']]; $elements[] = ['menu' => $m]; }
             $menus[$m]['l'][] = $l;
+            $g = $l['groupe'] ?? '';
+            $menus[$m]['n'][$g] = max($menus[$m]['n'][$g] ?? 0, (int)$l['qte']);  // nombre de menus
         }
-        foreach ($lignes as $l) if (!empty($l['menu'])) $menus[$l['menu']]['n'][$l['groupe'] ?? ''] = max($menus[$l['menu']]['n'][$l['groupe'] ?? ''] ?? 0, (int)$l['qte']);  // nombre de menus
-        $titre = function (int $nb, string $nom, int $n) use ($ajoute, $trait, &$b) {
+        $titre = function (int $nb, string $nom, int $n, string $numeros = '') use ($ajoute, $trait, &$b) {
             if ($n > 0 && $b[count($b) - 1]['t'] !== '---') $trait();
-            $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . trim(mb_strtoupper(str_replace('€', '', $nom))) . ' ', 2, true, false, true);  // « MENU 50 » (pas « 50EUR »)
+            $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . trim(mb_strtoupper(str_replace('€', '', $nom))) . $numeros . ' ', 2, true, false, true);  // « MENU 50 » (pas « 50EUR »)
         };
         $boisson = function (array $l, int $i, string $o) {
             if (isset($l['opts_boisson'])) return in_array($i, $l['opts_boisson'], true);
@@ -1120,8 +1166,11 @@ function ticket_blocs(array $c, string $type): array {
                 }
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
             } else {
-                $titre(array_sum($menus[$e['menu']]['n']), $e['menu'], $n);
-                foreach ($menus[$e['menu']]['l'] as $l) {
+                $m = $menus[$e['menu']]; $nos = $nums_bloc[$e['menu']];
+                sort($nos);
+                $titre(array_sum($m['n']), $m['nom'], $n, isset($detail[$m['nom']]) && count($nos) < $totaux[$m['nom']] ? ' N°' . implode('+', $nos) : '');
+                usort($m['l'], function ($a, $b) { return ($a['part'] ?? 0) <=> ($b['part'] ?? 0); });
+                foreach ($cumul($m['l']) as $l) {
                     $plat($l['qte'] . ' x ' . $l['nom'], true, 1);
                     foreach ($l['options'] as $o) {
                         if (strpos($o, '+ ') === 0) $plat($o, true, 2);  // supplément d'un dessert, en grand comme sur la carte
