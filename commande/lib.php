@@ -977,8 +977,8 @@ function ticket_blocs(array $c, string $type): array {
         $ajoute(date('d/m/Y H:i'), 1, false, true);
         return $b;
     }
-    $nom_table = $c['mode'] !== 'emporter' && preg_match('/^\d+$/', $c['table_nom']) ? 'TABLE ' . $c['table_nom'] : mb_strtoupper($c['table_nom']);
-    if ($c['suite']) {  // « Envoyer la suite » : la cuisine a déjà les plats sur le premier ticket, on imprime juste « TABLE 25 SUITE » (demande de Kevin)
+    $nom_table = mb_strtoupper($c['table_nom']);  // sur place : juste le numéro, sans « TABLE » (demande de Kevin)
+    if ($c['suite']) {  // « Envoyer la suite » : la cuisine a déjà les plats sur le premier ticket, on imprime juste le numéro de la table (demande de Kevin)
         $cuis = array_filter($c['lignes'], function ($l) { return !est_boisson($l); });
         $deja = $cuis && !array_filter($cuis, function ($l) { return empty($l['annonce']); });
         if ($deja) {
@@ -1002,6 +1002,7 @@ function ticket_blocs(array $c, string $type): array {
         $heure_retrait = $c['retrait'] !== '' ? 'POUR ' . str_replace(':', 'H', $c['retrait']) : 'DES QUE PRET';
     } else {
         $ajoute($nom_table, 2, true);
+        if (preg_match('/^\d+$/', $c['table_nom'])) $b[count($b) - 1]['plat'] = true;  // numéro de la table aussi grand que les plats (demande de Kevin)
         $droite = array_filter([$heure, $c['couverts'] ? $c['couverts'] . ' couv.' : '', $c['serveur']]);
     }
     if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
@@ -1142,9 +1143,10 @@ function ticket_xml(array $c, string $type): string {
         }
         if (!empty($b['droite'])) {  // texte à gauche, petit texte calé à droite sur la même ligne
             $g = str_repeat('    ', $b['retrait']) . $b['t'];
-            $pad = max(1, EPSON_COLS - mb_strlen($g) * ($b['taille'] === 3 ? 2 : 1) - mb_strlen($b['droite']));
+            $large = $b['taille'] === 3 || !empty($b['plat']);
+            $pad = max(1, EPSON_COLS - mb_strlen($g) * ($large ? 2 : 1) - mb_strlen($b['droite']));
             $x .= sprintf('<text align="left" dw="%s" dh="%s" em="%s" reverse="false">%s</text><text dw="false" dh="false" em="false">%s&#10;</text>',
-                $b['taille'] === 3 ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
+                $large ? 'true' : 'false', $b['taille'] >= 2 ? 'true' : 'false', $b['gras'] ? 'true' : 'false', x($g), x(str_repeat(' ', $pad) . $b['droite']));
             continue;
         }
         if (!empty($b['enorme'])) {  // numéro de table du ticket « suite » : 6 fois plus grand (Kevin : plus grand, une fois imprimé), au milieu de la feuille (demande de Kevin)
