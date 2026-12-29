@@ -1630,9 +1630,10 @@ const actions = {
         partsMenu(p).forEach((idx, k) => { const o = p.choix[idx[0]].options[choix[idx[0]]];
           const sup = (o.supplements || []).map(s => s.n).filter(n => supps.includes(n)), parfums = o.boules ? m.parfums || [] : [];  // sur la ligne du dessert
           // Le dessert d'un menu attend toujours sous la barre « À envoyer après » (déplaçable).
-          // Menu 50€ et menu enfant (demande de Kevin) : le plat et son accompagnement attendent aussi, pour « Envoyer la suite ».
-          const dessertApres = (p.choix[idx[0]].label === 'Dessert' || (p.plat_apres && ['Plat', 'Accompagnement'].includes(p.choix[idx[0]].label))) && !o.hc && !o.plus_tard;
-          ajouterLigne({ ...(dessertApres ? { suivre: true } : {}), id: p.id, nom: noms[idx[0]], qte: m.qte, choix: choix.slice(), libres, supps: sup, parfums, options: [...idx.slice(1).map(i => noms[i]), ...parfums, ...sup.map(n => '+ ' + n)],
+          // Tous les menus avec une entrée (demande de Kevin) : l'entrée part tout de suite, le plat et son accompagnement attendent aussi.
+          const avecEntree = p.choix.some(ch => ch.label === 'Entrée');
+          const apres = (p.choix[idx[0]].label === 'Dessert' || (avecEntree && ['Plat', 'Accompagnement'].includes(p.choix[idx[0]].label))) && !o.hc && !o.plus_tard;
+          ajouterLigne({ ...(apres ? { suivre: true } : {}), id: p.id, nom: noms[idx[0]], qte: m.qte, choix: choix.slice(), libres, supps: sup, parfums, options: [...idx.slice(1).map(i => noms[i]), ...parfums, ...sup.map(n => '+ ' + n)],
           note: k === 0 ? f.note.trim() : '', prix: (k === 0 ? prixAvecChoix(p, choix) : 0) + prixSupps(o.supplements || [], sup), menu: p.court || p.nom, part: k, groupe, etape: p.choix[idx[0]].label,
           hc: !!p.choix[idx[0]].options[choix[idx[0]]].hc || !!p.choix[idx[0]].options[choix[idx[0]]].plus_tard,
           ...(p.choix[idx[0]].options[choix[idx[0]]].plus_tard ? { nom: 'Dessert à demander', a_demander: true } : {}) }, enAttente); });
