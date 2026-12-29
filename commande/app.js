@@ -1079,7 +1079,9 @@ function vueService() {
   if (filtre !== 'emporter') S.commandes.filter(c => c.mode !== 'emporter' && !c.liberee && c.etat !== 'annulee' && c.service === sv)
     .forEach(c => { if (!tables.has(c.table_nom)) tables.set(c.table_nom, []); tables.get(c.table_nom).push(c); });
   const emp = filtre === 'place' ? [] : S.commandes.filter(c => c.mode === 'emporter' && (c.etat === 'en_cours' || c.etat === 'prete'));
-  const tri = [...tables.entries()].sort((a, b) => (parseInt(a[0], 10) || 999) - (parseInt(b[0], 10) || 999));
+  // La table dont on vient de prendre la commande en premier (ajouts compris) ; « Envoyer la suite » ne fait pas bouger les cartes.
+  const prise = cmds => Math.max(0, ...cmds.filter(c => !c.lignes.length || !c.lignes.every(l => l.annonce)).map(c => c.id));
+  const tri = [...tables.entries()].sort((a, b) => prise(b[1]) - prise(a[1]));
   const cartes = tri.map(([t, cmds]) => carteService(cmds, t)).concat(emp.map(c => carteService([c])));
   return `
     <div class="outils">
