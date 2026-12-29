@@ -302,7 +302,7 @@ function rappelDessert(table) {
 /* Menus éclatés (demande de Kevin) : chaque menu forme un bloc, son entrée avec son plat et son accompagnement.
    Plusieurs menus du même nom à une table : « Menu enfant n° 1 », « n° 2 »… Même numérotation que numeros_menus() dans lib.php (ticket cuisine). */
 const cleMenu = l => l.menu + '§' + (l.groupe || '');
-/** Numéros de chaque menu : clé => [1] (ou [1, 2] pour un menu en 2 exemplaires) ; « totaux » : nombre de menus de ce nom. */
+/** Numéros de chaque menu : clé => [1] (ou [1, 2] pour un menu en 2 exemplaires dans le panier : sans numéro, le serveur en fait deux menus à l'envoi) ; « totaux » : nombre de menus de ce nom. */
 function numerosMenus(cmds) {
   const parts = new Map(), nums = new Map(), totaux = {};
   [...cmds].sort((a, b) => a.id - b.id).forEach(c => c.lignes.forEach(l => {
@@ -318,7 +318,7 @@ function numerosMenus(cmds) {
 }
 /** Commandes de la même table (même installation) que c. */
 const cmdsSeance = c => c.mode === 'emporter' || !c.seance ? [c] : [c, ...S.commandes.filter(x => x.id !== c.id && x.mode !== 'emporter' && x.seance === c.seance && x.etat !== 'annulee')];
-function nomMenuNums(menu, nums, N) { return menu + (nums.length < (N.totaux[menu] || 0) ? ` n° ${[...nums].sort((a, b) => a - b).join(' + ')}` : ''); }
+function nomMenuNums(menu, nums, N) { return menu + (nums.length === 1 && N.totaux[menu] > 1 ? ` n° ${nums[0]}` : ''); }
 const nomMenu = (l, N) => l.menu ? nomMenuNums(l.menu, N.nums.get(cleMenu(l)) || [], N) : '';
 /** Regroupe les plats d'un même menu sous son nom. « items » : [{ l, html }], html sans le nom du menu. */
 function blocsMenus(items, N) {
@@ -775,7 +775,7 @@ const tableOccupee = t => S.commandes.some(c => c.mode !== 'emporter' && c.table
 const etatTxt = c => ({ en_cours: 'en préparation', prete: 'prête', servie: c.mode === 'emporter' ? (c.canal === 'uber' ? 'remise au livreur' : 'remise') : 'servie', annulee: 'annulée' }[c.etat] || '');
 const totalCmds = cmds => cmds.reduce((s, c) => s + c.lignes.reduce((t, l) => t + (l.retire ? 0 : (l.prix || 0) * l.qte), 0), 0);
 
-/** Regroupe les plats de plusieurs envois : « 3× Nems au porc » au lieu de 3 lignes ; les menus, chacun dans son bloc (menus identiques ensemble).
+/** Regroupe les plats de plusieurs envois : « 3× Nems au porc » au lieu de 3 lignes ; les menus, chacun dans son bloc.
     « parMenu » faux : tous les plats du jour confondus (archives), sans blocs. */
 function recap(cmds, avecTotal = true, parMenu = true) {
   const m = new Map(), menus = new Map(), blocs = new Map(), N = numerosMenus(cmds);
@@ -789,9 +789,8 @@ function recap(cmds, avecTotal = true, parMenu = true) {
   }));
   menus.forEach((lignes, k) => {
     lignes.sort((a, b) => (a.part || 0) - (b.part || 0));
-    const nums = N.nums.get(k), s = JSON.stringify(lignes.map(l => [cle(l), l.qte / nums.length, l.prix]));
-    const x = blocs.get(s) || { menu: lignes[0].menu, rang: lignes[0].rang, nums: [], lignes: new Map(), prix: 0 };
-    x.nums.push(...nums); lignes.forEach(l => { ajoute(x.lignes, l); if (!l.retire) x.prix += (l.prix || 0) * l.qte; }); blocs.set(s, x);
+    const nums = N.nums.get(k), x = { menu: lignes[0].menu, rang: lignes[0].rang, nums: [], lignes: new Map(), prix: 0 };
+    x.nums.push(...nums); lignes.forEach(l => { ajoute(x.lignes, l); if (!l.retire) x.prix += (l.prix || 0) * l.qte; }); blocs.set(k, x);
   });
   return `<ul class="lignes recap">${[...m.values(), ...blocs.values()].sort((a, b) => a.rang - b.rang).map(l => l.nums
     ? `<li class="bloc-menu"><b class="titre-menu">${l.nums.length > 1 ? l.nums.length + '× ' : ''}${esc(nomMenuNums(l.menu, l.nums, N))}${l.prix ? `<small class="px">${euro(l.prix)}</small>` : ''}</b><ul>${[...l.lignes.values()].map(x => `<li><span class="lib">${libelleLigne(x, '')}</span></li>`).join('')}</ul></li>`
