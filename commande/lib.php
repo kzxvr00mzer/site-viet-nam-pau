@@ -1089,7 +1089,9 @@ function ticket_blocs(array $c, string $type): array {
     $plat = function (string $t, bool $gras, int $retrait = 0) use ($ajoute, &$b) {
         $t = strtr(mb_strtoupper($t), ['À'=>'A','Â'=>'A','Ä'=>'A','É'=>'E','È'=>'E','Ê'=>'E','Ë'=>'E','Î'=>'I','Ï'=>'I','Ô'=>'O','Ö'=>'O','Ù'=>'U','Û'=>'U','Ü'=>'U','Ç'=>'C','Œ'=>'OE','Æ'=>'AE']);
         $t = preg_replace(['/^(\d+) X /u', '/\((\d+)P\)/u'], ['$1 x ', '($1p)'], $t) ?? $t;  // « 2 x … (4p) » reste en minuscules
-        $t = str_replace('NOUILLES DE PORC AUX LEGUMES', 'NOUILLES PORC LEGUMES', $t);  // nom court, sur le ticket seulement (demande de Kevin)
+        $t = strtr($t, ['NOUILLES DE PORC AUX LEGUMES' => 'NOUILLES PORC LEGUMES',  // noms courts, sur le ticket seulement (demande de Kevin)
+                        'SOUPE NOUILLES AUX RAVIOLIS' => 'SOUPE NOUILLES RAVIOLIS', 'SOUPE NOUILLES ET RAVIOLIS' => 'SOUPE NOUILLES RAVIOLIS',  // sur place, à emporter
+                        'SOUPE AUX NOUILLES AVEC RAVIOLIS AU PORC' => 'SOUPE NOUILLES RAVIOLIS']);  // Uber
         $ajoute($t, 2, true, false, false, $retrait); $b[count($b) - 1]['plat'] = true;
     };
     if ($type === 'cadeau') {  // cadeau de la roue validé dans l'appli : la cuisine doit voir que c'est un cadeau (demande de Kevin)
