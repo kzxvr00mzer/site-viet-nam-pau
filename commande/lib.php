@@ -1107,6 +1107,20 @@ function nom_court(string $nom): string {
     if (preg_match('/^saint-jacques (aux )?champignons noirs$/iu', $nom)) return 'St Jacques champi n';  // idem
     if (preg_match('/^porc (au )?caramel classique$/iu', $nom)) return 'Porc caramel classiq';  // idem
     if (preg_match('/^saint-jacques (au )?curry rouge$/iu', $nom)) return 'StJacques curry rouge';  // collé, pour tenir sur une ligne (demande de Kevin)
+    foreach ([  // noms courts choisis par Kevin sur ses tickets d'exemple (les autres plats de nouilles gardent leur nom)
+        '/^cuisses de grenouilles à l.ail$/iu' => "Grenouilles à l'ail",
+        '/^crevettes sauce piquante$/iu' => 'Crevettes piquantes',
+        '/^fruits de mer sautés à l.ail$/iu' => "Fruits de mer à l'ail",
+        '/^raviolis (aux )?crevettes frits\b/iu' => 'Ravioli crevette',
+        '/^beignets (de )?calamars$/iu' => 'Beig calamar',  // menu enfant ; « Beignets de calamars (6 pcs) » de la carte tient déjà
+        '/^sauce chocolat, caramel ou café$/iu' => 'Sauce choc caram café',
+        '/^soupe vermicelles et poulet$/iu' => 'Soupe vermicel poulet',
+        '/^nouilles (de )?bœuf (et |aux )?légumes$/iu' => 'Nouille bœuf légume',
+        '/^brochettes yakitori poulet\b/iu' => 'Yakitori poulet',
+        '/^lard de porc au caramel traditionnel$/iu' => 'Lard porc caram tradi',
+        '/^canard laqué sauce traditionnelle$/iu' => 'Canard laqué tradi',
+        '/^calamars sautés aux germes de soja$/iu' => 'Calamars germes soja',
+    ] as $long => $court) if (preg_match($long, $nom)) return preg_replace($long, $court, $nom);
     $nom = preg_replace('/^saint-jacques\b/iu', 'St Jacques', $nom) ?? $nom;  // idem : « ST JACQUES CURRY THAI »
     return preg_replace('/(?<!\bfruits)(?<!\bnouilles)(?<!\bvermicelles) (au|aux|de)(?= )|(?<=\bnouilles|\bvermicelles) (au|aux|de)(?= (?!riz\b))/iu', '', $nom) ?? $nom;
 }
