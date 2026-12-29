@@ -1101,6 +1101,7 @@ function nom_court(string $nom): string {
     if (preg_match('/^brochettes (de )?poulet caramélisée?s?$/iu', $nom)) return 'Brochette poulet caramel';  // idem
     if (preg_match('/^bœuf à la citronnelle$/iu', $nom)) return 'Bœuf citronnelle';  // idem
     if (preg_match('/^riz à la thaïlandaise$/iu', $nom)) return 'Riz thaï';  // demande de Kevin
+    if (preg_match('/^saint-jacques (aux )?champignons noirs$/iu', $nom)) return 'St Jacques champi n';  // idem
     $nom = preg_replace('/^saint-jacques\b/iu', 'St Jacques', $nom) ?? $nom;  // idem : « ST JACQUES CURRY THAI »
     return preg_replace('/(?<!\bfruits)(?<!\bnouilles)(?<!\bvermicelles) (au|aux|de)(?= )|(?<=\bnouilles|\bvermicelles) (au|aux|de)(?= (?!riz\b))/iu', '', $nom) ?? $nom;
 }
