@@ -770,7 +770,7 @@ function ajusterTickets(racine) {
     if (p.scrollWidth > p.clientWidth) { p.style.fontSize = ''; p.style.whiteSpace = ''; }
   });
 }
-// Les blocs arrivent tout prêts de ticket_blocs() (lib.php), noms courts compris : « NEMS PORC », voir nom_court().
+// Les blocs arrivent tout prêts de ticket_blocs() (lib.php), noms courts compris : « NEMS PORC », « RIZ THAI », voir nom_court().
 function ticketHtml(blocs) {
   return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' : b.t === '===' ? '<hr class="plein">' :
     b.badge && b.plat ? `<p class="t2 tplat g"><span class="inv tmenu">${esc(b.badge)}</span> ${esc(b.t)}</p>` :
