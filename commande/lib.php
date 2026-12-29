@@ -1098,6 +1098,7 @@ function nom_court(string $nom): string {
     if (preg_match('/^nouilles (de )?porc (aux )?légumes$/iu', $nom)) return 'Nouille porc légume';  // sans S, pour tenir sur une ligne en grand (demande de Kevin)
     if (preg_match('/^assortiment (de )?brochettes$/iu', $nom)) return 'Assortiment brochette';  // idem
     if (preg_match('/^nems porc et crabe\b/iu', $nom)) return preg_replace('/ et /iu', ' & ', $nom, 1);  // idem
+    if (preg_match('/^brochettes (de )?poulet caramélisée?s?$/iu', $nom)) return 'Brochette poulet caramel';  // idem
     if (preg_match('/^riz à la thaïlandaise$/iu', $nom)) return 'Riz thaï';  // demande de Kevin
     return preg_replace('/(?<!\bfruits)(?<!\bnouilles)(?<!\bvermicelles) (au|aux|de)(?= )|(?<=\bnouilles|\bvermicelles) (au|aux|de)(?= (?!riz\b))/iu', '', $nom) ?? $nom;
 }
