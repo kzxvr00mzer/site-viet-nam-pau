@@ -1262,11 +1262,12 @@ function ticket_blocs(array $c, string $type): array {
             } elseif (isset($e['un'])) {  // titre du menu, puis ses plats en grand ; la boisson en petit
                 $l = $e['un'];
                 $titre((int)$l['qte'], $l['nom'], $n);
+                $dec = preg_match('/^plateaux? repas\b/iu', $l['nom']) ? 0 : 1;  // plateau repas : tout collé à gauche, sans décalage (demande de Kevin)
                 foreach ($l['options'] as $i => $o) {
-                    if ($boisson($l, $i, $o)) $ajoute('> ' . $o, 1, false, false, false, 2);
-                    else $plat($l['qte'] . ' x ' . $o, true, 1);
+                    if ($boisson($l, $i, $o)) $ajoute('> ' . $o, 1, false, false, false, $dec + 1);
+                    else $plat($l['qte'] . ' x ' . $o, true, $dec);
                 }
-                if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
+                if ($l['note'] !== '') $plat('! ' . $l['note'], true, $dec + 1);
             } else {
                 $m = $menus[$e['menu']];
                 // Menu 50 et menu enfant (« ENFANT ») : le titre et le premier plat sur la même ligne (demande de Kevin).
