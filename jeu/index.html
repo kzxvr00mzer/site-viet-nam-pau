@@ -139,6 +139,10 @@ button.hub:disabled { cursor: default; animation: none; }
 .pin[hidden] { display: none; }
 .pin input { font: 700 1.4rem/1 var(--f-body); letter-spacing: .4em; text-align: center; padding: .55rem; border: 1.5px solid rgba(42, 18, 20, .25); border-radius: 12px; color: var(--ink); background: #fff; }
 .m-err { min-height: 1.2em; margin: 0 0 .6rem !important; color: var(--lacquer) !important; font-weight: 600; font-size: .88rem !important; }
+.retour { list-style: none; margin: 0 0 1.1rem; padding: 0; display: grid; gap: .6rem; text-align: left; font-size: 1rem; line-height: 1.35; }
+.retour li { display: flex; align-items: center; gap: .8rem; padding: .7rem .8rem; border-radius: 14px; background: var(--cream); }
+.retour span { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--lacquer); color: #fff; font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.retour svg { width: 24px; height: 24px; }
 .sheet .btn { min-height: 50px; font-size: .98rem; }
 .sheet .btn-ghost { color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 18, 20, .3); }
 
@@ -167,17 +171,17 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
     <h1 id="t1">Un avis, <em>un cadeau</em></h1>
     <p class="lead">Votre avis compte énormément pour notre restaurant familial&nbsp;! Laissez-nous votre avis sur Google, puis revenez ici tourner la roue pour gagner un cadeau.</p>
     <div class="actions">
-      <a class="btn btn-gold" id="go-review" href="https://g.page/r/CSl3IOL4jOIaEAE/review" target="_blank" rel="noopener">
+      <button class="btn btn-gold" id="go-review" type="button">
         <svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.1Z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7A22 22 0 0 0 24 46Z"/><path fill="#FBBC05" d="M11.7 28.2a13 13 0 0 1 0-8.4v-5.7H4.4a22 22 0 0 0 0 19.8l7.3-5.7Z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.4 14.1l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1Z"/></svg>
         1. Donner mon avis sur Google
-      </a>
+      </button>
       <div class="wait" id="wait" hidden>
         <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" id="ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0"/><text x="18" y="22.5" text-anchor="middle" id="count">12</text></svg>
         <span id="wait-text">Prenez le temps d'écrire votre avis…</span>
       </div>
       <button class="btn btn-red" id="go-wheel" type="button" disabled style="font-size:.98rem">2. J'ai publié mon avis, tourner la roue&nbsp;!</button>
     </div>
-    <p class="fine">Le bouton 2 s'active après votre passage sur Google.</p>
+    <p class="fine">Après votre avis, revenez sur cette page&nbsp;: la roue s'ouvre toute seule.</p>
   </section>
 
   <!-- Étape 2 : la roue -->
@@ -227,6 +231,19 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
       <button class="btn btn-ghost" id="m-no" type="button">Annuler</button>
       <button class="btn btn-red" id="m-yes" type="button">Oui, valider</button>
     </div>
+  </div>
+</div>
+<!-- Avant d'ouvrir Google : comment revenir (beaucoup de clients restaient bloqués sur la page Google) -->
+<div class="modal" id="modal-avis" role="dialog" aria-modal="true" aria-labelledby="a-title">
+  <div class="sheet">
+    <h2 id="a-title">Après votre avis, revenez ici&nbsp;! 🎁</h2>
+    <p>Google ne vous ramène pas tout seul. Pour tourner la roue&nbsp;:</p>
+    <ol class="retour">
+      <li><span aria-hidden="true">←</span><div>Touchez la <b>flèche retour</b> de votre téléphone</div></li>
+      <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M8 8V3.500h12.500V16H16M3.500 8H16v12.500H3.500z"/></svg></span><div>Ça ne marche pas&nbsp;? Revenez à <b>l'onglet d'avant</b>, dans votre navigateur</div></li>
+      <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path fill="currentColor" d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg></span><div>Sinon, <b>scannez à nouveau le QR code</b>&nbsp;: votre roue vous attend</div></li>
+    </ol>
+    <a class="btn btn-gold" id="go-google" href="https://g.page/r/CSl3IOL4jOIaEAE/review" target="_blank" rel="noopener">J'ai compris, donner mon avis</a>
   </div>
 </div>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -317,15 +334,30 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
         $("wait").hidden = true;
         $("go-wheel").disabled = false;
         $("go-review").classList.replace("btn-gold", "btn-ghost");
+        if (retour && $("s1").classList.contains("is-active")) show(2);
       }
     }
     clearInterval(timer); step(); timer = setInterval(step, 250);
   }
-  $("go-review").addEventListener("click", function () {
+  /* Le bouton 1 explique d'abord comment revenir ; le lien vers Google est dans cette fenêtre. */
+  var titre = document.title;
+  $("go-review").addEventListener("click", function () { $("modal-avis").classList.add("is-open"); $("go-google").focus(); });
+  $("modal-avis").addEventListener("click", function (e) { if (e.target === this) this.classList.remove("is-open"); });
+  $("go-google").addEventListener("click", function () {
     var c = store.get(KEY_CLICK);
     if (!c) { c = Date.now(); store.set(KEY_CLICK, c); }
+    document.title = "🎁 Votre roue vous attend !";      // l'onglet se retrouve facilement
+    setTimeout(function () { $("modal-avis").classList.remove("is-open"); }, 400);
     startCountdown(c);
   });
+  /* De retour de Google (ou QR code scanné à nouveau) : la roue s'ouvre toute seule dès que le délai est passé. */
+  var retour = false;
+  function revenu() {
+    var c = store.get(KEY_CLICK);
+    if (!c || store.get(KEY)) return;
+    retour = true; document.title = titre; $("modal-avis").classList.remove("is-open");
+    startCountdown(c);
+  }
   $("go-wheel").addEventListener("click", function () { if (!this.disabled) show(2); });
 
   /* ---------- Étape 2 : tirage pondéré et animation ---------- */
@@ -504,9 +536,10 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
   }
   else {
     serveur("lots").then(function (j) { if (j.lots && !spinning) setLots(j.lots); });
-    if (clicked) startCountdown(clicked);
+    if (clicked) revenu();
   }
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && store.get(KEY_CLICK) && !store.get(KEY)) startCountdown(store.get(KEY_CLICK)); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) revenu(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) revenu(); });
 })();
 </script>
 </body>
