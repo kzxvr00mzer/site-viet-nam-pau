@@ -63,6 +63,10 @@
          {
           "n": "Choix plus tard",
           "plus_tard": true
+         },
+         {
+          "n": "Décaféiné",
+          "hc": true
          }
         ]
        }
