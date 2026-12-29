@@ -54,11 +54,14 @@ try {
         case 'envoyer_suite':
             json_sortie(['commande' => envoyer_suite(texte_court((string)($d['table'] ?? ''), 20), (string)($d['serveur'] ?? ''))]);
         case 'dessert':
-$id = cmd_id($d); $i = (int)($d['i'] ?? -1);
-            // Téléphone resté sur l'ancienne version de l'appli (sans « choix ») : un seul dessert, pour tous les menus de la ligne.
+            $id = cmd_id($d); $i = (int)($d['i'] ?? -1);
+            // Téléphone resté sur l'ancienne version de l'appli : action « dessert », une ligne à la fois (sans « choix » : le même dessert pour tous ses menus).
             $choix = isset($d['choix']) ? array_slice(array_values((array)$d['choix']), 0, 99)
                 : [['k' => $d['k'] ?? -1, 'libre' => $d['libre'] ?? '', 'supps' => $d['supps'] ?? [], 'qte' => commande($id)['lignes'][$i]['qte'] ?? 1]];
-            json_sortie(['commande' => choisir_desserts($id, $i, $choix, (string)($d['serveur'] ?? ''))]);
+            $suite = choisir_desserts([['id' => $id, 'i' => $i, 'choix' => $choix]], (string)($d['serveur'] ?? ''));
+            json_sortie(['commande' => commande($suite ?: $id)]);
+        case 'desserts':  // desserts des menus d'une table, choisis en fin de repas (un par menu)
+            json_sortie(['cuisine' => choisir_desserts(array_slice((array)($d['demandes'] ?? []), 0, 40), (string)($d['serveur'] ?? '')) > 0]);
         case 'liberer':
             liberer_table(texte_court((string)($d['table'] ?? ''), 20));
             json_sortie(['ok' => true]);
