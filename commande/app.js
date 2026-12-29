@@ -362,9 +362,10 @@ function lignePanier(l, i, deplacable) {
 /** Sur place : au-dessus de la barre, envoyé tout de suite ; en dessous, gardé jusqu'à « Envoyer la suite ». */
 function zonesPanier() {
   const b = S.brouillon;
-  const haut = [], bas = [], boissons = [];
+  const haut = [], bas = [], boissons = [], aDemander = [];
   // Les boissons (et ce qui est servi en salle) se rangent juste au-dessus de la barre, sauf si le serveur les a déplacées.
-  b.lignes.forEach((l, i) => (l.suivre ? bas : horsLigne(l) && !l.bouge ? boissons : haut).push(lignePanier(l, i, true)));
+  // Les desserts « plus tard » vont tout en bas (demande de Kevin) : rien à envoyer tant qu'ils ne sont pas choisis.
+  b.lignes.forEach((l, i) => (l.a_demander ? aDemander : l.suivre ? bas : horsLigne(l) && !l.bouge ? boissons : haut).push(lignePanier(l, i, true)));
   haut.push(...boissons);
   const auto = !bas.length && b.lignes.some(l => CATS_SUITE.includes(catLigne(l))) && b.lignes.some(l => { const c = catLigne(l); return c && !CATS_SUITE.includes(c) && !horsLigne(l); });
   return `<p class="zone-titre">🔥 Envoyé tout de suite</p>
@@ -374,7 +375,8 @@ function zonesPanier() {
       ${auto ? '<button class="btn petit" data-a="etapes" data-v="1">Plats et desserts en dessous</button>' : bas.length ? '<button class="btn petit" data-a="etapes" data-v="0">Tout remonter</button>' : ''}
     </div>
     <ul class="lignes zone zone-bas" data-zone="bas">${bas.join('') || '<li class="zone-vide">Glissez ici (⠿ ou ↓) les plats à envoyer plus tard.</li>'}</ul>
-    ${bas.length ? '<p class="aide">Ils partiront en cuisine avec « 🔥 Envoyer la suite » dans l\'onglet Tables.</p>' : ''}`;
+    ${bas.length ? '<p class="aide">Ils partiront en cuisine avec « 🔥 Envoyer la suite » dans l\'onglet Tables.</p>' : ''}
+    ${aDemander.length ? `<p class="zone-titre zone-desserts">🍨 Desserts à demander plus tard</p><ul class="lignes">${aDemander.join('')}</ul>` : ''}`;
 }
 
 /* Glisser-déposer des lignes du panier (doigt ou souris), sans bibliothèque. */
