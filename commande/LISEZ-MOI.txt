@@ -97,6 +97,10 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Un article seul aussi (flambage des beignets, 2 €, un seul alcool au choix).
    Les desserts des menus sur place reprennent ces suppléments d'après leur nom
    (glace, profiteroles, beignets), même choisis plus tard.
+   À la commande, le dessert d'un menu est noté « Plus tard » d'office (bouton
+   « Choisir maintenant » sinon). Depuis la table, « Choisir » demande ensuite le
+   dessert de chaque menu, l'un après l'autre ; ceux à préparer partent ensemble,
+   sur un seul ticket.
 
 6. DONNÉES
    Les commandes sont dans une petite base SQLite rangée hors du site

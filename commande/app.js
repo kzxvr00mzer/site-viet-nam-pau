@@ -335,8 +335,9 @@ function contenuPanier(dansFeuille) {
 /** Lignes du même article que l : un menu éclaté compte tous ses plats. */
 const blocLigne = l => l.groupe ? S.brouillon.lignes.filter(x => x.groupe === l.groupe) : [l];
 /** Deux articles se rassemblent s'ils ont les mêmes choix, la même remarque et sont du même côté de la barre « À envoyer après ». */
+const signLigne = x => [x.id, x.nom, x.detail || '', x.prix, x.choix, x.libres || [], x.options, x.note, !!x.suivre, x.menu || '', x.part || 0];
 const signature = l => JSON.stringify(blocLigne(l).sort((a, b) => (a.part || 0) - (b.part || 0))
-  .map(x => [x.id, x.nom, x.detail || '', x.prix, x.choix, x.libres || [], x.options, x.note, !!x.suivre, x.menu || '', x.part || 0]));
+  .map(signLigne));
 /** Articles identiques à l, dans l'ordre du panier (un seul représentant par menu). */
 const identiques = l => { const s = signature(l); return S.brouillon.lignes.filter(x => !x.part && signature(x) === s); };
 function boutonRassembler(l, i) {
@@ -430,21 +431,57 @@ function qteGrande(q) {
   return `<div class="qte-grande"><button data-a="fqte" data-d="-1" aria-label="Moins">−</button><b>${q}</b><button data-a="fqte" data-d="1" aria-label="Plus">+</button></div>`;
 }
 
+/** Une étape à choisir (entrée, plat, dessert…). « m » : numéro du menu, quand chaque menu a son propre dessert. */
+function champChoix(p, ch, i, choisi, libre, titre, m) {
+  const dm = m === undefined ? '' : ` data-m="${m}"`, o0 = ch.options[choisi];
+  return `<fieldset><legend>${titre}</legend><div class="choix-grille">
+        ${ch.options.map((o, k) => [o, k]).sort((a, b) => (!!a[0].libre - !!b[0].libre) || a[1] - b[1]).map(([o, k]) => `<button class="choix ${choisi === k ? 'actif' : ''} ${o.libre ? 'libre' : ''}" data-a="opt" data-i="${i}" data-k="${k}"${dm}>${o.libre ? '✎ ' : ''}${o.memo ? '★ ' : ''}${esc(o.n)}${o.d ? `<small>${esc(o.d)}</small>` : ''}${ch.tailles && p.prix != null ? `<small>${euro(p.prix + (+o.p || 0))}</small>` : o.p ? `<small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div>
+        ${o0 && o0.libre ? `<input type="text" class="note-libre" maxlength="60" data-champ="libre" data-i="${i}"${dm} value="${esc(libre || '')}" placeholder="${o0.aide ? esc(o0.aide) : o0.special ? `${esc(o0.n)} : lequel ? (pas encore sur la carte)` : ch.label === 'Dessert' ? 'Quel parfum ? (ex. : pistache)' : 'Quelle entrée ? (ex. : salade de crevettes)'}">` : ''}</fieldset>`;
+}
+
+/* Dessert des menus sur place (demande de Kevin) : noté « plus tard » à la commande, car les clients le choisissent à la fin du repas ;
+   s'il est choisi tout de suite, chaque menu a le sien (f.desserts : un par menu). */
+const etapeDessertDe = p => p.menu && !p.supplements ? (p.choix || []).findIndex(ch => ch.label === 'Dessert') : -1;
+const optionPlusTard = ch => ch.options.findIndex(o => o.plus_tard);
+function dessertsDesMenus(p, f) {
+  const defaut = optionPlusTard(p.choix[etapeDessertDe(p)]);
+  const d = f.desserts || [];
+  return f.desserts = Array.from({ length: f.qte }, (_, m) => d[m] || { k: defaut, libre: '', supps: [] });
+}
+function etapeDesserts(p, f, ch, i) {
+  const d = dessertsDesMenus(p, f), plusTard = optionPlusTard(ch) >= 0;
+  if (plusTard && !f.dessertMaintenant) return `<fieldset><legend>Dessert</legend><div class="dessert-plus-tard"><span>🍨 <b>Plus tard</b> · à demander en fin de repas</span><button class="btn petit" data-a="dessert-maintenant" data-v="1">Choisir maintenant</button></div></fieldset>`;
+  return d.map((x, m) => champChoix(p, ch, i, x.k, x.libre, f.qte > 1 ? `Dessert · menu ${m + 1} sur ${f.qte}` : 'Dessert', m) + champSupps((ch.options[x.k] || {}).supplements || [], x.supps, m)).join('')
+    + (plusTard ? '<button class="btn lien" data-a="dessert-maintenant" data-v="">Finalement, dessert plus tard</button>' : '');
+}
+/** Les menus ajoutés, regroupés par dessert : [{ choix, libres, supps, qte }]. Un seul élément quand le plat n'a pas d'étape Dessert. */
+function menusParDessert(p, f) {
+  const i = etapeDessertDe(p), base = { choix: f.choix.slice(), libres: (f.libres || []).slice(), supps: f.supps || [], qte: f.qte };
+  if (i < 0) return [base];
+  const r = new Map();
+  dessertsDesMenus(p, f).forEach(x => {
+    const cle = JSON.stringify([x.k, x.libre.trim(), x.supps]), deja = r.get(cle);
+    if (deja) { deja.qte++; return; }
+    const m = { ...base, choix: base.choix.slice(), libres: base.libres.slice(), supps: x.supps, qte: 1 };
+    m.choix[i] = x.k; m.libres[i] = x.libre; r.set(cle, m);
+  });
+  return [...r.values()];
+}
+
 function feuille() {
   const f = S.feuille;
   let contenu = '';
   if (f.type === 'choix') {
     const p = plat(f.id);
-    const prix = prixAvecChoix(p, f.choix, f.supps);
+    const iD = etapeDessertDe(p);
+    const prix = p.prix == null ? null : menusParDessert(p, f).reduce((s, m) => s + prixAvecChoix(p, m.choix, m.supps) * m.qte, 0);
     contenu = `<h3>${esc(p.nom)}</h3>
-      ${(p.choix || []).map((ch, i) => `<fieldset><legend>${esc(ch.label)}</legend><div class="choix-grille">
-        ${ch.options.map((o, k) => [o, k]).sort((a, b) => (!!a[0].libre - !!b[0].libre) || a[1] - b[1]).map(([o, k]) => `<button class="choix ${f.choix[i] === k ? 'actif' : ''} ${o.libre ? 'libre' : ''}" data-a="opt" data-i="${i}" data-k="${k}">${o.libre ? '✎ ' : ''}${o.memo ? '★ ' : ''}${esc(o.n)}${o.d ? `<small>${esc(o.d)}</small>` : ''}${ch.tailles && p.prix != null ? `<small>${euro(p.prix + (+o.p || 0))}</small>` : o.p ? `<small>+${euro(o.p)}</small>` : ''}</button>`).join('')}</div>
-        ${ch.options[f.choix[i]] && ch.options[f.choix[i]].libre ? `<input type="text" class="note-libre" maxlength="60" data-champ="libre" data-i="${i}" value="${esc((f.libres || [])[i] || '')}" placeholder="${ch.options[f.choix[i]].aide ? esc(ch.options[f.choix[i]].aide) : ch.options[f.choix[i]].special ? `${esc(ch.options[f.choix[i]].n)} : lequel ? (pas encore sur la carte)` : ch.label === 'Dessert' ? 'Quel parfum ? (ex. : pistache)' : 'Quelle entrée ? (ex. : salade de crevettes)'}">` : ''}</fieldset>`).join('')}
-      ${champSupps(suppsDispo(p, f.choix), f.supps)}
+      ${(p.choix || []).map((ch, i) => i === iD ? etapeDesserts(p, f, ch, i) : champChoix(p, ch, i, f.choix[i], (f.libres || [])[i], esc(ch.label))).join('')}
+      ${iD >= 0 ? '' : champSupps(suppsDispo(p, f.choix), f.supps)}
       <fieldset><legend>Remarque</legend>${puces(f.note)}
       <input type="text" class="note-libre" maxlength="120" data-champ="note" value="${esc(f.note)}" placeholder="Autre remarque…"></fieldset>
       ${qteGrande(f.qte)}
-      <button class="btn principal large" data-a="valider-choix">Ajouter${prix != null ? ' · ' + euro(prix * f.qte) : ''}</button>`;
+      <button class="btn principal large" data-a="valider-choix">Ajouter${prix != null ? ' · ' + euro(prix) : ''}</button>`;
   } else if (f.type === 'perso') {
     contenu = (f.boisson ? `<h3>Boisson personnalisée</h3>
       <p class="aide">Une boisson qui n'est pas sur la carte. Elle n'est jamais envoyée en cuisine.</p>
@@ -541,14 +578,18 @@ function feuille() {
     let p = null; S.carte.place.categories.forEach(c => c.plats.forEach(x => { if (x.id === f.plat) p = x; }));
     const ch = p && p.choix.find(x => x.label === 'Dessert');
     const choisi = optionDessert(f);
-    contenu = choisi ? `<h3>${esc(f.libre ? (choisi.prefixe || '') + f.libre : choisi.n)} · ${esc(nomTable(f.table))}</h3>
-      ${f.qte > 1 ? `<p class="aide">Pour ${f.qte} menus : le même dessert pour tous.</p>` : ''}
+    const n = f.choisis.length, rang = f.qte > 1 ? `Dessert ${n + 1} sur ${f.qte}` : 'Dessert';
+    const deja = n ? `<ul class="desserts-choisis">${f.choisis.map((x, m) => `<li>✓ Menu ${m + 1} : <b>${esc(x.nom)}</b></li>`).join('')}</ul>` : '';
+    const suite = n + 1 < f.qte ? 'Menu suivant' : 'Valider';
+    contenu = choisi ? `<h3>${f.qte > 1 ? rang + ' · ' : ''}${esc(nomDessert(choisi, f.libre))} · ${esc(nomTable(f.table))}</h3>
+      ${deja}
       ${champSupps(choisi.supplements, f.supps)}
-      <button class="btn principal large" data-a="dessert-valider">Valider${(f.supps || []).length ? ' · +' + euro(prixSupps(choisi.supplements, f.supps) * f.qte) : ' sans supplément'}</button>
-      <button class="btn lien" data-a="dessert-choix" data-id="${f.id}" data-i="${f.i}">Autre dessert</button>` : `<h3>Dessert du ${esc(p ? p.nom : 'menu')} · ${esc(nomTable(f.table))}</h3>
-      ${f.qte > 1 ? `<p class="aide">Pour ${f.qte} menus : le même dessert pour tous.</p>` : ''}
+      <button class="btn principal large" data-a="dessert-valider">${suite}${(f.supps || []).length ? ' · +' + euro(prixSupps(choisi.supplements, f.supps)) : ' sans supplément'}</button>
+      <button class="btn lien" data-a="dessert-retour">Autre dessert</button>` : `<h3>${rang} · ${esc(p ? p.nom : 'Menu')} · ${esc(nomTable(f.table))}</h3>
+      ${deja}
+      ${n ? `<button class="btn large" data-a="dessert-envoyer">Valider ${n > 1 ? `ces ${n} desserts` : 'ce dessert'}, le reste plus tard</button>` : ''}
       <div class="choix-dessert">${ch ? ch.options.map((o, k) => o.plus_tard ? '' : `<button class="btn large" data-a="dessert-ok" data-k="${k}"${o.libre ? ` data-libre="${o.special ? 'special' : '1'}"` : ''}>${esc(o.n)}${o.libre ? '…' : ''}</button>`).join('') : ''}</div>
-      <button class="btn lien" data-a="voir-table" data-t="${esc(f.table)}">Retour</button>`;
+      ${n ? '<button class="btn lien" data-a="dessert-retour">Changer le dessert précédent</button>' : `<button class="btn lien" data-a="voir-table" data-t="${esc(f.table)}">Retour</button>`}`;
   } else if (f.type === 'deplacer') {
     const etats = etatsTables();
     let boutons = '';
@@ -1166,9 +1207,10 @@ function vueReglages() {
 
 
 /* ---------- actions ---------- */
-function ajouterLigne(l) {
+/** « enAttente » : le panier avait déjà des plats « à envoyer après » (calculé une seule fois quand on ajoute plusieurs menus ensemble). */
+function ajouterLigne(l, enAttente = S.brouillon.lignes.some(x => x.suivre)) {
   const b = S.brouillon;
-  if (b.mode === 'place' && b.lignes.some(x => x.suivre) && CATS_SUITE.includes(catLigne(l)) && !horsLigne(l)) l.suivre = true;
+  if (b.mode === 'place' && enAttente && CATS_SUITE.includes(catLigne(l)) && !horsLigne(l)) l.suivre = true;
   if (l.groupe) { b.lignes.push(l); sauver(); return; }
   const meme = b.lignes.find(x => !!x.suivre === !!l.suivre && x.id === l.id && x.nom === l.nom && x.note === l.note && x.prix === l.prix
     && JSON.stringify(x.choix) === JSON.stringify(l.choix) && JSON.stringify(x.libres || []) === JSON.stringify(l.libres || []) && (x.detail || '') === (l.detail || '')
@@ -1187,6 +1229,23 @@ function changerGroupe(g, d) {
   sauver();
 }
 
+/** « + » sur un menu du panier : si son dessert est déjà choisi, le menu ajouté a le sien, « plus tard » (jamais le même d'office). */
+function unMenuDePlus(l) {
+  const b = S.brouillon, p = plat(l.id), i = p ? etapeDessertDe(p) : -1, tard = i >= 0 ? optionPlusTard(p.choix[i]) : -1;
+  if (tard < 0 || l.choix[i] === tard) { changerGroupe(l.groupe, 1); return; }
+  const bloc = b.lignes.filter(x => x.groupe === l.groupe), groupe = nouveauGroupe(), libres = (l.libres || []).slice(), choix = l.choix.slice();
+  choix[i] = tard; libres[i] = '';
+  const copies = bloc.map(x => {
+    const y = { ...x, choix, libres, supps: [], groupe, qte: 1, ...(x.part ? {} : { prix: prixAvecChoix(p, choix) }) };
+    if (x.etape === 'Dessert') Object.assign(y, { nom: 'Dessert à demander', options: [], prix: 0, hc: true, a_demander: true, suivre: false, bouge: false });
+    return y;
+  });
+  const deja = b.lignes.find(x => !x.part && x.groupe !== l.groupe && signature(x) === JSON.stringify(copies.slice().sort((a, c) => (a.part || 0) - (c.part || 0)).map(signLigne)));
+  if (deja) { changerGroupe(deja.groupe, 1); return; }
+  b.lignes.splice(b.lignes.indexOf(bloc[bloc.length - 1]) + 1, 0, ...copies);
+  sauver();
+}
+
 /** Suppléments proposés : ceux de l'article (glaces, beignets) et ceux du dessert choisi dans un menu. */
 function suppsDispo(p, choix) {
   return [].concat(p.supplements || [], ...(p.choix || []).map((ch, i) => (ch.options[(choix || [])[i]] || {}).supplements || []));
@@ -1197,10 +1256,11 @@ function basculerSupp(dispo, avant, k) {
   const { n, g } = dispo[k];
   return dispo.filter(s => s.n === n ? !avant.includes(n) : avant.includes(s.n) && !(g && s.g === g)).map(s => s.n);
 }
-function champSupps(dispo, supps) {
+function champSupps(dispo, supps, m) {
   return dispo.length ? `<fieldset><legend>Suppléments (facultatif)</legend><div class="choix-grille">
-        ${dispo.map((s, k) => { const on = (supps || []).includes(s.n); return `<button class="choix ${on ? 'actif' : ''}" data-a="supp" data-k="${k}" aria-pressed="${on}">${on ? '✓ ' : ''}${esc(s.n)}<small>+${euro(s.p)}</small></button>`; }).join('')}</div></fieldset>` : '';
+        ${dispo.map((s, k) => { const on = (supps || []).includes(s.n); return `<button class="choix ${on ? 'actif' : ''}" data-a="supp" data-k="${k}"${m === undefined ? '' : ` data-m="${m}"`} aria-pressed="${on}">${on ? '✓ ' : ''}${esc(s.n)}<small>+${euro(s.p)}</small></button>`; }).join('')}</div></fieldset>` : '';
 }
+const nomDessert = (o, libre) => libre ? (o.prefixe || '') + libre : o.n;
 /** Dessert d'un menu choisi plus tard : l'option touchée. */
 function optionDessert(f) {
   let p = null; S.carte.place.categories.forEach(c => c.plats.forEach(x => { if (x.id === f.plat) p = x; }));
@@ -1241,7 +1301,7 @@ const actions = {
   'dessert-choix'(el) {
     const c = S.commandes.find(x => x.id === +el.dataset.id), l = c && c.lignes[+el.dataset.i];
     if (!l) return;
-    S.feuille = { type: 'dessert', id: c.id, i: +el.dataset.i, plat: l.id, qte: l.qte, table: c.table_nom }; rendre();
+    S.feuille = { type: 'dessert', id: c.id, i: +el.dataset.i, plat: l.id, qte: l.qte, table: c.table_nom, choisis: [] }; rendre();
   },
   'dessert-ok'(el) {
     const f = S.feuille;
@@ -1251,11 +1311,26 @@ const actions = {
     if ((optionDessert(f).supplements || []).length) { rendre(); return; }  // glace, profiteroles : suppléments au choix, puis « Valider »
     return actions['dessert-valider']();
   },
-  async 'dessert-valider'() {
+  /** Un dessert par menu : on passe au menu suivant, puis tout part ensemble (un seul ticket en cuisine). */
+  'dessert-valider'() {
     const f = S.feuille;
+    f.choisis.push({ k: f.k, libre: f.libre, supps: f.supps, nom: [nomDessert(optionDessert(f), f.libre), ...f.supps].join(' + ') });
+    f.k = undefined; f.libre = ''; f.supps = [];
+    if (f.choisis.length < f.qte) { rendre(); return; }
+    return actions['dessert-envoyer']();
+  },
+  'dessert-retour'() {
+    const f = S.feuille;
+    if (f.k === undefined) f.choisis.pop();
+    f.k = undefined; f.libre = ''; f.supps = []; rendre();
+  },
+  async 'dessert-envoyer'() {
+    const f = S.feuille, pl = f.choisis.length > 1;
+    if (f.envoi) return;
+    f.envoi = true;
     try {
-      const j = await api('dessert', { id: f.id, i: f.i, k: f.k, libre: f.libre, supps: f.supps, serveur: LS.get('serveur', '') });
-      toast(j.commande.id !== f.id ? 'Dessert envoyé en cuisine' : 'Dessert noté (servi en salle)', 'ok');
+      const j = await api('dessert', { id: f.id, i: f.i, choix: f.choisis.map(({ k, libre, supps }) => ({ k, libre, supps })), serveur: LS.get('serveur', '') });
+      toast(j.commande.id !== f.id ? `Dessert${pl ? 's' : ''} envoyé${pl ? 's' : ''} en cuisine` : `Dessert${pl ? 's' : ''} noté${pl ? 's' : ''} (servi${pl ? 's' : ''} en salle)`, 'ok');
     } catch (e) { toast(e.message, 'alerte'); }
     await rafraichir();
     actions['voir-table']({ dataset: { t: f.table } });
@@ -1412,37 +1487,56 @@ const actions = {
     sauver(); rendre();
   },
   opt(el) {
-    const f = S.feuille; f.choix[+el.dataset.i] = +el.dataset.k;
+    const f = S.feuille;
+    if (el.dataset.m) { f.desserts[+el.dataset.m] = { k: +el.dataset.k, libre: '', supps: [] }; rendre(); return; }  // dessert d'un seul menu
+    f.choix[+el.dataset.i] = +el.dataset.k;
     const dispo = suppsDispo(plat(f.id), f.choix).map(s => s.n);  // autre dessert : les suppléments qu'il n'a pas sont retirés
     f.supps = (f.supps || []).filter(n => dispo.includes(n)); rendre();
   },
   supp(el) {
-    const f = S.feuille, dispo = f.type === 'dessert' ? optionDessert(f).supplements : suppsDispo(plat(f.id), f.choix);
+    const f = S.feuille;
+    if (el.dataset.m) {
+      const x = f.desserts[+el.dataset.m], p = plat(f.id);
+      x.supps = basculerSupp(p.choix[etapeDessertDe(p)].options[x.k].supplements, x.supps, +el.dataset.k); rendre(); return;
+    }
+    const dispo = f.type === 'dessert' ? optionDessert(f).supplements : suppsDispo(plat(f.id), f.choix);
     f.supps = basculerSupp(dispo, f.supps || [], +el.dataset.k); rendre();
   },
+  'dessert-maintenant'(el) { S.feuille.dessertMaintenant = !!el.dataset.v; S.feuille.desserts = []; rendre(); },
   puce(el) { S.feuille.note = basculerPuce(S.feuille.note, el.dataset.n); rendre(); },
   fqte(el) { S.feuille.qte = Math.max(1, Math.min(99, S.feuille.qte + +el.dataset.d)); rendre(); },
   'valider-choix'() {
     const f = S.feuille, p = plat(f.id);
-    const etapes = p.choix || [], supps = f.supps || [];
-    const manque = etapes.findIndex((ch, i) => f.choix[i] < 0);
+    const etapes = p.choix || [], iD = etapeDessertDe(p);
+    const quel = m => f.qte > 1 ? ` du menu ${m + 1}` : '';
+    const manque = etapes.findIndex((ch, i) => i !== iD && f.choix[i] < 0);
     if (manque >= 0) { toast('Choisissez : ' + p.choix[manque].label, 'alerte'); return; }
-    const libres = etapes.map((ch, i) => ch.options[f.choix[i]].libre ? ((f.libres || [])[i] || '').trim() : '');
-    const sansTexte = etapes.findIndex((ch, i) => ch.options[f.choix[i]].libre && !libres[i]);
+    if (iD >= 0) {
+      const d = dessertsDesMenus(p, f), sans = d.findIndex(x => x.k < 0), vide = d.findIndex(x => x.k >= 0 && etapes[iD].options[x.k].libre && !x.libre.trim());
+      if (sans >= 0) { toast('Choisissez : Dessert' + quel(sans), 'alerte'); return; }
+      if (vide >= 0) { toast('Précisez : dessert' + quel(vide), 'alerte'); S.focus = `[data-champ="libre"][data-m="${vide}"]`; rendre(); return; }
+    }
+    const texteLibre = (choix, libres) => etapes.map((ch, i) => (ch.options[choix[i]] || {}).libre ? ((libres || [])[i] || '').trim() : '');
+    const tapes = texteLibre(f.choix, f.libres);
+    const sansTexte = etapes.findIndex((ch, i) => i !== iD && ch.options[f.choix[i]].libre && !tapes[i]);
     if (sansTexte >= 0) { toast('Précisez : ' + p.choix[sansTexte].label.toLowerCase(), 'alerte'); S.focus = `[data-champ="libre"][data-i="${sansTexte}"]`; rendre(); return; }
-    const noms = etapes.map((ch, i) => libres[i] ? (ch.options[f.choix[i]].prefixe || '') + libres[i] : ch.options[f.choix[i]].n);
-    if (p.menu && S.brouillon.mode === 'place') {
-      const groupe = nouveauGroupe();
-      partsMenu(p).forEach((idx, k) => { const o = p.choix[idx[0]].options[f.choix[idx[0]]];
-        const sup = (o.supplements || []).map(s => s.n).filter(n => supps.includes(n));  // sur la ligne du dessert
-        // Le dessert d'un menu attend toujours sous la barre « À envoyer après » (déplaçable).
-        // Menu 50€ et menu enfant (demande de Kevin) : le plat et son accompagnement attendent aussi, pour « Envoyer la suite ».
-        const dessertApres = (p.choix[idx[0]].label === 'Dessert' || (p.plat_apres && ['Plat', 'Accompagnement'].includes(p.choix[idx[0]].label))) && !o.hc && !o.plus_tard;
-        ajouterLigne({ ...(dessertApres ? { suivre: true } : {}), id: p.id, nom: noms[idx[0]], qte: f.qte, choix: f.choix.slice(), libres, supps: sup, options: [...idx.slice(1).map(i => noms[i]), ...sup.map(n => '+ ' + n)],
-        note: k === 0 ? f.note.trim() : '', prix: (k === 0 ? prixAvecChoix(p, f.choix) : 0) + prixSupps(o.supplements || [], sup), menu: p.court || p.nom, part: k, groupe, etape: p.choix[idx[0]].label,
-        hc: !!p.choix[idx[0]].options[f.choix[idx[0]]].hc || !!p.choix[idx[0]].options[f.choix[idx[0]]].plus_tard,
-        ...(p.choix[idx[0]].options[f.choix[idx[0]]].plus_tard ? { nom: 'Dessert à demander', a_demander: true } : {}) }); });
-    } else ajouterLigne({ id: p.id, nom: p.nom, qte: f.qte, choix: f.choix.slice(), libres, supps, options: [...noms, ...supps.map(s => '+ ' + s)], note: f.note.trim(), prix: prixAvecChoix(p, f.choix, supps) });
+    const enAttente = S.brouillon.lignes.some(x => x.suivre);
+    menusParDessert(p, f).forEach(m => {
+      const choix = m.choix, supps = m.supps, libres = texteLibre(choix, m.libres);
+      const noms = etapes.map((ch, i) => libres[i] ? (ch.options[choix[i]].prefixe || '') + libres[i] : ch.options[choix[i]].n);
+      if (p.menu && S.brouillon.mode === 'place') {
+        const groupe = nouveauGroupe();
+        partsMenu(p).forEach((idx, k) => { const o = p.choix[idx[0]].options[choix[idx[0]]];
+          const sup = (o.supplements || []).map(s => s.n).filter(n => supps.includes(n));  // sur la ligne du dessert
+          // Le dessert d'un menu attend toujours sous la barre « À envoyer après » (déplaçable).
+          // Menu 50€ et menu enfant (demande de Kevin) : le plat et son accompagnement attendent aussi, pour « Envoyer la suite ».
+          const dessertApres = (p.choix[idx[0]].label === 'Dessert' || (p.plat_apres && ['Plat', 'Accompagnement'].includes(p.choix[idx[0]].label))) && !o.hc && !o.plus_tard;
+          ajouterLigne({ ...(dessertApres ? { suivre: true } : {}), id: p.id, nom: noms[idx[0]], qte: m.qte, choix: choix.slice(), libres, supps: sup, options: [...idx.slice(1).map(i => noms[i]), ...sup.map(n => '+ ' + n)],
+          note: k === 0 ? f.note.trim() : '', prix: (k === 0 ? prixAvecChoix(p, choix) : 0) + prixSupps(o.supplements || [], sup), menu: p.court || p.nom, part: k, groupe, etape: p.choix[idx[0]].label,
+          hc: !!p.choix[idx[0]].options[choix[idx[0]]].hc || !!p.choix[idx[0]].options[choix[idx[0]]].plus_tard,
+          ...(p.choix[idx[0]].options[choix[idx[0]]].plus_tard ? { nom: 'Dessert à demander', a_demander: true } : {}) }, enAttente); });
+      } else ajouterLigne({ id: p.id, nom: p.nom, qte: m.qte, choix: choix.slice(), libres, supps, options: [...noms, ...supps.map(s => '+ ' + s)], note: f.note.trim(), prix: prixAvecChoix(p, choix, supps) });
+    });
     S.feuille = null; rendre(); toast(p.nom + ' ajouté', 'ok');
   },
   perso(el) { S.feuille = { type: 'perso', boisson: !!(el && el.dataset.boisson), nom: S.recherche.trim(), detail: '', prix: '', qte: 1 }; S.focus = '[data-champ="nom"]'; rendre(); },
@@ -1457,7 +1551,7 @@ const actions = {
   voir() { S.feuille = { type: 'panier' }; rendre(); },
   lqte(el) {
     const b = S.brouillon, l = b.lignes[+el.dataset.i];
-    if (l.groupe) changerGroupe(l.groupe, +el.dataset.d);
+    if (l.groupe) { if (+el.dataset.d > 0) unMenuDePlus(l); else changerGroupe(l.groupe, -1); }
     else { l.qte += +el.dataset.d; if (l.qte <= 0) b.lignes.splice(+el.dataset.i, 1); }
     sauver(); if (!b.lignes.length) S.feuille = null; rendre();
   },
@@ -1680,6 +1774,7 @@ $app.addEventListener('input', e => {
   else if (c === 'q-roue') { S.roue.q = el.value; clearTimeout(chargerRoue.t); chargerRoue.t = setTimeout(chargerRoue, 300); }
   else if (c === 'recherche') { S.recherche = el.value; S.focus = '[data-champ="recherche"]'; rendre(); }
   else if (c === 'q-epuise') { S.feuille.q = el.value; S.focus = '[data-champ="q-epuise"]'; rendre(); }
+  else if (c === 'libre' && S.feuille && el.dataset.m) S.feuille.desserts[+el.dataset.m].libre = el.value;
   else if (c === 'libre' && S.feuille) { (S.feuille.libres = S.feuille.libres || [])[+el.dataset.i] = el.value; }
   else if (S.feuille && ['note', 'nom', 'detail', 'prix'].includes(c)) S.feuille[c] = el.value;
 });

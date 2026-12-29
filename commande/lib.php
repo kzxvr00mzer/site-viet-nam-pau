@@ -873,47 +873,59 @@ function inserer_suite(array $c0, string $table, array $lancees, string $serveur
 }
 
 /**
- * Menu du midi pris avec « Choix plus tard » : le serveur choisit enfin le dessert.
+ * Menus pris avec « Choix plus tard » : le serveur choisit enfin le dessert, un par menu.
+ * $choix : [['k' => option, 'libre' => texte, 'supps' => [...], 'qte' => 1], …] ; s'il y en a moins que de menus, le reste est encore à demander.
  * Glace, café, thé : la ligne est simplement remplacée (rien en cuisine).
- * Dessert cuisiné : la ligne quitte sa commande et part en cuisine dans une SUITE.
+ * Desserts cuisinés : ils quittent leur commande et partent en cuisine ensemble, dans une seule SUITE.
  */
-function choisir_dessert(int $id, int $i, int $k, string $serveur = '', string $libre = '', array $supps = []): array {
+function choisir_desserts(int $id, int $i, array $choix, string $serveur = ''): array {
     $c = commande($id);
     $l = $c['lignes'][$i] ?? null;
     if (!$c || !$l || empty($l['a_demander'])) throw new InvalidArgumentException('Ce dessert a déjà été choisi.');
-    $plat = null;
-    foreach (carte()['place']['categories'] as $cat) foreach ($cat['plats'] as $p) if ($p['id'] === $l['id']) $plat = $p;
-    $o = null;
-    foreach (($plat['choix'] ?? []) as $ch) if ($ch['label'] === 'Dessert') $o = $ch['options'][$k] ?? null;
-    if (!$o || !empty($o['plus_tard'])) throw new InvalidArgumentException('Choisissez un dessert.');
-    $libre = texte_court($libre, 60);
-    if (!empty($o['libre']) && $libre === '') throw new InvalidArgumentException('Précisez le dessert.');
-    unset($l['a_demander']);
-    $l['nom'] = !empty($o['libre']) ? ($o['prefixe'] ?? '') . $libre : $o['n'];
-    $l['hors_cuisine'] = !empty($o['hc']);
-    [$noms_supps, $prix_supps] = supplements_coches($o['supplements'] ?? [], $supps);
-    $l['options'] = array_merge($l['options'], $noms_supps);
-    $l['prix'] = round((float)$l['prix'] + $prix_supps, 2);
+    $options = [];
+    foreach (carte()['place']['categories'] as $cat) foreach ($cat['plats'] as $p) if ($p['id'] === $l['id'])
+        foreach (($p['choix'] ?? []) as $ch) if ($ch['label'] === 'Dessert') $options = $ch['options'];
+    $reste = (int)$l['qte'];
+    $salle = []; $cuisine = [];
+    foreach ($choix as $x) {
+        $x = (array)$x;
+        $o = $options[(int)($x['k'] ?? -1)] ?? null;
+        if (!$o || !empty($o['plus_tard'])) throw new InvalidArgumentException('Choisissez un dessert.');
+        $libre = texte_court((string)($x['libre'] ?? ''), 60);
+        if (!empty($o['libre']) && $libre === '') throw new InvalidArgumentException('Précisez le dessert.');
+        $n = max(1, (int)($x['qte'] ?? 1));
+        $reste -= $n;
+        $d = $l;
+        unset($d['a_demander']);
+        $d['qte'] = $n;
+        $d['nom'] = !empty($o['libre']) ? ($o['prefixe'] ?? '') . $libre : $o['n'];
+        $d['hors_cuisine'] = !empty($o['hc']);
+        [$noms_supps, $prix_supps] = supplements_coches($o['supplements'] ?? [], $x['supps'] ?? []);
+        $d['options'] = array_merge($d['options'], $noms_supps);
+        $d['prix'] = round((float)$d['prix'] + $prix_supps, 2);
+        $cle = json_encode([$d['nom'], $d['options'], $d['prix']], JSON_UNESCAPED_UNICODE);  // même dessert pour deux menus : une ligne « 2× »
+        if ($d['hors_cuisine']) { if (isset($salle[$cle])) $salle[$cle]['qte'] += $n; else $salle[$cle] = $d; }
+        else { if (isset($cuisine[$cle])) $cuisine[$cle]['qte'] += $n; else $cuisine[$cle] = $d; }
+    }
+    if (!$salle && !$cuisine) throw new InvalidArgumentException('Choisissez un dessert.');
+    if ($reste < 0) throw new InvalidArgumentException('Un de ces desserts a déjà été choisi.');
+    $lignes = []; $faits = [];
+    foreach ($c['lignes'] as $n => $x) {
+        if ($n === $i) {
+            foreach ($salle as $d) $lignes[] = $d;
+            if ($reste > 0) { $x['qte'] = $reste; $lignes[] = $x; }
+            continue;
+        }
+        if (in_array($n, $c['faits'], true)) $faits[] = count($lignes);
+        $lignes[] = $x;
+    }
     $pdo = db();
     $pdo->beginTransaction();
-    $lignes = $c['lignes'];
-    if ($l['hors_cuisine']) {
-        $lignes[$i] = $l;
-        $pdo->prepare('UPDATE commandes SET lignes = ? WHERE id = ?')->execute([json_encode($lignes, JSON_UNESCAPED_UNICODE), $id]);
-        $pdo->commit();
-        return commande($id);
-    }
-    $garde = []; $faits = [];
-    foreach ($lignes as $n => $x) {
-        if ($n === $i) continue;
-        if (in_array($n, $c['faits'], true)) $faits[] = count($garde);
-        $garde[] = $x;
-    }
     $pdo->prepare('UPDATE commandes SET lignes = ?, faits = ? WHERE id = ?')
-        ->execute([json_encode($garde, JSON_UNESCAPED_UNICODE), json_encode($faits), $id]);
-    $nouv = inserer_suite($c, $c['table_nom'], [$l], $serveur);
+        ->execute([json_encode($lignes, JSON_UNESCAPED_UNICODE), json_encode($faits), $id]);
+    $retour = $cuisine ? inserer_suite($c, $c['table_nom'], array_values($cuisine), $serveur) : $id;
     $pdo->commit();
-    return commande($nouv);
+    return commande($retour);
 }
 
 /** Déplace une table vers une autre ; si l'autre est déjà installée, les deux additions sont regroupées. */
