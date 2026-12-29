@@ -519,3 +519,12 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 /* Mode test (aucune impression) */
 .alerte.alerte-test{display:block;width:100%;border:0;border-bottom:1px solid #e8c56a;font:inherit;font-weight:600;background:#fff3c4;color:#5a4300;cursor:pointer}
 .menu-plus .btn.test-on{border-color:#d4a106;background:#fff3c4}
+/* Cadeau de la roue : petit bouton de l'accueil et fenêtre de validation */
+.petit-choix{grid-column:1/-1;justify-self:center;display:inline-flex;align-items:center;gap:.5em;min-height:48px;padding:.5em 1.3em;border:1.5px solid var(--or);border-radius:999px;background:var(--carte);font:inherit;font-weight:700;color:inherit}
+.petit-choix .ico{font-size:1.4rem}
+.petit-choix:active{transform:scale(.98)}
+.code-cadeau{display:flex;align-items:center;gap:.4em;margin-top:.25em;font:700 1.5rem ui-monospace,Menlo,Consolas,monospace}
+.champ .code-cadeau input{flex:1;min-width:0;margin:0;font:inherit;letter-spacing:.12em}
+.lot-cadeau{background:#fbf3d9;border:1.5px solid var(--or);border-radius:14px;padding:.8em 1em;margin:.6em 0 .9em;text-align:center}
+.lot-cadeau b{display:block;font:700 1.35rem Georgia,serif}
+.lot-cadeau small{color:var(--gris)}

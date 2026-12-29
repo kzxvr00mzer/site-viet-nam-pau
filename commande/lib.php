@@ -964,6 +964,7 @@ function ticket_blocs(array $c, string $type): array {
         $b[] = compact('t', 'taille', 'gras', 'centre', 'inverse', 'retrait');
     };
     $trait = function () use ($ajoute) { $ajoute('---'); };
+    if ($type === 'cadeau' && isset($c['blocs'])) return $c['blocs'];  // ticket déjà composé, voir ticket_cadeau()
     // Ligne de plat : en gras, en MAJUSCULES et en grand, au-dessus comme en dessous du trait plein (demande de Kevin).
     // Majuscules sans accents : « RIZ A LA THAILANDAISE » (les capitales accentuées ne sont pas sûres sur toutes les imprimantes).
     $plat = function (string $t, bool $gras, int $retrait = 0) use ($ajoute, &$b) {
@@ -971,6 +972,19 @@ function ticket_blocs(array $c, string $type): array {
         $t = preg_replace(['/^(\d+) X /u', '/\((\d+)P\)/u'], ['$1 x ', '($1p)'], $t) ?? $t;  // « 2 x … (4p) » reste en minuscules
         $ajoute($t, 2, true, false, false, $retrait); $b[count($b) - 1]['plat'] = true;
     };
+    if ($type === 'cadeau') {  // cadeau de la roue validé dans l'appli : la cuisine doit voir que c'est un cadeau (demande de Kevin)
+        $nom = mb_strtoupper($c['client']);
+        $ajoute(' CADEAU ', 3, true, true, true);
+        if ($c['mode'] === 'emporter' && $nom !== '') {
+            $ajoute($nom, 3, false);
+            $b[count($b) - 1]['badge'] = 'Emporter'; $b[count($b) - 1]['droite'] = ' ';
+        } else $plat($c['mode'] === 'emporter' ? 'Emporter' : 'Sur place' . ($nom !== '' ? ' - ' . $nom : ''), true);
+        $ajoute(implode(' - ', array_filter([$c['heure'], $c['serveur'], $c['code']])));
+        $trait();
+        $plat($c['lot'], true);
+        $trait();
+        return $b;
+    }
     if ($type === 'test') {
         $ajoute('TEST OK', 3, true, true);
         $ajoute('Le Vietnam Pau - appli commandes', 1, false, true);
@@ -1261,6 +1275,22 @@ function ticket_png(array $c, string $type, int $largeur = 576): string {
 
 /* ---------- File d'attente des tickets (commune aux imprimantes Epson et Star) ---------- */
 
+/** La commande d'un ticket ; pour un cadeau de la roue (sans commande), ce qu'il faut pour l'imprimer et l'afficher. */
+function commande_du_ticket(array $t): ?array {
+    if ($t['type'] === 'test') return ['suite' => 0];
+    if ($t['type'] !== 'cadeau') return commande((int)$t['commande_id']);
+    $blocs = json_decode((string)$t['contenu'], true);
+    return is_array($blocs) ? ['suite' => 0, 'blocs' => $blocs, 'table_nom' => 'Cadeau de la roue', 'mode' => 'cadeau', 'canal' => '', 'serveur' => ''] : null;
+}
+
+/** Ticket cuisine d'un cadeau de la roue : hors commandes, donc ni tables, ni archives, ni statistiques. Renvoie son id. */
+function ticket_cadeau(array $blocs, bool $reimpression = false): int {
+    if ($reimpression && trim($blocs[0]['t'] ?? '') !== 'RÉIMPRESSION') array_unshift($blocs, ['t' => ' RÉIMPRESSION ', 'taille' => 1, 'gras' => true, 'centre' => true, 'inverse' => true, 'retrait' => 0]);
+    db()->prepare('INSERT INTO tickets (commande_id, type, cree, etat, contenu) VALUES (0, "cadeau", ?, ?, ?)')
+        ->execute([time(), impression_reelle() ? 'attente' : 'fictif', json_encode($blocs, JSON_UNESCAPED_UNICODE)]);
+    return (int)db()->lastInsertId();
+}
+
 /** Prend jusqu'à $max tickets à imprimer et les marque « envoyé ». */
 function prendre_tickets(int $max): array {
     $pdo = db();
@@ -1271,7 +1301,7 @@ function prendre_tickets(int $max): array {
     $st->execute([time() - RENVOI_SECONDES]);
     $tickets = [];
     foreach ($st->fetchAll() as $t) {
-        $c = $t['type'] === 'test' ? ['suite' => 0] : commande((int)$t['commande_id']);
+        $c = commande_du_ticket($t);
         if (!$c) { $pdo->prepare('UPDATE tickets SET etat = "erreur", erreur = "commande introuvable" WHERE id = ?')->execute([$t['id']]); continue; }
         $pdo->prepare('UPDATE tickets SET etat = "envoye", envoye = ? WHERE id = ?')->execute([time(), $t['id']]);
         if (empty($t['contenu']) && $t['type'] !== 'test')
@@ -1308,7 +1338,7 @@ function tickets_du_jour(?array $ids = null): array {
     $st->execute([strtotime('today')]);
     $res = [];
     foreach ($st->fetchAll() as $t) {
-        $c = commande((int)$t['commande_id']);
+        $c = commande_du_ticket($t);
         if (!$c) continue;
         $blocs = $t['contenu'] ? json_decode($t['contenu'], true) : null;
         $res[] = ['id' => (int)$t['id'], 'commande' => (int)$t['commande_id'], 'type' => $t['type'], 'heure' => date('H:i', (int)$t['cree']),
@@ -1335,7 +1365,7 @@ function ticket_par_id(int $id): ?array {
     $st->execute([$id]);
     $t = $st->fetch();
     if (!$t) return null;
-    $c = $t['type'] === 'test' ? ['suite' => 0] : commande((int)$t['commande_id']);
+    $c = commande_du_ticket($t);
     return $c ? ['ticket' => $t, 'commande' => $c] : null;
 }
 
@@ -1383,6 +1413,12 @@ function roue_db(): PDO {
             $pdo->exec('ALTER TABLE roue ADD COLUMN detail TEXT DEFAULT ""');
             $maj = $pdo->prepare('UPDATE roue SET nom = ?, detail = ? WHERE lot = ? AND nom = ""');
             foreach (ROUE_LOTS as $i => $l) $maj->execute([$l[0], $l[1], $i]);
+        }
+        // Validé depuis l'accueil de l'appli : sur place / à emporter, nom facultatif, ticket cuisine.
+        if (!in_array('remis_mode', $cols, true)) {
+            $pdo->exec('ALTER TABLE roue ADD COLUMN remis_mode TEXT DEFAULT ""');
+            $pdo->exec('ALTER TABLE roue ADD COLUMN remis_nom TEXT DEFAULT ""');
+            $pdo->exec('ALTER TABLE roue ADD COLUMN remis_ticket INTEGER DEFAULT 0');
         }
         $ok = true;
     }
@@ -1463,6 +1499,11 @@ function roue_code_valide($code): string {
     return preg_match('/^' . ROUE_PREFIXE . '\d{4,5}$/', $c) ? $c : '';
 }
 
+/** Pour l'appli seulement : avec le nom du client et sur place / à emporter (roue.php est ouvert à tous, il ne doit pas les donner). */
+function roue_formater_appli(array $r): array {
+    return roue_formater($r) + ['remis_mode' => (string)$r['remis_mode'], 'remis_nom' => (string)$r['remis_nom']];
+}
+
 function roue_ticket($code): ?array {
     $code = roue_code_valide($code);
     if ($code === '') return null;
@@ -1506,12 +1547,19 @@ function roue_tour(): int {
 }
 
 /** Le restaurant remet le lot : le ticket passe « utilisé » (une seule fois). */
-function roue_valider($code, string $par): array {
+function roue_valider($code, string $par, string $mode = '', string $nom = '', string $serveur = ''): array {
     $t = roue_ticket($code);
     if (!$t) throw new InvalidArgumentException('Code inconnu : ce ticket n\'a pas été tiré sur notre roue.');
     if ($t['statut'] === 'utilise') throw new InvalidArgumentException('Déjà utilisé le ' . date('d/m/Y à H\hi', $t['utilise']) . '.');
     if ($t['statut'] === 'expire') throw new InvalidArgumentException('Ticket expiré depuis le ' . date('d/m/Y', $t['expire']) . '.');
-    roue_db()->prepare('UPDATE roue SET utilise = ?, valide_par = ? WHERE code = ? AND utilise = 0')->execute([time(), $par, $t['code']]);
+    $nom = $mode !== '' ? texte_court($nom, 20) : '';
+    $st = roue_db()->prepare('UPDATE roue SET utilise = ?, valide_par = ?, remis_mode = ?, remis_nom = ?, remis_ticket = 0 WHERE code = ? AND utilise = 0');
+    $st->execute([time(), $par, $mode, $nom, $t['code']]);
+    if (!$st->rowCount()) throw new InvalidArgumentException('Déjà utilisé.');  // validé au même instant sur un autre téléphone : un seul ticket
+    if ($mode !== '') {  // depuis l'appli de Pau : ticket « CADEAU » en cuisine (demande de Kevin)
+        $id = ticket_cadeau(ticket_blocs(['mode' => $mode, 'client' => $nom, 'heure' => date('H\hi'), 'serveur' => texte_court($serveur, 20), 'code' => $t['code'], 'lot' => $t['nom']], 'cadeau'));
+        roue_db()->prepare('UPDATE roue SET remis_ticket = ? WHERE code = ?')->execute([$id, $t['code']]);
+    }
     return roue_ticket($t['code']);
 }
 
@@ -1520,7 +1568,9 @@ function roue_annuler($code): array {
     $t = roue_ticket($code);
     if (!$t) throw new InvalidArgumentException('Code inconnu.');
     if ($t['statut'] !== 'utilise') throw new InvalidArgumentException('Ce ticket n\'est pas validé.');
-    roue_db()->prepare('UPDATE roue SET utilise = 0, valide_par = \'\' WHERE code = ?')->execute([$t['code']]);
+    // Ticket cuisine pas encore pris par l'imprimante : il ne sortira pas.
+    roue_db()->prepare('DELETE FROM tickets WHERE type = "cadeau" AND etat IN ("attente", "fictif") AND id = (SELECT remis_ticket FROM roue WHERE code = ?)')->execute([$t['code']]);
+    roue_db()->prepare('UPDATE roue SET utilise = 0, valide_par = \'\', remis_mode = \'\', remis_nom = \'\', remis_ticket = 0 WHERE code = ?')->execute([$t['code']]);
     return roue_ticket($t['code']);
 }
 
@@ -1542,7 +1592,7 @@ function roue_liste(string $q = ''): array {
         $st = $pdo->prepare('SELECT * FROM roue WHERE code LIKE ? ORDER BY cree DESC LIMIT 200');
         $st->execute(['%' . $q . '%']);
     } else $st = $pdo->query('SELECT * FROM roue ORDER BY cree DESC LIMIT 200');
-    $tickets = array_map('roue_formater', $st->fetchAll());
+    $tickets = array_map('roue_formater_appli', $st->fetchAll());
     $stats = ['total' => 0, 'utilises' => 0, 'aujourdhui' => 0, 'parlot' => []];
     $minuit = strtotime('today');
     foreach ($pdo->query('SELECT lot, nom, cree, utilise FROM roue')->fetchAll() as $r) {
