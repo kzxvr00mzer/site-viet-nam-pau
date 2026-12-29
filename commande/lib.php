@@ -1089,6 +1089,7 @@ function ticket_blocs(array $c, string $type): array {
     $plat = function (string $t, bool $gras, int $retrait = 0) use ($ajoute, &$b) {
         $t = strtr(mb_strtoupper($t), ['À'=>'A','Â'=>'A','Ä'=>'A','É'=>'E','È'=>'E','Ê'=>'E','Ë'=>'E','Î'=>'I','Ï'=>'I','Ô'=>'O','Ö'=>'O','Ù'=>'U','Û'=>'U','Ü'=>'U','Ç'=>'C','Œ'=>'OE','Æ'=>'AE']);
         $t = preg_replace(['/^(\d+) X /u', '/\((\d+)P\)/u'], ['$1 x ', '($1p)'], $t) ?? $t;  // « 2 x … (4p) » reste en minuscules
+        $t = str_replace('NOUILLES DE PORC AUX LEGUMES', 'NOUILLES PORC LEGUMES', $t);  // nom court, sur le ticket seulement (demande de Kevin)
         $ajoute($t, 2, true, false, false, $retrait); $b[count($b) - 1]['plat'] = true;
     };
     if ($type === 'cadeau') {  // cadeau de la roue validé dans l'appli : la cuisine doit voir que c'est un cadeau (demande de Kevin)
@@ -1346,6 +1347,7 @@ function ticket_xml(array $c, string $type): string {
         if (!empty($b['plat'])) {  // plat en double largeur et double hauteur (24 caractères par ligne), coupé entre les mots, suite alignée après « 2 x »
             $dec = str_repeat('  ', $b['retrait']);  // 2 caractères doubles = 4 normaux, comme les autres retraits
             $retrait = mb_strlen($dec) + (preg_match('/^\d+ x /', $b['t'], $m) ? mb_strlen($m[0]) : 0);
+            if (mb_strlen($dec . $b['t']) === intdiv(EPSON_COLS, 2) + 1) $b['t'] = preg_replace('/^(\d+) x /', '$1x ', $b['t']);  // un caractère de trop : « 3x NOUILLES PORC LEGUMES » tient sur une ligne
             foreach (couper_mots($dec . $b['t'], intdiv(EPSON_COLS, 2), $retrait) as $l)
                 $x .= '<text align="left" dw="true" dh="true" em="true" reverse="false">' . x($l) . '&#10;</text>';
             $x .= '<text dw="false" dh="false" em="false"/>';
