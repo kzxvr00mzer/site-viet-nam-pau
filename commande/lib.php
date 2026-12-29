@@ -650,7 +650,8 @@ function creer_commande(array $d, array $opts = []): array {
     $jour = $opts['jour'] ?? date('Y-m-d');
     $cree = (int)($opts['cree'] ?? time());
     $pdo = db();
-    $pdo->beginTransaction();
+    $apercu = !empty($opts['apercu']);  // transaction ouverte puis annulée par apercu_commande()
+    if (!$apercu) $pdo->beginTransaction();
     $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM commandes WHERE jour = ?');
     $st->execute([$jour]);
     $numero = (int)$st->fetchColumn();
@@ -679,9 +680,26 @@ function creer_commande(array $d, array $opts = []): array {
                    $cuisine, $cuisine ? 'en_cours' : 'servie', $cle, $canal]);
     $id = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE commandes SET seance = ? WHERE id = ?')->execute([$seance ?: $id, $id]);
-    if ($cuisine && $jour === date('Y-m-d')) ticket_a_imprimer($id);
-    $pdo->commit();
+    if (!$apercu && $cuisine && $jour === date('Y-m-d')) ticket_a_imprimer($id);
+    if (!$apercu) $pdo->commit();
     return commande($id);
+}
+
+/**
+ * Ticket cuisine d'une commande pas encore envoyée : la commande est vraiment créée (mêmes règles, même ticket),
+ * dans une transaction toujours annulée. Rien n'est gardé, rien n'est imprimé. [] : rien pour la cuisine.
+ */
+function apercu_commande(array $d): array {
+    unset($d['cle']);
+    if (mode_valide($d['mode'] ?? '') === 'emporter' && trim((string)($d['table'] ?? '')) === '') $d['table'] = '(nom du client)';  // nom demandé à la fin
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $c = creer_commande($d, ['apercu' => true]);
+        return $c['cuisine'] ? ticket_blocs($c, 'commande') : [];
+    } finally {
+        $pdo->rollBack();
+    }
 }
 
 function commande(int $id): ?array {

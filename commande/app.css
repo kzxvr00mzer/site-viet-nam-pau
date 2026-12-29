@@ -10,6 +10,8 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:.2em 0 .5em}
 .btn.principal:active{background:var(--rouge-f)}
 .btn.principal[disabled]{opacity:.6}
 .btn.large{display:block;width:100%;margin:.5em 0;font-size:1.05rem}
+.envoi-test{display:flex;gap:.5em;margin:.5em 0}
+.envoi-test .btn.large{flex:1 1 0;min-width:0;margin:0;padding-left:.5em;padding-right:.5em}
 .btn.petit{min-height:36px;padding:.4em .8em;font-size:.9rem}
 .btn.danger{color:var(--rouge);border-color:#e8b9b9}
 .btn.lien{border:0;background:none;color:var(--gris);text-decoration:underline;display:block;margin:.8em auto}

@@ -348,6 +348,19 @@ function libelleLigne(l, menu = l.menu) {
 const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const heureDans = min => hhmm(new Date(Date.now() + min * 60000));
 
+/** « Envoyer en cuisine » et, en mode test seulement, l'aperçu du ticket à côté (demande de Kevin). */
+function boutonsEnvoi(b) {
+  const envoyer = `<button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(horsLigne) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>`;
+  if (!(S.imprimante && S.imprimante.test)) return envoyer;
+  return `<div class="envoi-test"><button class="btn large" data-a="apercu-panier" ${S.envoi ? 'disabled' : ''}>🧾 Aperçu du ticket</button>${envoyer}</div>`;
+}
+
+/** La commande en cours, telle qu'elle est envoyée au serveur. */
+function corpsCommande(b) {
+  return { mode: b.mode, canal: b.mode === 'emporter' ? b.canal || '' : '', table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
+    lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, libres: l.libres || [], supps: l.supps || [], parfums: l.parfums || [], note: l.note, suivre: b.mode === 'place' && !!l.suivre, ...(l.groupe ? { part: l.part, groupe: l.groupe } : {}) })) };
+}
+
 function contenuPanier(dansFeuille) {
   const b = S.brouillon;
   const titre = b.mode === 'place' ? `${esc(nomTable(b.table))}${b.couverts ? ` · ${b.couverts} couverts` : ''}` : libGenre(b);
@@ -373,7 +386,7 @@ function contenuPanier(dansFeuille) {
       </div>${b.retrait ? reglageHeure : ''}</div>`}` : ''}
     <label class="champ">Note pour la cuisine<input type="text" maxlength="200" data-champ="note-cmd" value="${esc(b.note)}" placeholder="allergie, enfant, servir les entrées d'abord…"></label>
     <p class="total">Total indicatif <b>${euro(total())}</b></p>
-    <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.length && b.lignes.every(horsLigne) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
+    ${boutonsEnvoi(b)}
     <button class="btn lien" data-a="vider">Vider la commande</button>`;
 }
 
@@ -577,7 +590,7 @@ function feuille() {
     contenu = `<h3>À emporter · nom du client</h3>
       <input type="text" class="nom-client" data-champ="client" maxlength="20" value="${esc(b.client)}" placeholder="ex. : M. Martin" aria-label="Nom du client" autocomplete="off" enterkeyhint="send">
       <p class="aide">${nbArticles()} article${nbArticles() > 1 ? 's' : ''} · ${euro(total())} · ${b.retrait ? 'retrait à ' + esc(b.retrait.replace(':', 'h')) : 'dès que prêt'}</p>
-      <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.every(horsLigne) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
+      ${boutonsEnvoi(b)}
       <button class="btn lien" data-a="fermer">Revenir à la commande</button>`;
   } else if (f.type === 'cadeau') {
     contenu = `<h3>🎁 Cadeau de la roue</h3>
@@ -637,6 +650,11 @@ function feuille() {
       ${f.blocs ? ticketHtml(f.blocs) : '<p class="vide petit">Chargement…</p>'}
       <button class="btn principal large" data-a="reimprimer" data-id="${f.id}">🖨 Réimprimer le ticket</button>
       ${S.imprimante && S.imprimante.test ? '<p class="aide">Mode test : rien ne sortira de l\'imprimante.</p>' : S.imprimante && !S.imprimante.active ? '<p class="aide">Imprimante désactivée dans Réglages : rien ne sortira.</p>' : ''}`;
+  } else if (f.type === 'apercu-panier') {
+    contenu = `<h3>Aperçu du ticket</h3>
+      ${!f.blocs ? '<p class="vide petit">Chargement…</p>' : !f.blocs.length ? '<p class="aide">Rien pour la cuisine (boissons, glaces) : aucun ticket ne serait imprimé.</p>'
+        : `<p class="aide">Ce que l'imprimante sortirait en cuisine. La commande n'est pas encore envoyée.</p>${ticketHtml(f.blocs)}`}
+      <button class="btn principal large" data-a="fermer">Revenir à la commande</button>`;
   } else if (f.type === 'table') {
     const cmds = (f.commandes || []).filter(c => c.etat !== 'annulee');
     const couv = Math.max(0, ...cmds.map(c => c.couverts || 0));
@@ -1761,9 +1779,7 @@ const actions = {
     if (nomALaFin(b) && !(S.feuille && S.feuille.type === 'nom')) { S.feuille = { type: 'nom', retour: !!S.feuille }; S.focus = '.nom-client'; rendre(); return; }
     if (b.mode === 'emporter' && !b.client.trim()) { toast('Indiquez le nom du client.', 'alerte'); S.focus = '[data-champ="client"]'; rendre(); return; }
     S.envoi = true; rendre();
-    const corps = { cle: 'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
-      mode: b.mode, canal: b.mode === 'emporter' ? b.canal || '' : '', table: b.mode === 'place' ? b.table : b.client.trim(), retrait: b.retrait, couverts: b.couverts, note: b.note, serveur: LS.get('serveur', ''),
-      lignes: b.lignes.map(l => ({ id: l.id, nom: l.nom, detail: l.detail || '', prix: l.prix, qte: l.qte, choix: l.choix, libres: l.libres || [], supps: l.supps || [], parfums: l.parfums || [], note: l.note, suivre: b.mode === 'place' && !!l.suivre, ...(l.groupe ? { part: l.part, groupe: l.groupe } : {}) })) };
+    const corps = { cle: 'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10), ...corpsCommande(b) };
     const vider = () => { S.brouillon = vide(); sauver(); S.feuille = null; S.cat = null; S.recherche = ''; };
     try {
       const j = await api('commander', corps);
@@ -1816,7 +1832,15 @@ const actions = {
     catch (e) { toast(e.message, 'alerte'); }
     S.feuille = null; await rafraichir(); rendre();
   },
-  fermer() { S.feuille = (S.feuille && ['note', 'nom'].includes(S.feuille.type) && S.feuille.retour) ? { type: 'panier' } : null; rendre(); },
+  /** Mode test : le ticket de la commande en cours, sans l'envoyer ni l'enregistrer. */
+  async 'apercu-panier'() {
+    const f = { type: 'apercu-panier', blocs: null, avant: S.feuille };
+    S.feuille = f; rendre();
+    try { const j = await api('ticket_apercu', corpsCommande(S.brouillon)); f.blocs = j.blocs; }
+    catch (e) { if (S.feuille === f) S.feuille = f.avant; toast(e.message, 'alerte'); }
+    if (S.feuille === f || S.feuille === f.avant) rendre();
+  },
+  fermer() { if (S.feuille && S.feuille.type === 'apercu-panier') { S.feuille = S.feuille.avant; rendre(); return; } S.feuille = (S.feuille && ['note', 'nom'].includes(S.feuille.type) && S.feuille.retour) ? { type: 'panier' } : null; rendre(); },
   async statut(el) {
     const id = +el.dataset.id, e = el.dataset.e;
     if (e === 'annulee' && !confirm('Annuler cette commande ?')) return;
