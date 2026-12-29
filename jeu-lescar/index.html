@@ -237,8 +237,7 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
     <h2 id="a-title">Après votre avis, revenez ici&nbsp;! 🎁</h2>
     <p>Google ne vous ramène pas tout seul. Pour tourner la roue&nbsp;:</p>
     <ol class="retour">
-      <li><span aria-hidden="true">←</span><div>Touchez la <b>flèche retour</b> de votre téléphone</div></li>
-      <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M8 8V3.500h12.500V16H16M3.500 8H16v12.500H3.500z"/></svg></span><div>Ça ne marche pas&nbsp;? Revenez à <b>l'onglet d'avant</b>, dans votre navigateur</div></li>
+      <li><span aria-hidden="true">←</span><div>Appuyez sur <b>«&nbsp;Précédent&nbsp;»</b>, la flèche retour de votre téléphone</div></li>
       <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path fill="currentColor" d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg></span><div>Sinon, <b>scannez à nouveau le QR code</b>&nbsp;: votre roue vous attend</div></li>
     </ol>
     <a class="btn btn-gold" id="go-google" href="https://g.page/r/Cd5dc6661yj8EAE/review" target="_blank" rel="noopener">J'ai compris, donner mon avis</a>
@@ -344,7 +343,7 @@ body.apercu::before, .apercu .brand, .apercu .steps, .apercu #s2 > :not(.wheel-w
   $("go-google").addEventListener("click", function () {
     var c = store.get(KEY_CLICK);
     if (!c) { c = Date.now(); store.set(KEY_CLICK, c); }
-    document.title = "🎁 Votre roue vous attend !";      // l'onglet se retrouve facilement
+    document.title = "🎁 Votre roue vous attend !";      // la page se retrouve facilement
     setTimeout(function () { $("modal-avis").classList.remove("is-open"); }, 400);
     startCountdown(c);
   });
