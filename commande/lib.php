@@ -1096,6 +1096,8 @@ function nom_court(string $nom): string {
     if (preg_match('/^soupe (aux )?nouilles (aux|et|avec) raviolis( au porc)?$/iu', $nom)) return 'Soupe nouilles raviolis';
     if (preg_match('/^ha kao .*\+ *xiu mai/iu', $nom)) return 'Ha kao + xiu mai';  // sans les « (3 pcs) »
     if (preg_match('/^nouilles (de )?porc (aux )?légumes$/iu', $nom)) return 'Nouille porc légume';  // sans S, pour tenir sur une ligne en grand (demande de Kevin)
+    if (preg_match('/^assortiment (de )?brochettes$/iu', $nom)) return 'Assortiment brochette';  // idem
+    if (preg_match('/^nems porc et crabe\b/iu', $nom)) return preg_replace('/ et /iu', ' & ', $nom, 1);  // idem
     if (preg_match('/^riz à la thaïlandaise$/iu', $nom)) return 'Riz thaï';  // demande de Kevin
     return preg_replace('/(?<!\bfruits)(?<!\bnouilles)(?<!\bvermicelles) (au|aux|de)(?= )|(?<=\bnouilles|\bvermicelles) (au|aux|de)(?= (?!riz\b))/iu', '', $nom) ?? $nom;
 }
@@ -1104,7 +1106,7 @@ function nom_court(string $nom): string {
 function ticket_blocs(array $c, string $type): array {
     $b = [];
     $ajoute = function (string $t, int $taille = 1, bool $gras = false, bool $centre = false, bool $inverse = false, int $retrait = 0) use (&$b) {
-        $t = preg_replace('/\((\d+)\s*pcs?\.?\)/iu', '($1p)', $t) ?? $t;  // « (4 pcs) » → « (4p) » : ticket plus court (demande de Kevin)
+        $t = preg_replace('/\((\d+)\s*(?:pcs?\.?|pi[eè]ces?)\)/iu', '$1P', $t) ?? $t;  // « (4 pcs) » → « 4P » : ticket plus court, sans parenthèses (demande de Kevin)
         $b[] = compact('t', 'taille', 'gras', 'centre', 'inverse', 'retrait');
     };
     $trait = function () use ($ajoute) { $ajoute('---'); };
@@ -1113,8 +1115,13 @@ function ticket_blocs(array $c, string $type): array {
     // Majuscules sans accents : « RIZ A LA THAILANDAISE » (les capitales accentuées ne sont pas sûres sur toutes les imprimantes).
     $plat = function (string $t, bool $gras, int $retrait = 0) use ($ajoute, &$b) {
         $t = strtr(mb_strtoupper($t), ['À'=>'A','Â'=>'A','Ä'=>'A','É'=>'E','È'=>'E','Ê'=>'E','Ë'=>'E','Î'=>'I','Ï'=>'I','Ô'=>'O','Ö'=>'O','Ù'=>'U','Û'=>'U','Ü'=>'U','Ç'=>'C','Œ'=>'OE','Æ'=>'AE']);
-        $t = preg_replace(['/^(\d+) X /u', '/\((\d+)P\)/u'], ['$1 x ', '($1p)'], $t) ?? $t;  // « 2 x … (4p) » reste en minuscules
+        $t = preg_replace('/^(\d+) X /u', '$1 x ', $t) ?? $t;  // « 2 x » reste en minuscules
         $ajoute($t, 2, true, false, false, $retrait); $b[count($b) - 1]['plat'] = true;
+        // Trop long pour la ligne (24 caractères) : « 1 x » collé (« 1x ASSORTIMENT BROCHETTE »), puis pour les « … 4P » sans les S (« RAVIOLI FRIT PORC 4P ») ;
+        // si ça ne suffit pas, le nom reste entier et passe à la ligne (demande de Kevin).
+        $t = $b[count($b) - 1]['t']; $essais = [$t, preg_replace('/^(\d+) x /', '$1x ', $t)];
+        if (preg_match('/^\d+ x .* \d+P$/', $t)) foreach ([0, 1] as $i) $essais[] = preg_replace('/(?<=[A-Z]{3})S\b/', '', $essais[$i]);
+        foreach ($essais as $e) if (2 * $retrait + mb_strlen($e) <= intdiv(EPSON_COLS, 2)) { $b[count($b) - 1]['t'] = $e; break; }
     };
     if ($type === 'cadeau') {  // cadeau de la roue validé dans l'appli : la cuisine doit voir que c'est un cadeau (demande de Kevin)
         $nom = mb_strtoupper($c['client']);
@@ -1375,7 +1382,6 @@ function ticket_xml(array $c, string $type): string {
         if (!empty($b['plat'])) {  // plat en double largeur et double hauteur (24 caractères par ligne ; toutes les lignes à la même taille, demande de Kevin), coupé entre les mots, suite alignée après « 2 x »
             $dec = str_repeat('  ', $b['retrait']);  // 2 caractères doubles = 4 normaux, comme les autres retraits
             $retrait = mb_strlen($dec) + (preg_match('/^\d+ x /', $b['t'], $m) ? mb_strlen($m[0]) : 0);
-            if (mb_strlen($dec . $b['t']) === intdiv(EPSON_COLS, 2) + 1) $b['t'] = preg_replace('/^(\d+) x /', '$1x ', $b['t']);  // un caractère de trop : « 3x NOUILLES PORC LEGUMES » tient sur une ligne
             foreach (couper_mots($dec . $b['t'], intdiv(EPSON_COLS, 2), $retrait) as $l)
                 $x .= '<text align="left" dw="true" dh="true" em="true" reverse="false">' . x($l) . '&#10;</text>';
             $x .= '<text dw="false" dh="false" em="false"/>';
