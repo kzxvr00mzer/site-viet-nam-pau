@@ -186,6 +186,7 @@ function vueNouvelle() {
       <button class="grand-choix place" data-a="mode" data-m="place"><span class="ico">🍽</span><b>Sur place</b><small>Choisir la table</small></button>
       <button class="grand-choix emporter" data-a="mode" data-m="emporter"><span class="ico">🥡</span><b>À emporter</b><small>Carte à emporter</small></button>
       <button class="grand-choix uber" data-a="mode" data-m="uber"><span class="ico">🛵</span><b>Uber Eats</b><small>Carte à emporter</small></button>
+      <button class="petit-choix" data-a="cadeau"><span class="ico">🎁</span>Cadeau de la roue</button>
       ${S.derniere ? `<button class="btn" data-a="apercu" data-id="${S.derniere}">🧾 Voir le ticket de la dernière commande</button>` : ''}
       ${enCours ? `<button class="btn lien" data-a="vue" data-v="tables">${enCours} commande${enCours > 1 ? 's' : ''} en cours en cuisine</button>` : ''}
     </section>`;
@@ -465,6 +466,10 @@ function feuille() {
       <p class="aide">${nbArticles()} article${nbArticles() > 1 ? 's' : ''} · ${euro(total())} · ${b.retrait ? 'retrait à ' + esc(b.retrait.replace(':', 'h')) : 'dès que prêt'}</p>
       <button class="btn principal large envoyer" data-a="envoyer" ${S.envoi ? 'disabled' : ''}>${S.envoi ? 'Envoi…' : b.lignes.every(horsLigne) ? 'Enregistrer (pas en cuisine)' : 'Envoyer en cuisine'}</button>
       <button class="btn lien" data-a="fermer">Revenir à la commande</button>`;
+  } else if (f.type === 'cadeau') {
+    contenu = `<h3>🎁 Cadeau de la roue</h3>
+      <label class="champ">Code du ticket du client<span class="code-cadeau"><b>VN-</b><input type="text" inputmode="numeric" maxlength="8" data-champ="code-cadeau" value="${esc(f.code)}" placeholder="1234" autocomplete="off"></span></label>
+      <div id="cadeau-suite">${suiteCadeau()}</div>`;
   } else if (f.type === 'menu') {
     contenu = `<h3>Menu</h3>
       <div class="menu-plus">
@@ -614,9 +619,9 @@ function feuille() {
 const etatTicket = t => ({ imprime: `✓ imprimé${t.imprime_a ? ' à ' + t.imprime_a.replace(':', 'h') : ''}`, envoye: 'envoyé, en cours', attente: 'en attente d\'impression', erreur: '⚠ non imprimé' + (t.erreur ? ' (' + t.erreur + ')' : ''), expire: '⚠ non imprimé (imprimante hors ligne)', fictif: 'ticket fictif (pas d\'imprimante)' }[t.etat] || t.etat);
 function ticketJourHtml(t) {
   return `<div class="ticket-jour etat-${t.etat}">
-    <p class="ticket-entete"><b>${esc(t.mode === 'emporter' ? t.table : nomTable(t.table))}</b> · ${t.heure.replace(':', 'h')}${t.type === 'reimpression' ? ' · réimpression' : ''}${t.serveur ? ' · ' + esc(t.serveur) : ''}<span class="tk tk-${t.etat}">${etatTicket(t)}</span></p>
+    <p class="ticket-entete"><b>${t.type === 'cadeau' ? '🎁 ' : ''}${esc(t.mode === 'emporter' ? t.table : nomTable(t.table))}</b> · ${t.heure.replace(':', 'h')}${t.type === 'reimpression' ? ' · réimpression' : ''}${t.serveur ? ' · ' + esc(t.serveur) : ''}<span class="tk tk-${t.etat}">${etatTicket(t)}</span></p>
     ${ticketHtml(t.blocs)}
-    ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="reimprimer" data-id="${t.commande}">Réimprimer</button>` : ''}</div>`;
+    ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="${t.type === 'cadeau' ? 'reimprimer-cadeau' : 'reimprimer'}" data-id="${t.type === 'cadeau' ? t.id : t.commande}">Réimprimer</button>` : ''}</div>`;
 }
 /** Aperçu des tickets : chaque plat sur une ligne, police réduite jusqu'à ~78 % ; au-delà, sur 2 lignes (comme à l'impression). */
 function ajusterTickets(racine) {
@@ -760,7 +765,7 @@ function vueRoue() {
   const quand = s => new Date(s * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const ligne = t => `<li class="gain ${t.statut}">
       <div><b class="code">${esc(t.code)}</b> ${statut(t)}<br><span class="lot">${esc(t.nom)}</span>
-      <small>Tiré le ${quand(t.cree)}${t.utilise ? ` · remis le ${quand(t.utilise)}${t.valide_par === 'pin' ? ' (PIN)' : ''}` : t.statut === 'valide' ? ` · valable jusqu'au ${new Date((t.expire - 86400) * 1000).toLocaleDateString('fr-FR')}` : ''}</small></div>
+      <small>Tiré le ${quand(t.cree)}${t.utilise ? ` · remis le ${quand(t.utilise)}${t.valide_par === 'pin' ? ' (PIN)' : ''}${t.remis_mode ? ` · ${t.remis_mode === 'place' ? 'sur place' : 'à emporter'}` : ''}${t.remis_nom ? ` · ${esc(t.remis_nom)}` : ''}` : t.statut === 'valide' ? ` · valable jusqu'au ${new Date((t.expire - 86400) * 1000).toLocaleDateString('fr-FR')}` : ''}</small></div>
       <div class="gain-actions">${t.statut === 'valide' ? `<button class="btn petit principal" data-a="roue-valider" data-code="${esc(t.code)}">Remis ✓</button>` : t.statut === 'utilise' ? `<button class="btn petit" data-a="roue-devalider" data-code="${esc(t.code)}">↺ Annuler</button>` : ''}
         ${r.suppr === t.code ? '' : `<button class="btn petit danger" data-a="roue-suppr" data-code="${esc(t.code)}" aria-label="Supprimer le ticket ${esc(t.code)}">🗑 Supprimer</button>`}</div>
       ${r.suppr === t.code ? `<div class="gain-suppr"><label>Code PIN du personnel, pour supprimer ce ticket (le client pourra rejouer)<input class="pin-roue" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
@@ -773,8 +778,31 @@ function vueRoue() {
     ${st.total ? `<details><summary>Lots tirés</summary><ul class="lots-roue">${Object.entries(st.parlot).map(([n, k]) => `<li><b>${k}</b> ${esc(n)}</li>`).join('')}</ul></details>` : ''}
     ${recherche}
     ${d.tickets.length ? `<ul class="gains">${d.tickets.map(ligne).join('')}</ul>` : `<p class="vide petit">${r.q ? 'Aucun ticket avec ce code : il n\'a pas été tiré sur notre roue.' : 'Aucun tour de roue pour l\'instant.'}</p>`}
-    <p class="aide">Le client montre son ticket : vérifiez que le code est ici « À remettre », donnez le lot, puis touchez « Remis ✓ » (ou tapez le PIN sur son téléphone).</p>`;
+    <p class="aide">Le client montre son ticket : vérifiez que le code est ici « À remettre », puis touchez « Remis ✓ » : le ticket « CADEAU » sort en cuisine. (Avec le PIN tapé sur son téléphone, rien ne s'imprime.)</p>`;
 }
+/* Valider un cadeau (bouton de l'accueil) : code, sur place ou à emporter, nom facultatif, puis ticket « CADEAU » en cuisine (demande de Kevin). */
+function suiteCadeau() {
+  const f = S.feuille, t = f.ticket;
+  if (f.code.length < 4) return `<p class="aide">Tapez les chiffres du code affiché sur le téléphone du client.</p>`;
+  if (t === undefined) return `<p class="aide">Recherche…</p>`;
+  if (!t) return `<p class="alerte">Code inconnu : ce ticket n'a pas été tiré sur notre roue.</p>`;
+  const date = s => new Date(s * 1000).toLocaleDateString('fr-FR');
+  const lot = `<div class="lot-cadeau"><b>${esc(t.nom)}</b>${t.detail ? `<small>${esc(t.detail)}</small>` : ''}</div>`;
+  if (t.statut === 'utilise') return `${lot}<p class="alerte">Déjà utilisé le ${date(t.utilise)}.</p>`;
+  if (t.statut === 'expire') return `${lot}<p class="alerte">Ticket expiré depuis le ${date(t.expire)}.</p>`;
+  return `${lot}
+      <div class="choix-grille">${[['place', '🍽 Sur place'], ['emporter', '🥡 À emporter']].map(([m, n]) => `<button class="choix ${f.mode === m ? 'actif' : ''}" data-a="cadeau-mode" data-m="${m}" aria-pressed="${f.mode === m}">${n}</button>`).join('')}</div>
+      <label class="champ">${f.mode === 'place' ? 'Nom ou numéro de table' : 'Nom du client'} (facultatif)<input type="text" maxlength="20" data-champ="nom-cadeau" value="${esc(f.nom)}" autocomplete="off" enterkeyhint="done"></label>
+      <button class="btn principal large" data-a="cadeau-ok" ${f.envoi ? 'disabled' : ''}>${f.envoi ? 'Envoi…' : 'Valider et imprimer en cuisine'}</button>`;
+}
+function majCadeau() { const z = $app.querySelector('#cadeau-suite'); if (z) z.innerHTML = suiteCadeau(); }
+async function chercherCadeau() {
+  const f = S.feuille, code = f.code;
+  let t;
+  try { t = (await api('roue_ticket', { code: 'VN-' + code })).ticket; } catch (e) { toast(e.message, 'alerte'); return; }
+  if (S.feuille === f && f.code === code) { f.ticket = t; majCadeau(); }  // seule la suite est redessinée : le clavier reste ouvert
+}
+
 /* Réglage des lots de la roue : nom, précision, texte sur la roue, pourcentage (total 100 %). */
 const totalRoue = () => Math.round(S.roue.edit.reduce((t, l) => t + (parseFloat(String(l.pct).replace(',', '.')) || 0), 0) * 10) / 10;
 function vueRoueLots() {
@@ -1576,7 +1604,8 @@ const actions = {
     try { const j = await api('tickets_jour', ids ? { ids } : {}); if (S.feuille && S.feuille.type === 'tickets') { S.feuille.tickets = j.tickets; rendre(); } }
     catch (e) { toast(e.message, 'alerte'); }
   },
-  async reimprimer(el) { try { const j = await api('reimprimer', { id: +el.dataset.id }); toast(j.virtuel ? 'Mode test ou imprimante coupée : rien n\'est imprimé.' : 'Ticket renvoyé à l\'imprimante.'); } catch (e) { toast(e.message, 'alerte'); } S.feuille = null; rafraichir(); },
+  'reimprimer-cadeau'(el) { return actions.reimprimer(el, 'reimprimer_cadeau'); },
+  async reimprimer(el, a = 'reimprimer') { try { const j = await api(a, { id: +el.dataset.id }); toast(j.virtuel ? 'Mode test ou imprimante coupée : rien n\'est imprimé.' : 'Ticket renvoyé à l\'imprimante.'); } catch (e) { toast(e.message, 'alerte'); } S.feuille = null; rafraichir(); },
   'imprimer-ecran'(el) { const c = S.commandes.find(x => x.id === +el.dataset.id); S.feuille = null; rendre(); if (c) imprimerEcran(c); },
   terminees() { S.terminees = !S.terminees; rendre(); },
   filtre(el) { S.filtre = el.dataset.f; LS.set('filtre', S.filtre); rendre(); },
@@ -1589,15 +1618,27 @@ const actions = {
   async modele(el) { await option('imprimante_modele', el.value); },
   async 'sans-accents'(el) { await option('ticket_sans_accents', el.checked); },
   async test() { try { await api('test', {}); toast('Ticket de test envoyé : il sort dans quelques secondes si l\'imprimante est en ligne.'); } catch (e) { toast(e.message, 'alerte'); } },
-  async 'roue-valider'(el) {
-    const code = el.dataset.code;
-    if (!confirm(`Le gain ${code} a bien été remis au client ? Le ticket passera « utilisé ».`)) return;
-    try { await api('roue_valider', { code }); toast(code + ' : gain remis', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
-    chargerRoue();
+  cadeau() { S.feuille = { type: 'cadeau', code: '', ticket: undefined, mode: '', nom: '' }; S.focus = '[data-champ="code-cadeau"]'; rendre(); },
+  'cadeau-mode'(el) { S.feuille.mode = el.dataset.m; majCadeau(); },
+  async 'cadeau-ok'() {
+    const f = S.feuille;
+    if (f.envoi) return;
+    if (!f.mode) { toast('Choisissez « Sur place » ou « À emporter ».', 'alerte'); return; }
+    f.envoi = true; majCadeau();
+    try {
+      const j = await api('roue_valider', { code: f.ticket.code, mode: f.mode, nom: f.nom, serveur: LS.get('serveur', '') });
+      if (S.feuille === f) S.feuille = null;
+      toast('Cadeau validé : ' + j.ticket.nom + (j.virtuel ? ' (mode test ou imprimante coupée : rien n\'est imprimé)' : ', ticket envoyé en cuisine'), 'ok');
+      rendre();
+    } catch (e) { f.envoi = false; toast(e.message, 'alerte'); if (S.feuille === f) { majCadeau(); if (!e.reseau) chercherCadeau(); } }
+    if (S.vue === 'roue') chargerRoue();
+  },
+  'roue-valider'(el) {  // même fenêtre que depuis l'accueil, code déjà rempli
+    S.feuille = { type: 'cadeau', code: el.dataset.code.replace(/\D/g, ''), ticket: S.roue.data.tickets.find(t => t.code === el.dataset.code), mode: '', nom: '' }; rendre();
   },
   async 'roue-devalider'(el) {
     const code = el.dataset.code;
-    if (!confirm(`Annuler la validation de ${code} ? Le ticket redeviendra « à remettre ».`)) return;
+    if (!confirm(`Annuler la validation de ${code} ? Le ticket redeviendra « à remettre ». Si le ticket est déjà sorti en cuisine, prévenez la cuisine.`)) return;
     try { await api('roue_annuler', { code }); toast(code + ' : validation annulée', 'ok'); } catch (e) { toast(e.message, 'alerte'); }
     chargerRoue();
   },
@@ -1677,6 +1718,14 @@ $app.addEventListener('input', e => {
     clearTimeout(chercherClient.t); chercherClient.t = setTimeout(chercherClient, 300);
   }
   else if (c === 'lot' && S.roue.edit) { S.roue.edit[+el.dataset.i][el.dataset.k] = el.value; if (el.dataset.k === 'pct') majTotalRoue(); clearTimeout(envoyerApercu.t); envoyerApercu.t = setTimeout(envoyerApercu, 250); }
+  else if (c === 'code-cadeau') {
+    const f = S.feuille, code = el.value.replace(/\D/g, '').slice(0, 5);
+    if (el.value !== code) el.value = code;
+    if (code === f.code) return;
+    f.code = code; f.ticket = undefined; majCadeau();
+    clearTimeout(chercherCadeau.t); if (code.length >= 4) chercherCadeau.t = setTimeout(() => { if (S.feuille === f) chercherCadeau(); }, 250);
+  }
+  else if (c === 'nom-cadeau') S.feuille.nom = el.value;
   else if (c === 'q-roue') { S.roue.q = el.value; clearTimeout(chargerRoue.t); chargerRoue.t = setTimeout(chargerRoue, 300); }
   else if (c === 'recherche') { S.recherche = el.value; S.focus = '[data-champ="recherche"]'; rendre(); }
   else if (c === 'q-epuise') { S.feuille.q = el.value; S.focus = '[data-champ="q-epuise"]'; rendre(); }

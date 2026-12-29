@@ -124,7 +124,17 @@ try {
             set_reglage('roue_tour', (string)time());
             json_sortie(['ok' => true, 'tour' => roue_tour()]);
         case 'roue_valider':
-            json_sortie(['ticket' => roue_valider($d['code'] ?? '', 'appli')]);
+            $mode = (string)($d['mode'] ?? '');
+            if (!in_array($mode, ['place', 'emporter'], true)) json_sortie(['erreur' => 'Choisissez « Sur place » ou « À emporter ».'], 400);
+            json_sortie(['ticket' => roue_valider($d['code'] ?? '', 'appli', $mode, (string)($d['nom'] ?? ''), (string)($d['serveur'] ?? '')), 'virtuel' => !impression_reelle()]);
+        case 'roue_ticket':   // un code tapé à l'accueil : quel cadeau, encore valable ?
+            json_sortie(['ticket' => roue_ticket($d['code'] ?? '')]);
+        case 'reimprimer_cadeau':
+            $j = ticket_par_id((int)($d['id'] ?? 0));
+            if (!$j || $j['ticket']['type'] !== 'cadeau') json_sortie(['erreur' => 'Ticket introuvable.'], 404);
+            if (!impression_reelle()) json_sortie(['ok' => true, 'virtuel' => true]);
+            ticket_cadeau($j['commande']['blocs'], true);
+            json_sortie(['ok' => true]);
         case 'roue_annuler':  // annuler une validation faite par erreur
             json_sortie(['ticket' => roue_annuler($d['code'] ?? '')]);
         case 'roue_supprimer':  // ticket effacé pour de bon, code PIN demandé
