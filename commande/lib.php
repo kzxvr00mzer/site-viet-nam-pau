@@ -1321,12 +1321,20 @@ function ticket_xml(array $c, string $type): string {
             $x .= '<feed unit="8"/><image width="576" height="6" color="color_1" mode="mono">' . base64_encode(str_repeat("\xFF", 72 * 6)) . '</image><feed unit="10"/>';
             continue;
         }
-        if (!empty($b['badge']) && !empty($b['plat'])) {  // « MENU 50 » / « ENFANT » en blanc sur noir, double hauteur, puis le plat à sa taille habituelle sur la même ligne
+        if (!empty($b['badge']) && !empty($b['plat'])) {  // « MENU 50 » / « ENFANT » en blanc sur noir, aussi grand que le plat qui suit sur la même ligne (demande de Kevin)
+            $cols = intdiv(EPSON_COLS, 2);
             $badge = ' ' . $b['badge'] . ' ';
-            $pris = intdiv(mb_strlen($badge) + 2, 2);  // place prise, en caractères de double largeur
-            $lignes = couper_mots(str_repeat('#', $pris) . $b['t'], intdiv(EPSON_COLS, 2), $pris + (preg_match('/^\d+ x /', $b['t'], $m) ? mb_strlen($m[0]) : 0));
-            $x .= '<text align="left" dw="false" dh="true" em="true" reverse="true">' . x($badge) . '</text><text reverse="false">' . str_repeat(' ', $pris * 2 - mb_strlen($badge)) . '</text>';
-            foreach ($lignes as $n => $l) $x .= '<text dw="true" dh="true" em="true">' . x($n ? $l : mb_substr($l, $pris)) . '&#10;</text>';
+            if (mb_strlen($badge) + 1 + mb_strlen($b['t']) > $cols) $badge = $b['badge'];  // sans marges noires, « ENFANT N°1 1 x NEMS PORC » tient juste
+            $pris = mb_strlen($badge) + 1;
+            $x .= '<text align="left" dw="true" dh="true" em="true" reverse="true">' . x($badge) . '</text><text reverse="false">';
+            if ($pris > $cols - 8) { $x .= '&#10;'; $lignes = couper_mots($b['t'], $cols, 4); }  // nom de menu très long : seul sur sa ligne
+            else {
+                $x .= ' ';
+                $lignes = couper_mots(str_repeat('#', $pris) . $b['t'], $cols, 4);
+                $lignes[0] = mb_substr($lignes[0], $pris);
+            }
+            $x .= '</text>';
+            foreach ($lignes as $l) $x .= '<text dw="true" dh="true" em="true">' . x($l) . '&#10;</text>';
             $x .= '<text dw="false" dh="false" em="false"/>';
             continue;
         }
