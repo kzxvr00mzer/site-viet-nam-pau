@@ -611,7 +611,7 @@ function ligne_de_menu(array $plat, array $b, int $k, int $qte, int $rang, strin
         'note' => texte_court((string)($b['note'] ?? ''), 120),
         'prix' => $k === 0 && $plat['prix'] !== null ? round((float)$plat['prix'] + $sup + $prix_supps, 2) : $prix_supps,
         'rang' => $rang, 'cat' => $cat, 'boisson' => $label === 'Boisson', 'hors_cuisine' => !empty($o0['hc']) || $plus_tard, 'a_demander' => $plus_tard,
-        'menu' => $plat['court'] ?? $plat['nom'], 'part' => $k, 'groupe' => texte_court((string)($b['groupe'] ?? ''), 24),
+        'menu' => $plat['court'] ?? $plat['nom'], 'etape' => $label, 'part' => $k, 'groupe' => texte_court((string)($b['groupe'] ?? ''), 24),
         'suivre' => !empty($b['suivre']) && !$plus_tard,
     ];
 }
@@ -1025,6 +1025,50 @@ function etat_imprimante(): array {
 /* Le contenu du ticket est décrit une seule fois (ticket_blocs), puis rendu soit en
    ePOS-Print XML pour les Epson, soit en image PNG pour les Star (CloudPRNT). */
 
+/** Accompagnement ou garniture d'un menu éclaté, à imprimer avec son plat. L'étape est cherchée dans la carte pour les commandes d'avant « etape ». */
+function est_accompagnement(array $l): bool {
+    $etape = $l['etape'] ?? null;
+    if ($etape === null) {
+        $p = plats_index('place')[$l['id'] ?? ''][0] ?? [];
+        $i = parts_menu($p)[(int)($l['part'] ?? 0)][0] ?? null;
+        $etape = $i === null ? '' : $p['choix'][$i]['label'];
+    }
+    return (bool)preg_match('/accompagnement|garniture/iu', (string)$etape);
+}
+
+/**
+ * Bas du ticket (plats à envoyer après), demande de Kevin : pas de nom de menu, juste les plats ;
+ * l'accompagnement est écrit sous son plat (« > FRITES ») et le tout est marqué « lie », pour être séparé des autres par des traits.
+ * Exception : « Plats » du menu 50, qui ne veut rien dire sans son menu.
+ */
+function plats_sans_menu(array $lignes): array {
+    $res = []; $accomps = [];
+    foreach ($lignes as $l) {
+        if (empty($l['menu'])) {
+            if (in_array($l['cat'] ?? '', CATS_MENUS, true) && !$l['options']) $l['cat'] = '';  // article ajouté à la main dans « Menus »
+            $res[] = $l; continue;
+        }
+        if (nom_generique($l['nom'])) { $res[] = $l; continue; }
+        if (est_accompagnement($l)) { $accomps[] = $l; continue; }
+        $l['cle'] = cle_menu($l);
+        $res[] = $l;
+    }
+    foreach ($accomps as $a) {  // rattaché au plat du même menu qui le précède dans les étapes ; sans plat ici, il reste seul
+        $i = null;
+        foreach ($res as $n => $l) if (($l['cle'] ?? '') === cle_menu($a) && $l['part'] < $a['part'] && ($i === null || $l['part'] > $res[$i]['part'])) $i = $n;
+        if ($i === null) { $a['cle'] = cle_menu($a); $res[] = $a; continue; }
+        $res[$i]['lie'][] = $a['nom'] . ($a['options'] ? ' ' . implode(' ', $a['options']) : '') . ($a['note'] !== '' ? ' ! ' . $a['note'] : '');
+    }
+    foreach ($res as &$l) {
+        if (!isset($l['cle'])) continue;
+        $l['menu'] = ''; $l['cat'] = '';
+        $l['opts_accomp'] = array_keys(array_filter($l['options'], function ($o) { return strpos($o, '+ ') === 0; }));  // suppléments en grand
+        foreach ($l['lie'] ?? [] as $o) { $l['opts_accomp'][] = count($l['options']); $l['options'][] = $o; }
+    }
+    unset($l);
+    return $res;
+}
+
 /** « Entrée », « Plats » (menu 50) : le nom de l'étape, pas celui d'un plat ; il faut dire de quel menu il vient. Même règle dans app.js. */
 function nom_generique(string $nom): bool { return (bool)preg_match('/^(entr[ée]e|plat|dessert|accompagnement|garniture)s?$/iu', trim($nom)); }
 
@@ -1172,7 +1216,9 @@ function ticket_blocs(array $c, string $type): array {
         foreach ($elements as $n => $e) {
             if (isset($e['plat'])) {
                 $l = $e['plat'];
+                if (!empty($l['lie']) && $n > 0 && $b[count($b) - 1]['t'] !== '---') $trait();  // plat + accompagnement d'un menu : un trait avant et après
                 $plat($l['qte'] . ' x ' . $l['nom'], true);
+                if (!empty($l['lie']) && $l['note'] !== '') { $plat('! ' . $l['note'], true, 1); $l['note'] = ''; }  // remarque du plat avant son accompagnement
                 // l'accompagnement choisi, même taille et police que le plat (demande de Kevin) ; anciennes commandes : choix des plats Mer / Terre
                 $accomp = $l['opts_accomp'] ?? (in_array($l['cat'] ?? '', ['mer', 'terre'], true) ? array_keys($l['options']) : []);
                 foreach ($l['options'] as $i => $o) {
@@ -1180,6 +1226,7 @@ function ticket_blocs(array $c, string $type): array {
                     else $ajoute('> ' . $o, 1, false, false, false, 1);
                 }
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 1);
+                if (!empty($l['lie']) && $n < count($elements) - 1) $trait();
                 continue;
             }
             if (isset($e['ajoute'])) {  // « MENU » au-dessus du plat, ou son nom seul en titre s'il dit déjà que c'est un menu (« Menu nouilles »)
@@ -1216,7 +1263,7 @@ function ticket_blocs(array $c, string $type): array {
     if ($attente) {  // pour prévoir, sans lancer : un ticket « SUITE » sortira quand le serveur l'enverra
         if ($b[count($b) - 1]['t'] === '---') array_pop($b);
         $ajoute('===');  // trait plein en gras (demande de Kevin) : en dessous, plats à suivre, à ne pas lancer
-        $sortir($attente);  // avec options et notes : le ticket « SUITE » ne les redonnera pas
+        $sortir(plats_sans_menu($attente));  // avec options et notes : le ticket « SUITE » ne les redonnera pas
     }
     if ($c['note'] !== '') { $trait(); $plat('NOTE : ' . $c['note'], true); }
     $trait();
