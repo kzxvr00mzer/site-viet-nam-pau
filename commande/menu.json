@@ -78,7 +78,6 @@
       "prix": 50,
       "desc": "Assiette maison 12 pcs, porc caramel, poulet curry, canard laqué, crevettes pékinoises, riz nature",
       "menu": true,
-      "plat_apres": true,
       "choix": [
        {
         "label": "Entrée",
@@ -193,8 +192,7 @@
          }
         ]
        }
-      ],
-      "plat_apres": true
+      ]
      }
     ]
    },
