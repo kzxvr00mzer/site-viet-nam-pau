@@ -1100,14 +1100,14 @@ function nom_court(string $nom): string {
     if (preg_match('/^nems porc et crabe\b/iu', $nom)) return preg_replace('/ et /iu', ' & ', $nom, 1);  // idem
     if (preg_match('/^brochettes (de )?poulet caramélisée?s?$/iu', $nom)) return 'Brochette poulet caramel';  // idem
     if (preg_match('/^bœuf à la citronnelle$/iu', $nom)) return 'Bœuf citronnelle';  // idem
-    if (preg_match('/^nouilles (au )?poulet caramélisé$/iu', $nom)) return 'Nouille poulet caram.';  // idem
+    if (preg_match('/^nouilles (de riz )?(au )?poulet caramélisé$/iu', $nom)) return 'Nouille poulet caram.';  // idem
     if (preg_match('/^poulet à la citronnelle$/iu', $nom)) return 'Poulet citronnelle';  // idem
     if (preg_match('/^riz à la thaïlandaise$/iu', $nom)) return 'Riz thaï';  // demande de Kevin
     if (preg_match('/^soupe (aux |d.)?asperges?,? (et |au |et au )?crabe$/iu', $nom)) return 'Soupe asperge crabe';  // idem
     if (preg_match('/^saint-jacques (aux )?champignons noirs$/iu', $nom)) return 'St Jacques champi n';  // idem
     if (preg_match('/^porc (au )?caramel classique$/iu', $nom)) return 'Porc caramel classiq';  // idem
     if (preg_match('/^saint-jacques (au )?curry rouge$/iu', $nom)) return 'StJacques curry rouge';  // collé, pour tenir sur une ligne (demande de Kevin)
-    foreach ([  // noms courts choisis par Kevin sur ses tickets d'exemple (les autres plats de nouilles gardent leur nom)
+    foreach ([  // noms courts choisis par Kevin sur ses tickets d'exemple (la soupe nouilles raviolis reste sur deux lignes)
         '/^cuisses de grenouilles à l.ail$/iu' => "Grenouilles à l'ail",
         '/^crevettes sauce piquante$/iu' => 'Crevettes piquantes',
         '/^fruits de mer sautés à l.ail$/iu' => "Fruits de mer à l'ail",
@@ -1115,7 +1115,8 @@ function nom_court(string $nom): string {
         '/^beignets (de )?calamars$/iu' => 'Beig calamar',  // menu enfant ; « Beignets de calamars (6 pcs) » de la carte tient déjà
         '/^sauce chocolat, caramel ou café$/iu' => 'Sauce choc caram café',
         '/^soupe vermicelles et poulet$/iu' => 'Soupe vermicel poulet',
-        '/^nouilles (de )?bœuf (et |aux )?légumes$/iu' => 'Nouille bœuf légume',
+        '/^nouilles (de riz )?(au |de )?bœuf (et |aux )?légumes$/iu' => 'Nouille bœuf légume',
+        '/^nouilles de riz (au )?poulet (et |aux )?légumes$/iu' => 'Nouille poulet légume',
         '/^brochettes yakitori poulet\b/iu' => 'Yakitori poulet',
         '/^lard de porc au caramel traditionnel$/iu' => 'Lard porc caram tradi',
         '/^canard laqué sauce traditionnelle$/iu' => 'Canard laqué tradi',
