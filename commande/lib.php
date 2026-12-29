@@ -561,7 +561,17 @@ function lignes_valides(array $brutes, string $mode, string $canal = ''): array 
     usort($lignes, function ($a, $b) { return [$a['rang'], $a['_n']] <=> [$b['rang'], $b['_n']]; });
     foreach ($lignes as &$l) unset($l['_n']);
     unset($l);
-    return $lignes;
+    return separer_menus($lignes);
+}
+
+/** « 2 × Menu du midi » : deux menus distincts, chacun son bloc et son numéro, même identiques (demande de Kevin : pas de « N°1+3 »). */
+function separer_menus(array $lignes): array {
+    $res = [];
+    foreach ($lignes as $l) {
+        $n = empty($l['menu']) ? 1 : max(1, (int)$l['qte']);
+        for ($i = 1; $i <= $n; $i++) $res[] = $n === 1 ? $l : array_merge($l, ['qte' => 1, 'groupe' => ($l['groupe'] ?? '') . ($i > 1 ? '-' . $i : '')]);
+    }
+    return $res;
 }
 
 /** Étapes d'un menu : entrée, plat (+ accompagnement / garniture), dessert, boisson… => [[indices des choix], …]. */
@@ -1091,6 +1101,7 @@ function ticket_blocs(array $c, string $type): array {
     if ($droite) $b[count($b) - 1]['droite'] = implode(' - ', $droite);
     if (isset($heure_retrait)) $ajoute($heure_retrait, 3, true);
     $trait();
+    $c['lignes'] = separer_menus($c['lignes']);  // commandes enregistrées avec « 2 × » le même menu
     // Lignes identiques (même plat, même menu, mêmes options et remarque) regroupées : « 2 x Nems au porc » (demande de Kevin).
     $cumul = function (array $lignes, bool $par_menu = false): array {  // « par_menu » : sans mélanger les plats de deux menus
         $res = [];
@@ -1108,29 +1119,15 @@ function ticket_blocs(array $c, string $type): array {
     // Plats d'un menu (demande de Kevin) : pas de « (Menu enfant) » sous chaque plat, mais un titre « MENU ENFANT » en blanc sur noir
     // au-dessus des plats du menu, décalés vers la droite, puis un trait pour finir le menu.
     // Un titre par menu, avec son entrée, son plat et son accompagnement (demande de Kevin) : « MENU ENFANT N°1 », « MENU ENFANT N°2 »,
-    // le même au-dessus et en dessous du trait plein. Menus identiques ensemble : « 2 x MENU DU MIDI N°1+3 ».
+    // le même au-dessus et en dessous du trait plein. Jamais deux menus dans un bloc, même identiques (demande de Kevin).
     [$nums, $totaux] = numeros_menus($c);
-    $contenu = []; $detail = [];
-    foreach (array_merge($lancer, $attente) as $l) {
-        if (empty($l['menu'])) continue;
-        $k = cle_menu($l);
-        $contenu[$k][] = [(int)($l['part'] ?? 0), $l['nom'], $l['options'], $l['note'], est_a_suivre($l), $l['qte'] / count($nums[$k])];
-        if (count($contenu[$k]) > 1) $detail[$l['menu']] = true;  // un seul plat par menu (desserts) : rien à associer, tous sous un même titre
-    }
-    $bloc_menu = []; $nums_bloc = [];
-    foreach ($contenu as $k => $x) {
-        sort($x);
-        $m = explode('§', $k)[0];
-        $bloc_menu[$k] = isset($detail[$m]) ? $m . json_encode($x, JSON_UNESCAPED_UNICODE) : $m;
-        $nums_bloc[$bloc_menu[$k]] = array_merge($nums_bloc[$bloc_menu[$k]] ?? [], $nums[$k]);
-    }
-    $sortir = function (array $lignes) use ($bloc_menu, $nums_bloc, $totaux, $detail, $cumul, $plat, $ajoute, $trait, &$b) {
+    $sortir = function (array $lignes) use ($nums, $totaux, $cumul, $plat, $ajoute, $trait, &$b) {
         $un_menu = function (array $l) { return empty($l['menu']) && $l['options'] && (isset($l['opts_boisson']) || in_array($l['cat'] ?? '', CATS_MENUS, true)); };
         $elements = []; $menus = [];
         foreach ($cumul($lignes, true) as $l) {
             if ($un_menu($l)) { $elements[] = ['un' => $l]; continue; }  // menu sur une ligne (à emporter, Uber, formules) : ses plats sont dans les options
             if (empty($l['menu'])) { $elements[] = ['plat' => $l]; continue; }
-            $m = $bloc_menu[cle_menu($l)];  // menu éclaté sur place : une ligne par plat
+            $m = cle_menu($l);  // menu éclaté sur place : une ligne par plat
             if (!isset($menus[$m])) { $menus[$m] = ['n' => [], 'l' => [], 'nom' => $l['menu']]; $elements[] = ['menu' => $m]; }
             $menus[$m]['l'][] = $l;
             $g = $l['groupe'] ?? '';
@@ -1166,9 +1163,8 @@ function ticket_blocs(array $c, string $type): array {
                 }
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
             } else {
-                $m = $menus[$e['menu']]; $nos = $nums_bloc[$e['menu']];
-                sort($nos);
-                $titre(array_sum($m['n']), $m['nom'], $n, isset($detail[$m['nom']]) && count($nos) < $totaux[$m['nom']] ? ' N°' . implode('+', $nos) : '');
+                $m = $menus[$e['menu']]; $nos = $nums[$e['menu']];
+                $titre(array_sum($m['n']), $m['nom'], $n, $totaux[$m['nom']] > 1 && count($nos) === 1 ? ' N°' . $nos[0] : '');
                 usort($m['l'], function ($a, $b) { return ($a['part'] ?? 0) <=> ($b['part'] ?? 0); });
                 foreach ($cumul($m['l']) as $l) {
                     $plat($l['qte'] . ' x ' . $l['nom'], true, 1);
