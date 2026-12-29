@@ -537,3 +537,46 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .lot-cadeau{background:#fbf3d9;border:1.5px solid var(--or);border-radius:14px;padding:.8em 1em;margin:.6em 0 .9em;text-align:center}
 .lot-cadeau b{display:block;font:700 1.35rem Georgia,serif}
 .lot-cadeau small{color:var(--gris)}
+/* Prise de commande compacte (demande de Kevin) : plus de plats et de lignes visibles d'un coup, boutons toujours faciles à toucher */
+.caisse .entete-cmd{margin-bottom:.35em}
+.caisse .retour{width:40px;height:40px}
+.caisse .entete-cmd .qui{line-height:1.1}
+.caisse .entete-cmd .qui b{font-size:1.2rem}
+.caisse .recherche input{padding:.45em .8em}
+.caisse .cats{padding-top:.4em;padding-bottom:.4em;gap:.3em}
+.caisse .cats button{padding:.35em .7em;font-size:.88rem;min-height:36px}
+.caisse .tuiles{gap:.45em;margin-top:.2em}
+.caisse .tuile{min-height:76px;border-radius:12px}
+.caisse .tuile-btn{padding:.5em .65em 1.75em;gap:.1em;border-radius:12px}
+.caisse .tuile .nom{font-size:.95rem;line-height:1.15}
+.caisse .tuile .desc{font-size:.75rem;line-height:1.2}
+.caisse .tuile .prix{left:.75em;bottom:.45em;font-size:.86rem}
+.caisse .tuile.choisie .tuile-btn{padding-bottom:2.5em}
+.caisse .tuile .moins{right:.3em;bottom:.3em}
+.caisse .tuile .badge{font-size:.85rem}
+.feuille.cmd-compact{padding:.8em 1em calc(.8em + env(safe-area-inset-bottom))}
+.cmd-compact h3{margin:0 0 .3em;font-size:1.1rem}
+.cmd-compact fieldset{margin-bottom:.6em}
+.cmd-compact legend{margin-bottom:.25em}
+.cmd-compact .choix{min-height:44px;padding:.4em .5em}
+.cmd-compact .champ{margin:.45em 0;font-size:.88rem}
+.cmd-compact .champ input,.cmd-compact .note-libre{padding:.45em .7em;margin-top:.25em}
+.cmd-compact .qte-grande{margin:.5em 0}
+.cmd-compact .qte-grande button{width:44px;height:44px}
+.cmd-compact .total{margin:.4em 0}
+.cmd-compact .btn.lien{margin:.2em auto}
+.cmd-compact .aide{margin:.2em 0;font-size:.78rem}
+.cmd-compact .zone-titre{margin:.35em 0 .1em;font-size:.75rem}
+.cmd-compact .zone-desserts{margin-top:.6em}
+.cmd-compact .lignes.zone{min-height:2.4em}
+.cmd-compact .lignes li[data-ligne]{padding:.15em 0;gap:.4em}
+.cmd-compact .lignes .lib{font-size:.94rem;line-height:1.2;min-height:38px}
+.cmd-compact .lignes .actions{gap:.25em}
+.cmd-compact .lignes .actions button{width:38px;height:38px}
+.cmd-compact .poignee{width:22px;font-size:1.15rem}
+.cmd-compact .diviser{padding:.3em .8em;margin:0 0 .2em}
+.cmd-compact .lignes li.bloc-menu{margin:.25em 0;border-left-width:4px;border-radius:8px}
+.cmd-compact .bloc-menu>.titre-menu{padding:.12em .5em;font-size:.74rem}
+.cmd-compact .bloc-menu>ul{padding:0 .4em}
+.cmd-compact .barre-suite{margin:.3em 0 .15em;padding:.3em .3em .3em .7em}
+.cmd-compact .barre-suite span{min-width:8em}
