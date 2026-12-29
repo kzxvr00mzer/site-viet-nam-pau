@@ -761,7 +761,7 @@ function ticketJourHtml(t) {
     ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="${t.type === 'cadeau' ? 'reimprimer-cadeau' : 'reimprimer'}" data-id="${t.type === 'cadeau' ? t.id : t.commande}">Réimprimer</button>` : ''}</div>`;
 }
 /** Aperçu des tickets : tous les plats à la même taille, un nom trop long passe à la ligne (demande de Kevin : jamais rétréci). */
-// Les blocs arrivent tout prêts de ticket_blocs() (lib.php), noms courts compris : « NEMS PORC », « RIZ THAI », « NOUILLE PORC LEGUME », « ST JACQUES CURRY THAI », voir nom_court().
+// Les blocs arrivent tout prêts de ticket_blocs() (lib.php), noms courts compris : « NEMS PORC », « RIZ THAI », « NOUILLE PORC LEGUME », « ST JACQUES CHAMPI N », voir nom_court().
 function ticketHtml(blocs) {
   return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' : b.t === '===' ? '<hr class="plein">' :
     b.badge && b.plat ? `<p class="t2 tplat g"><span class="inv tmenu">${esc(b.badge)}</span> ${esc(b.t)}</p>` :
