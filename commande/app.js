@@ -320,8 +320,9 @@ function numerosMenus(cmds) {
 const cmdsSeance = c => c.mode === 'emporter' || !c.seance ? [c] : [c, ...S.commandes.filter(x => x.id !== c.id && x.mode !== 'emporter' && x.seance === c.seance && x.etat !== 'annulee')];
 function nomMenuNums(menu, nums, N) { return menu + (nums.length === 1 && N.totaux[menu] > 1 ? ` n° ${nums[0]}` : ''); }
 const nomMenu = (l, N) => l.menu ? nomMenuNums(l.menu, N.nums.get(cleMenu(l)) || [], N) : '';
-/** Regroupe les plats d'un même menu sous son nom. « items » : [{ l, html }], html sans le nom du menu. */
-function blocsMenus(items, N) {
+/** Regroupe les plats d'un même menu sous son nom. « items » : [{ l, html }], html sans le nom du menu.
+    « seulSansTitre » : un menu qui n'a qu'un plat ici est affiché sans cadre ni nom, juste le plat. */
+function blocsMenus(items, N, seulSansTitre = false) {
   const sortie = [], blocs = new Map();
   items.forEach(x => {
     if (!x.l.menu) { sortie.push(x); return; }
@@ -331,6 +332,7 @@ function blocsMenus(items, N) {
   });
   return sortie.map(x => {
     if (!x.items) return x.html;
+    if (seulSansTitre && x.items.length === 1) return x.items[0].html;
     const n = (N.nums.get(cleMenu(x.l)) || []).length;
     return `<li class="bloc-menu"><b class="titre-menu">${n > 1 ? n + '× ' : ''}${esc(nomMenu(x.l, N))}</b><ul>${x.items.sort((a, b) => (a.l.part || 0) - (b.l.part || 0)).map(y => y.html).join('')}</ul></li>`;
   });
@@ -410,13 +412,14 @@ function zonesPanier() {
     else (l.suivre ? bas : haut).push({ l, html: lignePanier(l, i, true, '') });
   });
   const auto = !bas.length && b.lignes.some(l => CATS_SUITE.includes(catLigne(l))) && b.lignes.some(l => { const c = catLigne(l); return c && !CATS_SUITE.includes(c) && !horsLigne(l); });
+  // Sous « À envoyer après » : le nom du menu seulement s'il y a plusieurs plats à garder ensemble, comme plat + accompagnement (demande de Kevin).
   return `<p class="zone-titre">🔥 Envoyé tout de suite</p>
     <ul class="lignes zone" data-zone="haut">${blocsMenus(haut, N).concat(boissons).join('') || '<li class="zone-vide">Aucun plat : tout est à envoyer après.</li>'}</ul>
     <div class="barre-suite" data-zone-barre>
       <span>⏸ À envoyer après</span>
       ${auto ? '<button class="btn petit" data-a="etapes" data-v="1">Plats et desserts en dessous</button>' : bas.length ? '<button class="btn petit" data-a="etapes" data-v="0">Tout remonter</button>' : ''}
     </div>
-    <ul class="lignes zone zone-bas" data-zone="bas">${blocsMenus(bas, N).join('') || '<li class="zone-vide">Glissez ici (⠿ ou ↓) les plats à envoyer plus tard.</li>'}</ul>
+    <ul class="lignes zone zone-bas" data-zone="bas">${blocsMenus(bas, N, true).join('') || '<li class="zone-vide">Glissez ici (⠿ ou ↓) les plats à envoyer plus tard.</li>'}</ul>
     ${bas.length ? '<p class="aide">Ils partiront en cuisine avec « 🔥 Envoyer la suite » dans l\'onglet Tables.</p>' : ''}
     ${aDemander.length ? `<p class="zone-titre zone-desserts">🍨 Desserts à demander plus tard</p><ul class="lignes">${aDemander.join('')}</ul>` : ''}`;
 }
