@@ -102,7 +102,6 @@ function rendre() {
     const chip = $app.querySelector(`.cats [data-c="${S.cat}"]`);
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
-  ajusterTickets($app);
   if (S.focus) { const el = $app.querySelector(S.focus); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } S.focus = null; }
 }
 function rendreToast() {
@@ -761,15 +760,7 @@ function ticketJourHtml(t) {
     ${ticketHtml(t.blocs)}
     ${S.imprimante && S.imprimante.active ? `<button class="btn petit" data-a="${t.type === 'cadeau' ? 'reimprimer-cadeau' : 'reimprimer'}" data-id="${t.type === 'cadeau' ? t.id : t.commande}">Réimprimer</button>` : ''}</div>`;
 }
-/** Aperçu des tickets : chaque plat sur une ligne, police réduite jusqu'à ~78 % ; au-delà, sur 2 lignes (comme à l'impression). */
-function ajusterTickets(racine) {
-  racine.querySelectorAll('.ticket p.tplat:not(.avec-droite)').forEach(p => {
-    p.style.whiteSpace = 'nowrap';
-    let fs = parseFloat(getComputedStyle(p).fontSize); const min = fs * 0.78;
-    while (p.scrollWidth > p.clientWidth && fs > min) { fs -= 0.5; p.style.fontSize = fs + 'px'; }
-    if (p.scrollWidth > p.clientWidth) { p.style.fontSize = ''; p.style.whiteSpace = ''; }
-  });
-}
+/** Aperçu des tickets : tous les plats à la même taille, un nom trop long passe à la ligne (demande de Kevin : jamais rétréci). */
 // Les blocs arrivent tout prêts de ticket_blocs() (lib.php), noms courts compris : « NEMS PORC », « RIZ THAI », voir nom_court().
 function ticketHtml(blocs) {
   return `<div class="rouleau"><div class="ticket">${blocs.map(b => b.t === '---' ? '<hr>' : b.t === '===' ? '<hr class="plein">' :
