@@ -320,6 +320,8 @@ function numerosMenus(cmds) {
 const cmdsSeance = c => c.mode === 'emporter' || !c.seance ? [c] : [c, ...S.commandes.filter(x => x.id !== c.id && x.mode !== 'emporter' && x.seance === c.seance && x.etat !== 'annulee')];
 function nomMenuNums(menu, nums, N) { return menu + (nums.length === 1 && N.totaux[menu] > 1 ? ` n° ${nums[0]}` : ''); }
 const nomMenu = (l, N) => l.menu ? nomMenuNums(l.menu, N.nums.get(cleMenu(l)) || [], N) : '';
+/** « Entrée », « Plats » (menu 50) : le nom de l'étape, pas celui d'un plat ; il faut dire de quel menu il vient. Même règle dans lib.php. */
+const nomGenerique = n => /^(entr[ée]e|plat|dessert|accompagnement|garniture)s?$/i.test((n || '').trim());
 /** Regroupe les plats d'un même menu sous son nom. « items » : [{ l, html }], html sans le nom du menu.
     « seulSansTitre » : un menu qui n'a qu'un plat ici est affiché sans cadre ni nom, juste le plat. */
 function blocsMenus(items, N, seulSansTitre = false) {
@@ -332,7 +334,7 @@ function blocsMenus(items, N, seulSansTitre = false) {
   });
   return sortie.map(x => {
     if (!x.items) return x.html;
-    if (seulSansTitre && x.items.length === 1) return x.items[0].html;
+    if (seulSansTitre && x.items.length === 1 && !nomGenerique(x.l.nom)) return x.items[0].html;
     const n = (N.nums.get(cleMenu(x.l)) || []).length;
     return `<li class="bloc-menu"><b class="titre-menu">${n > 1 ? n + '× ' : ''}${esc(nomMenu(x.l, N))}</b><ul>${x.items.sort((a, b) => (a.l.part || 0) - (b.l.part || 0)).map(y => y.html).join('')}</ul></li>`;
   });

@@ -1007,6 +1007,9 @@ function etat_imprimante(): array {
 /* Le contenu du ticket est décrit une seule fois (ticket_blocs), puis rendu soit en
    ePOS-Print XML pour les Epson, soit en image PNG pour les Star (CloudPRNT). */
 
+/** « Entrée », « Plats » (menu 50) : le nom de l'étape, pas celui d'un plat ; il faut dire de quel menu il vient. Même règle dans app.js. */
+function nom_generique(string $nom): bool { return (bool)preg_match('/^(entr[ée]e|plat|dessert|accompagnement|garniture)s?$/iu', trim($nom)); }
+
 /**
  * Numéros des menus éclatés d'une table (demande de Kevin : savoir quel plat va avec quel menu) : « Menu enfant n° 1 », « n° 2 »…
  * Même calcul que numerosMenus() dans app.js. Rend [clé du menu => [numéros], nom => nombre de menus].
@@ -1127,6 +1130,7 @@ function ticket_blocs(array $c, string $type): array {
         $nb = array_count_values(array_map('cle_menu', array_filter($lignes, function ($l) { return !empty($l['menu']); })));
         foreach ($lignes as &$l) {
             if (empty($l['menu']) || $nb[cle_menu($l)] > 1) continue;
+            if (nom_generique($l['nom'])) { $l['generique'] = true; continue; }  // menu 50 : « 1 x ENTREE » ne dit rien sans « MENU 50 » (demande de Kevin)
             $l['menu'] = ''; $l['cat'] = '';
             $l['opts_accomp'] = array_keys(array_filter($l['options'], function ($o) { return strpos($o, '+ ') === 0; }));  // suppléments en grand
         }
@@ -1135,7 +1139,7 @@ function ticket_blocs(array $c, string $type): array {
         foreach ($cumul($lignes, true) as $l) {
             if ($un_menu($l)) { $elements[] = ['un' => $l]; continue; }  // menu sur une ligne (à emporter, Uber, formules) : ses plats sont dans les options
             if (empty($l['menu'])) { $elements[] = ['plat' => $l]; continue; }
-            $m = cle_menu($l);  // menu éclaté sur place : une ligne par plat
+            $m = !empty($l['generique']) ? $l['menu'] . '§*' : cle_menu($l);  // « 2 x MENU 50 », « 2 x ENTREE » : un seul titre ; sinon menu éclaté sur place : une ligne par plat
             if (!isset($menus[$m])) { $menus[$m] = ['n' => [], 'l' => [], 'nom' => $l['menu']]; $elements[] = ['menu' => $m]; }
             $menus[$m]['l'][] = $l;
             $g = $l['groupe'] ?? '';
@@ -1171,7 +1175,7 @@ function ticket_blocs(array $c, string $type): array {
                 }
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2);
             } else {
-                $m = $menus[$e['menu']]; $nos = $nums[$e['menu']];
+                $m = $menus[$e['menu']]; $nos = $nums[$e['menu']] ?? [];
                 $titre(array_sum($m['n']), $m['nom'], $n, $totaux[$m['nom']] > 1 && count($nos) === 1 ? ' N°' . $nos[0] : '');
                 usort($m['l'], function ($a, $b) { return ($a['part'] ?? 0) <=> ($b['part'] ?? 0); });
                 foreach ($cumul($m['l']) as $l) {
