@@ -268,7 +268,7 @@ const grandEcran = window.matchMedia('(min-width: 900px)');
 grandEcran.addEventListener('change', () => { if (S.feuille && S.feuille.type === 'panier') S.feuille = null; rendre(); });
 function panierLateral() {
   if (!grandEcran.matches) return '';
-  return `<aside class="panier-lateral">${contenuPanier(false)}</aside>`;
+  return `<aside class="panier-lateral cmd-compact">${contenuPanier(false)}</aside>`;
 }
 
 /* Envoi par étapes : catégories servies après les entrées (proposées « à suivre »). */
@@ -728,7 +728,7 @@ function feuille() {
       <button class="btn large" data-a="imprimer-ecran" data-id="${c.id}">Imprimer depuis cet appareil</button>
       ${c.etat !== 'annulee' ? `<button class="btn large danger" data-a="statut" data-id="${c.id}" data-e="annulee">Annuler la commande</button>` : ''}`;
   }
-  return `<div class="voile" data-a="fermer"></div><section class="feuille" role="dialog" aria-modal="true">
+  return `<div class="voile" data-a="fermer"></div><section class="feuille ${f.type === 'choix' || f.type === 'panier' ? "cmd-compact" : ""}" role="dialog" aria-modal="true">
     <button class="fermer" data-a="fermer" aria-label="Fermer">×</button>${contenu}</section>`;
 }
 
