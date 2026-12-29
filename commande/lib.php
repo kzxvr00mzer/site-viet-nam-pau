@@ -1095,6 +1095,7 @@ function nom_court(string $nom): string {
     if (!isset(noms_carte()[mb_strtolower($nom)])) return $nom;  // texte tapé par le serveur : jamais modifié
     if (preg_match('/^soupe (aux )?nouilles (aux|et|avec) raviolis( au porc)?$/iu', $nom)) return 'Soupe nouilles raviolis';
     if (preg_match('/^ha kao .*\+ *xiu mai/iu', $nom)) return 'Ha kao + xiu mai';  // sans les « (3 pcs) »
+    if (preg_match('/^nouilles (de )?porc (aux )?légumes$/iu', $nom)) return 'Nouille porc légume';  // sans S, pour tenir sur une ligne en grand (demande de Kevin)
     if (preg_match('/^riz à la thaïlandaise$/iu', $nom)) return 'Riz thaï';  // demande de Kevin
     return preg_replace('/(?<!\bfruits)(?<!\bnouilles)(?<!\bvermicelles) (au|aux|de)(?= )|(?<=\bnouilles|\bvermicelles) (au|aux|de)(?= (?!riz\b))/iu', '', $nom) ?? $nom;
 }
