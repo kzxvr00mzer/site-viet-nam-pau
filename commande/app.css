@@ -541,6 +541,18 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .lot-cadeau{background:#fbf3d9;border:1.5px solid var(--or);border-radius:14px;padding:.8em 1em;margin:.6em 0 .9em;text-align:center}
 .lot-cadeau b{display:block;font:700 1.35rem Georgia,serif}
 .lot-cadeau small{color:var(--gris)}
+/* Écran « Valider » de Lescar : un code, un cadeau, un bouton */
+.valider{max-width:30rem;margin:0 auto}
+.valider h2{text-align:center}
+.valider h2 small{font-size:.65em;font-weight:400;color:var(--gris)}
+.valider .code-cadeau{font-size:2.1rem}
+.valider .code-cadeau input{padding:.35em .5em}
+.valider .aide{text-align:center;font-size:1rem}
+.valider .lot-cadeau{padding:1.1em 1em}
+.valider .lot-cadeau b{font-size:1.7rem}
+.valider .btn.large{min-height:60px;font-size:1.15rem}
+.cadeau-fait{margin:.6em 0 .9em;padding:1.1em 1em;border-radius:14px;background:#e6f4e8;border:1.5px solid #2e7d3a;text-align:center;color:#1d5c28}
+.cadeau-fait b{display:block;font:700 1.6rem Georgia,serif}
 /* Prise de commande compacte (demande de Kevin) : plus de plats et de lignes visibles d'un coup, boutons toujours faciles à toucher */
 .caisse .entete-cmd{margin-bottom:.35em}
 .caisse .retour{width:40px;height:40px}

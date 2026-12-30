@@ -2,7 +2,8 @@
 'use strict';
 
 const $app = document.getElementById('appli');
-const S = { vue: 'cadeaux', roue: { q: '', data: null, edit: null }, toast: null };
+const codeVide = () => ({ code: '', ticket: undefined, envoi: false, fait: null });
+const S = { vue: 'valider', val: codeVide(), roue: { q: '', data: null, edit: null }, toast: null };
 
 /* ---------- utilitaires ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,10 +37,11 @@ function saisieEnCours() {
 function rendre() {
   $app.innerHTML = `
     <header class="barre"><nav class="onglets">
-      <button data-a="vue" data-v="cadeaux" class="${S.vue === 'cadeaux' ? 'actif' : ''}">🎁 Cadeaux Lescar</button>
-      <button data-a="vue" data-v="reglages" class="${S.vue === 'reglages' ? 'actif' : ''}">⚙ Réglages</button>
+      <button data-a="vue" data-v="valider" class="${S.vue === 'valider' ? 'actif' : ''}">🎁 Valider</button>
+      <button data-a="vue" data-v="cadeaux" class="${S.vue === 'cadeaux' ? 'actif' : ''}">Tous les gains</button>
+      <button data-a="vue" data-v="reglages" class="icone ${S.vue === 'reglages' ? 'actif' : ''}" aria-label="Réglages">⚙</button>
     </nav></header>
-    <main class="vue-roue">${S.vue === 'reglages' ? vueReglages() : vueRoue()}</main>
+    <main class="vue-roue">${S.vue === 'reglages' ? vueReglages() : S.vue === 'cadeaux' ? vueRoue() : vueValider()}</main>
     <div id="toast"></div>`;
   rendreToast();
 }
@@ -48,6 +50,35 @@ function rendreToast() {
   if (!el) return;
   el.className = S.toast ? 'toast visible ' + S.toast.type : 'toast';
   el.textContent = S.toast ? S.toast.msg : '';
+}
+
+/* ---------- valider un cadeau : l'écran d'ouverture, simplifié comme à Pau mais sans impression (demande de Kevin) ---------- */
+function vueValider() {
+  return `<section class="valider"><h2>Valider un cadeau<br><small>Le Vietnam Lescar</small></h2>
+    <label class="champ">Code du ticket du client<span class="code-cadeau"><b>VL-</b><input type="text" inputmode="numeric" maxlength="8" data-champ="code-cadeau" value="${esc(S.val.code)}" placeholder="1234" autocomplete="off" enterkeyhint="done"></span></label>
+    <div id="cadeau-suite" aria-live="polite">${suiteCadeau()}</div></section>`;
+}
+function suiteCadeau() {
+  const f = S.val, t = f.ticket;
+  if (f.fait) return `<div class="cadeau-fait">✓ Cadeau validé<b>${esc(f.fait.nom)}</b>${esc(f.fait.code)}</div>
+    <button class="btn principal large" data-a="cadeau-suivant">Code suivant</button>
+    <button class="btn lien" data-a="cadeau-annuler">Erreur ? Annuler cette validation</button>`;
+  if (f.code.length < 4) return `<p class="aide">Tapez les chiffres du code affiché sur le téléphone du client.</p>`;
+  if (t === undefined) return `<p class="aide">Recherche…</p>`;
+  if (!t) return `<p class="alerte">Code inconnu : ce ticket n'a pas été tiré sur notre roue.</p>`;
+  const quand = s => new Date(s * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const lot = `<div class="lot-cadeau"><b>${esc(t.nom)}</b>${t.detail ? `<small>${esc(t.detail)}</small>` : ''}</div>`;
+  if (t.statut === 'utilise') return `${lot}<p class="alerte">Déjà utilisé le ${quand(t.utilise)}. Ne donnez pas le cadeau.</p>`;
+  if (t.statut === 'expire') return `${lot}<p class="alerte">Ticket expiré depuis le ${new Date(t.expire * 1000).toLocaleDateString('fr-FR')}.</p>`;
+  return `${lot}<button class="btn principal large" data-a="cadeau-ok" ${f.envoi ? 'disabled' : ''}>${f.envoi ? 'Validation…' : 'Valider le cadeau ✓'}</button>`;
+}
+const viserCode = () => { const i = $app.querySelector('[data-champ="code-cadeau"]'); if (i) i.focus(); };
+function majCadeau() { const z = $app.querySelector('#cadeau-suite'); if (z) z.innerHTML = suiteCadeau(); }  // seule la suite est redessinée : le clavier reste ouvert
+async function chercherCadeau() {
+  const f = S.val, code = f.code;
+  let t;
+  try { t = (await api('roue_ticket', { code: 'VL-' + code })).ticket; } catch (e) { toast(e.message, 'alerte'); return; }
+  if (S.val === f && f.code === code && !f.fait) { f.ticket = t; majCadeau(); }
 }
 
 /* ---------- gains de la roue ---------- */
@@ -177,6 +208,20 @@ function vueReglages() {
 /* ---------- actions ---------- */
 const actions = {
   vue(el) { S.vue = el.dataset.v; S.roue.edit = S.roue.suppr = S.roue.tourPin = null; rendre(); window.scrollTo(0, 0); chargerRoue(); },
+  async 'cadeau-ok'() {
+    const f = S.val;
+    if (f.envoi || !f.ticket) return;
+    f.envoi = true; majCadeau();
+    try { f.fait = (await api('roue_valider', { code: f.ticket.code })).ticket; if (S.val === f) { const i = $app.querySelector('[data-champ="code-cadeau"]'); if (i) i.blur(); majCadeau(); } }
+    catch (e) { f.envoi = false; toast(e.message, 'alerte'); if (S.val === f) { majCadeau(); if (!e.reseau) chercherCadeau(); } }
+  },
+  'cadeau-suivant'() { S.val = codeVide(); rendre(); viserCode(); },
+  async 'cadeau-annuler'() {
+    const f = S.val;
+    if (!f.fait || !confirm(`Annuler la validation de ${f.fait.code} ? Le client pourra encore utiliser son ticket.`)) return;
+    try { f.ticket = (await api('roue_annuler', { code: f.fait.code })).ticket; f.fait = null; f.envoi = false; toast('Validation annulée', 'ok'); majCadeau(); }
+    catch (e) { toast(e.message, 'alerte'); }
+  },
   async 'roue-valider'(el) {
     const code = el.dataset.code;
     if (!confirm(`Le gain ${code} a bien été remis au client ? Le ticket passera « utilisé ».`)) return;
@@ -247,15 +292,24 @@ $app.addEventListener('click', e => {
   if (f) { e.preventDefault(); f(el); }
 });
 $app.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset.champ === 'code-cadeau') { e.preventDefault(); e.target.blur(); return; }
   if (e.key === 'Enter' && e.target.classList.contains('pin-roue')) { e.preventDefault(); e.target.closest('.gain-suppr').querySelector('.principal').click(); }
 });
 $app.addEventListener('input', e => {
   const el = e.target, c = el.dataset.champ;
   if (c === 'lot' && S.roue.edit) { S.roue.edit[+el.dataset.i][el.dataset.k] = el.value; if (el.dataset.k === 'pct') majTotalRoue(); clearTimeout(envoyerApercu.t); envoyerApercu.t = setTimeout(envoyerApercu, 250); }
+  else if (c === 'code-cadeau') {
+    const code = el.value.replace(/\D/g, '').slice(0, 5);
+    if (el.value !== code) el.value = code;
+    if (code === S.val.code) return;
+    S.val = Object.assign(codeVide(), { code }); majCadeau();
+    clearTimeout(chercherCadeau.t); if (code.length >= 4) chercherCadeau.t = setTimeout(chercherCadeau, 250);
+  }
   else if (c === 'q-roue') { S.roue.q = el.value; clearTimeout(chargerRoue.t); chargerRoue.t = setTimeout(chargerRoue, 300); }
 });
 
 rendre();
+viserCode();
 chargerRoue();
 const actualiser = () => { if (S.vue === 'cadeaux' && !document.hidden && !S.roue.edit && !saisieEnCours()) chargerRoue(); };
 setInterval(actualiser, 5000);

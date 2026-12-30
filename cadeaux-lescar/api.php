@@ -28,6 +28,8 @@ try {
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
             roue_nouveau_tour((string)($d['pin'] ?? ''));
             json_sortie(['ok' => true, 'tour' => roue_tour()]);
+        case 'roue_ticket':   // un code tapé dans l'onglet « Valider » : quel cadeau, encore valable ?
+            json_sortie(['ticket' => roue_ticket($d['code'] ?? '')]);
         case 'roue_valider':
             json_sortie(['ticket' => roue_valider($d['code'] ?? '', 'appli')]);
         case 'roue_annuler':  // annuler une validation faite par erreur
