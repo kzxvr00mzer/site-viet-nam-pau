@@ -249,6 +249,11 @@
       "desc": "Farine de riz et farine de blé, crevettes"
      },
      {
+      "id": "vap-raviolis-poulet-curry-6-pcs",
+      "nom": "Raviolis poulet curry (6 pcs)",
+      "prix": 7.2
+     },
+     {
       "id": "vap-raviolis-aux-legumes-6-pcs",
       "nom": "Raviolis aux légumes (6 pcs)",
       "prix": 7.0,
@@ -2087,6 +2092,11 @@
      {
       "id": "vap-ha-kao-xiu-mai-6-pcs",
       "nom": "Ha kao (3 pcs) + xiu mai (3 pcs)",
+      "prix": 6.5
+     },
+     {
+      "id": "vap-raviolis-poulet-curry-6-pcs",
+      "nom": "Raviolis poulet curry (6 pcs)",
       "prix": 6.5
      },
      {
