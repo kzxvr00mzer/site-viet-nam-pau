@@ -319,6 +319,8 @@ input.puce{font:inherit;font-size:.9rem;padding:.4em .7em;width:auto}
 .a-preparer span{background:rgba(255,255,255,.12);border-radius:8px;padding:.2em .55em;font-weight:700}
 .liste-epuises{list-style:none;padding:0;margin:.8em 0}
 .liste-epuises li{display:flex;justify-content:space-between;align-items:center;gap:.8em;padding:.5em 0;border-bottom:1px solid var(--trait)}
+.alerte .btn{margin:.4em 0 0 .4em;color:#2c2420}
+.alerte-papier{background:#b3201a;color:#fff;border-color:#b3201a}
 .alerte.reseau{background:#2c2420;color:#fff;border-color:#2c2420}
 .feuille .tables .grille{margin-top:.6em}
 

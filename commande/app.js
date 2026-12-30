@@ -124,8 +124,13 @@ function alerteImprimante() {
   if (!i || !i.active) return '';
   const erreurs = S.commandes.filter(c => c.ticket && c.ticket.etat === 'erreur');
   if (i.jamais_vue) return `<p class="alerte">L'imprimante ne s'est encore jamais connectée. Voir Réglages ⚙.</p>`;
-  if (!i.en_ligne) return `<p class="alerte">Imprimante hors ligne : les tickets ne sortent pas. Vérifiez qu'elle est allumée et branchée.</p>`;
-  if (erreurs.length) return `<p class="alerte">Ticket non imprimé (${esc(erreurs.map(nomCmd).join(', '))}) : papier ou capot ? Réimprimez depuis l'onglet Cuisine.</p>`;
+  const n = i.a_relancer || 0, tickets = n > 1 ? `les ${n} tickets non imprimés` : 'le ticket non imprimé';
+  const bouton = (fait) => `<button class="btn petit" data-a="papier-remis">${fait}${n ? ` : ressortir ${tickets}` : ''}</button>`;
+  if (i.papier === 'vide') return `<div class="alerte alerte-papier" role="alert"><b>🧻 Plus de papier dans l'imprimante !</b> Les tickets ne sortent plus en cuisine. ${bouton('Papier remis')}</div>`;
+  if (i.papier === 'capot') return `<div class="alerte alerte-papier" role="alert"><b>🖨 Capot de l'imprimante ouvert !</b> Les tickets ne sortent plus en cuisine. ${bouton('Capot refermé')}</div>`;
+  if (!i.en_ligne) return `<p class="alerte">Imprimante hors ligne : les tickets ne sortent pas. Vérifiez qu'elle est allumée et branchée${i.papier === 'bientot' ? ', et qu\'il reste du papier' : ''}.</p>`;
+  if (erreurs.length) return `<p class="alerte">Ticket non imprimé (${esc(erreurs.map(nomCmd).join(', '))}). ${n ? `<button class="btn petit" data-a="papier-remis">Ressortir ${tickets}</button>` : 'Réimprimez depuis l\'onglet Tables, bouton 🧾 Tickets.'}</p>`;
+  if (i.papier === 'bientot') return `<div class="alerte">🧻 Bientôt plus de papier dans l'imprimante : préparez un rouleau. ${bouton('Rouleau changé')}</div>`;
   return '';
 }
 
@@ -753,7 +758,7 @@ function feuille() {
 
 /* Aperçu fidèle du ticket : mêmes lignes que celles envoyées à l'imprimante (80 mm). */
 /** Un ticket de la liste « Tickets cuisine » (du jour ou d'une table) : en-tête, état, rendu et Réimprimer. */
-const etatTicket = t => ({ imprime: `✓ imprimé${t.imprime_a ? ' à ' + t.imprime_a.replace(':', 'h') : ''}`, envoye: 'envoyé, en cours', attente: 'en attente d\'impression', erreur: '⚠ non imprimé' + (t.erreur ? ' (' + t.erreur + ')' : ''), expire: '⚠ non imprimé (imprimante hors ligne)', fictif: 'ticket fictif (pas d\'imprimante)' }[t.etat] || t.etat);
+const etatTicket = t => ({ imprime: `✓ imprimé${t.imprime_a ? ' à ' + t.imprime_a.replace(':', 'h') : ''}`, envoye: 'envoyé, en cours', attente: 'en attente d\'impression', erreur: '⚠ non imprimé' + (t.erreur ? ' (' + ({ EPTR_REC_EMPTY: 'plus de papier', EPTR_COVER_OPEN: 'capot ouvert' }[t.erreur] || t.erreur) + ')' : ''), expire: '⚠ non imprimé (imprimante hors ligne)', fictif: 'ticket fictif (pas d\'imprimante)' }[t.etat] || t.etat);
 function ticketJourHtml(t) {
   return `<div class="ticket-jour etat-${t.etat}">
     <p class="ticket-entete"><b>${t.type === 'cadeau' ? '🎁 ' : ''}${esc(t.mode === 'emporter' ? t.table : nomTable(t.table))}</b> · ${t.heure.replace(':', 'h')}${t.type === 'reimpression' ? ' · réimpression' : ''}${t.serveur ? ' · ' + esc(t.serveur) : ''}<span class="tk tk-${t.etat}">${etatTicket(t)}</span></p>
@@ -1305,6 +1310,7 @@ function vueReglages() {
       </ol>
       <dl><dt>URL</dt><dd><code>${esc(r.imprimante_url)}</code></dd><dt>ID</dt><dd><code>${esc(r.imprimante_id)}</code></dd><dt>Intervalle</dt><dd>3 secondes</dd></dl>
       <p class="aide">Puis <em>Apply</em> et redémarrage de l'imprimante. Si un écran demande le « Device ID », il doit rester <code>local_printer</code>. Quand l'état passe à « en ligne », touchez « Imprimer un ticket de test ».</p>
+      <p class="aide"><b>Alerte papier :</b> l'appli prévient à chaque ticket. Pour être prévenu aussi entre deux tickets, activez au même endroit <em>Status Notification</em> avec la même URL, le même ID et un intervalle de 30 secondes.</p>
       <p>État : ${imp.jamais_vue ? 'jamais connectée' : imp.en_ligne ? '<b class="ok">en ligne</b>' : '<b class="ko">hors ligne</b>'}${imp.derniere_visite ? ` (dernier contact ${new Date(imp.derniere_visite * 1000).toLocaleString('fr-FR')})` : ''}</p>
       <button class="btn" data-a="test">Imprimer un ticket de test</button>
       <label class="interrupteur"><input type="checkbox" data-a="sans-accents" ${r.sans_accents ? 'checked' : ''}><span>Tickets sans accents</span><small>À cocher seulement si les accents s'impriment mal.</small></label>
@@ -1868,6 +1874,12 @@ const actions = {
   async 'imprimante-active'(el) { await option('imprimante_active', el.checked); },
   async modele(el) { await option('imprimante_modele', el.value); },
   async 'sans-accents'(el) { await option('ticket_sans_accents', el.checked); },
+  async 'papier-remis'(el) {
+    el.disabled = true;
+    try { const j = await api('papier_remis', {}); toast(j.relances ? `${j.relances} ticket${j.relances > 1 ? 's renvoyés' : ' renvoyé'} à l'imprimante` : 'C\'est noté', 'ok'); }
+    catch (e) { toast(e.message, 'alerte'); el.disabled = false; }
+    rafraichir();
+  },
   async test() { try { await api('test', {}); toast('Ticket de test envoyé : il sort dans quelques secondes si l\'imprimante est en ligne.'); } catch (e) { toast(e.message, 'alerte'); } },
   cadeau() { S.feuille = { type: 'cadeau', code: '', ticket: undefined, mode: '', nom: '' }; S.focus = '[data-champ="code-cadeau"]'; rendre(); },
   'cadeau-mode'(el) { S.feuille.mode = el.dataset.m; majCadeau(); },
@@ -2042,7 +2054,13 @@ async function rafraichir() {
   if (S.horsLigne) { S.horsLigne = false; rendre(); }
   if (S.boite.length) await viderBoite();
   const avant = S.connu;
-  S.commandes = j.commandes; S.imprimante = j.imprimante;
+  const papierAvant = S.imprimante && S.imprimante.papier, imp = j.imprimante;
+  S.commandes = j.commandes; S.imprimante = imp;
+  if (imp.active && !imp.test && papierAvant && papierAvant !== imp.papier) {  // sonne une fois sur chaque téléphone, même en pleine commande
+    if (imp.papier === 'vide') { bip(4); toast('Plus de papier dans l\'imprimante !', 'alerte'); }
+    else if (imp.papier === 'capot') { bip(2); toast('Capot de l\'imprimante ouvert !', 'alerte'); }
+    else if (imp.papier === 'bientot' && papierAvant === 'ok') toast('Bientôt plus de papier dans l\'imprimante');
+  }
   if (j.carte_v && S.carteV && j.carte_v !== S.carteV) { try { await rechargerCarte(); } catch (e) { /* au prochain passage */ } }  // carte changée sur un autre téléphone
   if (j.carte_v) S.carteV = j.carte_v;
   // Prénom du serveur : gardé sur le téléphone et sur le serveur (si le téléphone l'a oublié, on le reprend)

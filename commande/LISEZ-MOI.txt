@@ -62,6 +62,10 @@ Protégée par un mot de passe, jamais indexée par Google, aucun lien depuis le
    Dans l'appli : Réglages ⚙ › choisir Star ou Epson, cocher « Imprimer un ticket
    pour chaque commande », puis « Imprimer un ticket de test ».
    Un bandeau jaune prévient si l'imprimante est hors ligne ou n'a pas imprimé.
+   Papier (Epson) : bandeau jaune quand le rouleau est presque fini, bandeau rouge et
+   sonnerie quand il n'y en a plus, avec un bouton pour ressortir les tickets ratés.
+   L'état arrive avec chaque ticket ; pour l'avoir aussi entre deux tickets, activer
+   « Status Notification » dans l'imprimante (même URL, même ID, 30 s).
    Les polices du ticket Star (DejaVu, licence libre) sont dans commande/polices/.
 
 4 bis. FONCTIONS DU SERVICE

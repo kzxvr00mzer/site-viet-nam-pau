@@ -93,6 +93,9 @@ try {
             if (!impression_reelle()) json_sortie(['ok' => true, 'virtuel' => true]);  // mode test ou imprimante coupée : rien n'est imprimé
             db()->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "reimpression", ?)')->execute([cmd_id($d), time()]);
             json_sortie(['ok' => true]);
+        case 'papier_remis':  // rouleau changé : efface l'alerte et ressort les tickets ratés
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_sortie(['erreur' => 'POST attendu.'], 405);
+            json_sortie(['relances' => papier_remis()]);
         case 'reglages':
             $base = (https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'viet-nam-pau.fr') . chemin_appli();
             json_sortie([
