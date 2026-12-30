@@ -1018,7 +1018,47 @@ function etat_imprimante(): array {
         'derniere_visite' => $vu ?: null,
         'en_ligne' => $vu > 0 && time() - $vu < IMPRIMANTE_HORS_LIGNE,
         'jamais_vue' => $vu === 0,
+        'papier' => (string)reglage('imprimante_papier', 'ok'),  // ok | bientot | vide | capot
+        'a_relancer' => count(tickets_a_relancer()),
     ];
+}
+
+/** Papier et capot, d'après l'état que l'Epson joint à chaque ticket (ou envoie seule) : bits ASB, en décimal ou en 0x…. */
+function noter_papier(string $statut, string $code = '', bool $imprime = false): void {
+    $statut = trim($statut);
+    $bits = stripos($statut, '0x') === 0 ? (int)hexdec(substr($statut, 2)) : (int)$statut;
+    if ($code === 'EPTR_REC_EMPTY' || ($bits & 0x00080000)) $etat = 'vide';
+    elseif ($code === 'EPTR_COVER_OPEN' || ($bits & 0x00000020)) $etat = 'capot';
+    elseif ($bits & 0x00020000) $etat = 'bientot';
+    elseif ($imprime || ($bits !== 0 && !($bits & 0x00000001) && $code === '')) $etat = 'ok';
+    else return;  // imprimante muette ou autre panne : on ne sait rien du papier
+    if (reglage('imprimante_papier', 'ok') !== $etat) set_reglage('imprimante_papier', $etat);
+}
+
+/** Tickets ratés (papier, capot…) encore utiles en cuisine : moins de 3 h, commande ni servie ni annulée, pas déjà réimprimés. */
+function tickets_a_relancer(): array {
+    $st = db()->prepare("SELECT t.id, t.commande_id, t.type, t.contenu FROM tickets t LEFT JOIN commandes c ON c.id = t.commande_id
+        WHERE t.etat = 'erreur' AND t.cree >= ? AND COALESCE(t.erreur, '') NOT IN ('relancé', 'commande introuvable')
+        AND (t.type = 'cadeau' OR (t.type != 'test' AND c.etat NOT IN ('servie', 'annulee') AND c.liberee = 0
+             AND NOT EXISTS (SELECT 1 FROM tickets t2 WHERE t2.commande_id = t.commande_id AND t2.id > t.id)))
+        ORDER BY t.id");
+    $st->execute([time() - 10800]);
+    return $st->fetchAll();
+}
+
+/** Bouton « Papier remis » : l'alerte s'efface et les tickets ratés repartent. Renvoie leur nombre. */
+function papier_remis(): int {
+    $pdo = db();
+    $pdo->exec('BEGIN IMMEDIATE');  // deux téléphones en même temps : un seul relance
+    set_reglage('imprimante_papier', 'ok');
+    $liste = impression_reelle() ? tickets_a_relancer() : [];
+    foreach ($liste as $t) {
+        if ($t['type'] === 'cadeau') ticket_cadeau(json_decode((string)$t['contenu'], true) ?: [], true);
+        else $pdo->prepare('INSERT INTO tickets (commande_id, type, cree) VALUES (?, "reimpression", ?)')->execute([$t['commande_id'], time()]);
+        $pdo->prepare("UPDATE tickets SET erreur = 'relancé' WHERE id = ?")->execute([$t['id']]);
+    }
+    $pdo->exec('COMMIT');
+    return count($liste);
 }
 
 /* ---------- Ticket cuisine ---------- */

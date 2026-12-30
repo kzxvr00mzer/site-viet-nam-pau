@@ -34,10 +34,24 @@ if ($type === 'SetResponse') {
             $job = (string)($bloc->xpath('.//*[local-name()="printjobid"]')[0] ?? '');
             $rep = $bloc->xpath('.//*[local-name()="response"]')[0] ?? null;
             if (!preg_match('/^t(\d+)$/', $job, $m) || !$rep) continue;
-            marquer_ticket((int)$m[1], strtolower((string)$rep['success']) === 'true', (string)$rep['code']);
+            $ok = in_array(strtolower((string)$rep['success']), ['true', '1'], true);
+            marquer_ticket((int)$m[1], $ok, (string)$rep['code']);
+            noter_papier((string)$rep['status'], (string)$rep['code'], $ok);
         }
     }
     header('Content-Type: text/plain');
+    exit;
+}
+// « Status Notification » (facultatif) : l'imprimante envoie son état à intervalles réguliers, même sans ticket.
+if ($type === 'SetStatus' || $type === 'Status') {
+    $xml = (string)($_POST['Status'] ?? $_POST['ResponseFile'] ?? '');
+    $prev = libxml_use_internal_errors(true);
+    $doc = $xml !== '' ? simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET) : false;
+    libxml_use_internal_errors($prev);
+    foreach ($doc ? ($doc->xpath('//*[local-name()="printerstatus"]') ?: []) : [] as $p) {
+        if (in_array((string)$p['devicename'], ['', 'local_printer'], true)) noter_papier((string)$p['asbstatus']);
+    }
+    header('Content-Type: text/xml; charset=utf-8');
     exit;
 }
 http_response_code(400);
