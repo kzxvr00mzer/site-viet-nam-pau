@@ -29,7 +29,7 @@ docs/             les cartes PDF à télécharger
    Idéalement, des photos d'au moins 1200 px de large (les actuelles font environ 400 px).
 
 3. LES CARTES PDF
-   docs/carte-a-emporter.pdf est déjà en place (carte du 14/11/26).
+   docs/carte-a-emporter.pdf est déjà en place (carte A4v3 du 30/12/26).
    La carte sur place n'a pas de PDF à télécharger (retiré à la demande).
    Pour mettre à jour la carte à emporter, remplacez le PDF en gardant le même nom.
 
