@@ -2180,6 +2180,12 @@
       "prix": 10.0
      },
      {
+      "id": "mer-mi-xao-au-poulet",
+      "nom": "Mi-xao au poulet",
+      "prix": 13.0,
+      "desc": "Nouilles croustillantes, poulet, légumes"
+     },
+     {
       "id": "ter-porc-au-caramel",
       "nom": "Porc au caramel",
       "prix": 7.5
@@ -2267,12 +2273,6 @@
       "nom": "Fruits de mer sautés à l'ail",
       "prix": 13.5,
       "desc": "Crevettes, calamars, Saint-Jacques, moules"
-     },
-     {
-      "id": "mer-mi-xao-au-poulet",
-      "nom": "Mi-xao au poulet",
-      "prix": 13.0,
-      "desc": "Nouilles croustillantes, poulet, légumes"
      },
      {
       "id": "mer-mi-xao-fruits-de-mer",
