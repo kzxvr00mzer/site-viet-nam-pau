@@ -1166,6 +1166,14 @@ function nom_court(string $nom): string {
     return preg_replace('/(?<!\bfruits)(?<!\bnouilles)(?<!\bvermicelles) (au|aux|de)(?= )|(?<=\bnouilles|\bvermicelles) (au|aux|de)(?= (?!riz\b))/iu', '', $nom) ?? $nom;
 }
 
+/** Titre du menu du midi sur le ticket à emporter : « Menu Du Midi 12e », écrit tel quel (demande de Kevin) ; le prix suit celui de « Gérer la carte ». */
+function titre_menu_midi(): string {
+    foreach (carte()['emporter']['categories'] ?? [] as $cat) foreach ($cat['plats'] as $p) {
+        if ($p['id'] === 'f-menu-du-midi' && isset($p['prix'])) return 'Menu Du Midi ' . str_replace(',00', '', number_format((float)$p['prix'], 2, ',', '')) . 'e';
+    }
+    return '';  // menu retiré de la carte : titre habituel
+}
+
 /** Liste de blocs : [texte, taille (1 normal, 2 haut, 3 grand), gras, centré, inversé, retrait]. */
 function ticket_blocs(array $c, string $type): array {
     $b = [];
@@ -1238,7 +1246,9 @@ function ticket_blocs(array $c, string $type): array {
     if (isset($heure_retrait)) $ajoute($heure_retrait, 3, true);
     $trait();
     $c['lignes'] = separer_menus($c['lignes']);  // commandes enregistrées avec « 2 × » le même menu
+    $titre_midi = $c['mode'] === 'emporter' && $c['canal'] !== 'uber' ? titre_menu_midi() : '';
     foreach ($c['lignes'] as &$l) {  // noms courts, sur le ticket seulement (demande de Kevin)
+        if ($titre_midi !== '' && preg_match('/^menu du midi$/iu', trim($l['nom']))) $l['titre'] = $titre_midi;
         $l['nom'] = nom_court($l['nom']);
         $l['options'] = array_map('nom_court', $l['options']);
     }
@@ -1288,9 +1298,9 @@ function ticket_blocs(array $c, string $type): array {
             if (!isset($menus[$m])) { $menus[$m] = ['l' => [], 'nom' => $l['menu']]; $elements[] = ['menu' => $m]; }
             $menus[$m]['l'][] = $l;
         }
-        $titre = function (int $nb, string $nom, int $n) use ($ajoute, $trait, &$b) {
+        $titre = function (int $nb, string $nom, int $n, string $exact = '') use ($ajoute, $trait, &$b) {
             if ($n > 0 && $b[count($b) - 1]['t'] !== '---') $trait();
-            $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . trim(mb_strtoupper(str_replace('€', '', $nom))) . ' ', 2, true, false, true);  // « MENU 50 » (pas « 50EUR »)
+            $ajoute(' ' . ($nb > 1 ? $nb . ' x ' : '') . ($exact !== '' ? $exact : trim(mb_strtoupper(str_replace('€', '', $nom)))) . ' ', 2, true, false, true);  // « MENU 50 » (pas « 50EUR »)
         };
         $boisson = function (array $l, int $i, string $o) {
             if (isset($l['opts_boisson'])) return in_array($i, $l['opts_boisson'], true);
@@ -1321,7 +1331,7 @@ function ticket_blocs(array $c, string $type): array {
                 if ($l['note'] !== '') $plat('! ' . $l['note'], true, 2 * $dec);
             } elseif (isset($e['un'])) {  // titre du menu, puis ses plats en grand ; la boisson en petit
                 $l = $e['un'];
-                $titre((int)$l['qte'], $l['nom'], $n);
+                $titre((int)$l['qte'], $l['nom'], $n, $l['titre'] ?? '');
                 $dec = $a_gauche ? 0 : 1;
                 foreach ($l['options'] as $i => $o) {
                     if ($boisson($l, $i, $o)) {
