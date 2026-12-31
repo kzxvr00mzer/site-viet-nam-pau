@@ -623,6 +623,13 @@ function feuille() {
       <label class="champ">Code de sécurité<input type="password" class="pin-annul" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
       <button class="btn danger large" data-a="annuler-table-ok">🗑 Annuler la table</button>
       <button class="btn large" data-a="fermer">Garder la table</button>`;
+  } else if (f.type === 'suppr-emporter') {
+    contenu = `<h3>Supprimer la commande de ${esc(f.nom)} ?</h3>
+      <p class="aide">La commande à emporter est effacée <b>définitivement</b>. Elle ne sera ni dans les archives, ni dans les statistiques.</p>
+      <p class="aide">Si un ticket est déjà sorti en cuisine, prévenez la cuisine.</p>
+      <label class="champ">Code de sécurité<input type="password" class="pin-emp" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      <button class="btn danger large" data-a="suppr-emporter-ok">🗑 Supprimer la commande</button>
+      <button class="btn large" data-a="fermer">Garder la commande</button>`;
   } else if (f.type === 'stats-raz') {
     const pin = S.stats.data && S.stats.data.pin;
     contenu = `<h3>Remettre les statistiques à zéro ?</h3>
@@ -1142,7 +1149,7 @@ function carteService(cmds, t) {
     ${cmds.filter(c => c.note).map(c => `<p class="rq">Note : ${esc(c.note)}</p>`).join('')}
     <footer>
       ${attente ? `<button class="btn feu" data-a="envoyer-suite" data-t="${esc(t)}">🔥 Envoyer la suite (${attente})</button>` : ''}
-      ${emp ? `<button class="btn principal" data-a="statut" data-id="${c0.id}" data-e="servie">${c0.canal === 'uber' ? 'Remise au livreur' : 'Remise'}</button><button class="btn" data-a="apercu" data-id="${c0.id}">🧾</button>`
+      ${emp ? `<button class="btn principal" data-a="statut" data-id="${c0.id}" data-e="servie">${c0.canal === 'uber' ? 'Remise au livreur' : 'Remise'}</button><button class="btn" data-a="apercu" data-id="${c0.id}" aria-label="Voir le ticket">🧾</button><button class="btn danger" data-a="suppr-emporter" data-id="${c0.id}" data-nom="${esc(c0.table_nom)}" aria-label="Supprimer la commande de ${esc(c0.table_nom)}">🗑</button>`
         : `<button class="btn" data-a="ajouter-table" data-t="${esc(t)}">＋ Ajouter</button><button class="btn" data-a="voir-tickets" data-t="${esc(t)}" data-ids="${cmds.map(c => c.id).join(',')}">🧾 Tickets</button><button class="btn" data-a="voir-table" data-t="${esc(t)}" aria-label="Fiche de la table">⋯</button><button class="btn danger" data-a="annuler-table" data-t="${esc(t)}" aria-label="Annuler ${esc(nomTable(t))} sans archiver">🗑</button>`}
     </footer>
   </article>`;
@@ -1569,6 +1576,13 @@ const actions = {
     const f = S.feuille, i = document.querySelector('.pin-annul'), pin = i ? i.value.trim() : '';
     if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code (4 à 8 chiffres).', 'alerte'); return; }
     try { await api('annuler_table', { pin, table: f.table }); S.feuille = null; toast(nomTable(f.table) + ' annulée', 'ok'); rendre(); rafraichir(); }
+    catch (e) { toast(e.message, 'alerte'); if (i) { i.value = ''; i.focus(); } }
+  },
+  'suppr-emporter'(el) { S.feuille = { type: 'suppr-emporter', id: +el.dataset.id, nom: el.dataset.nom }; S.focus = '.pin-emp'; rendre(); },
+  async 'suppr-emporter-ok'() {
+    const f = S.feuille, i = document.querySelector('.pin-emp'), pin = i ? i.value.trim() : '';
+    if (!/^\d{4,8}$/.test(pin)) { toast('Tapez le code (4 à 8 chiffres).', 'alerte'); return; }
+    try { await api('supprimer_archives', { pin, ids: [f.id] }); S.feuille = null; toast(`Commande de ${f.nom} supprimée`, 'ok'); rendre(); rafraichir(); }
     catch (e) { toast(e.message, 'alerte'); if (i) { i.value = ''; i.focus(); } }
   },
   'stats-raz'() { S.feuille = { type: 'stats-raz' }; S.focus = '.pin-stats'; rendre(); },
