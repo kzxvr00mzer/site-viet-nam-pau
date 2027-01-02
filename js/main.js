@@ -257,3 +257,90 @@
   const yr = $('[data-year]');
   if (yr) yr.textContent = new Date().getFullYear();
 })();
+
+/* Mesure des visites (Google Analytics) + bandeau de consentement.
+   Règles CNIL : rien n'est chargé chez Google Analytics avant « Accepter », « Refuser » a exactement
+   la même présentation, le choix est gardé 6 mois et se change avec « Cookies » en bas de page.
+   Tant que GA_ID est vide, ni bandeau ni mesure. */
+(() => {
+  const GA_ID = 'G-TWF13MXHXH'; // identifiant de mesure, format G-XXXXXXXXXX
+  if (!GA_ID) return;
+
+  const KEY = 'mesure-visites';
+  const SIX_MONTHS = 182 * 864e5;
+  const T = {
+    fr: { ask: 'Un cookie pour compter nos visites ?', yes: 'Accepter', no: 'Refuser', more: 'En savoir plus', link: 'Cookies',
+      info: 'Avec votre accord, Google Analytics dépose des cookies (13 mois maximum) pour compter les visites et voir ce qui est consulté. Aucune publicité. Responsable : Restaurant Vietnam Pau. Les données sont traitées par Google, y compris aux États-Unis. Votre choix est gardé 6 mois ; changez d\'avis quand vous voulez avec « Cookies » en bas de page.' },
+    en: { ask: 'A cookie to count our visits?', yes: 'Accept', no: 'Decline', more: 'Learn more', link: 'Cookies',
+      info: 'With your consent, Google Analytics stores cookies (13 months at most) to count visits and see what is viewed. No advertising. Controller: Restaurant Vietnam Pau. Data is processed by Google, including in the United States. Your choice is kept for 6 months; change your mind any time with “Cookies” at the bottom of the page.' },
+    es: { ask: '¿Una cookie para contar las visitas?', yes: 'Aceptar', no: 'Rechazar', more: 'Más información', link: 'Cookies',
+      info: 'Con su consentimiento, Google Analytics guarda cookies (13 meses como máximo) para contar las visitas y ver qué se consulta. Sin publicidad. Responsable: Restaurant Vietnam Pau. Google trata los datos, también en Estados Unidos. Su elección se conserva 6 meses; puede cambiarla cuando quiera con «Cookies» al final de la página.' }
+  };
+  const t = T[(document.documentElement.lang || 'fr').slice(0, 2)] || T.fr;
+
+  function readChoice() {
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY));
+      return c && Date.now() - c.at < SIX_MONTHS ? c.ok : null;
+    } catch (_) { return null; }
+  }
+  function saveChoice(ok) {
+    try { localStorage.setItem(KEY, JSON.stringify({ ok, at: Date.now() })); } catch (_) {}
+  }
+
+  let loaded = false;
+  function start() {
+    if (loaded) return;
+    loaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: 390 * 86400, cookie_update: false });
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.append(s);
+  }
+  function eraseCookies() {
+    const host = location.hostname.replace(/^www\./, '');
+    document.cookie.split(';').map(c => c.split('=')[0].trim()).filter(n => /^_ga/.test(n)).forEach(n => {
+      ['', '; domain=' + host, '; domain=.' + host].forEach(d => { document.cookie = `${n}=; path=/; max-age=0${d}`; });
+    });
+  }
+
+  let box = null;
+  function close() { if (box) { box.remove(); box = null; } }
+  function choose(ok) {
+    saveChoice(ok);
+    close();
+    if (ok) return start();
+    if (loaded) window['ga-disable-' + GA_ID] = true; // retrait de l'accord : arrêt immédiat
+    eraseCookies();
+    if (loaded) location.reload();
+  }
+  function ask(focus) {
+    if (box) return;
+    box = document.createElement('section');
+    box.className = 'cookies';
+    box.setAttribute('aria-label', t.link);
+    box.innerHTML = `<p>${t.ask}</p><div class="cookies-btns"><button type="button" data-ok="0">${t.no}</button><button type="button" data-ok="1">${t.yes}</button></div><details><summary>${t.more}</summary><p>${t.info}</p></details>`;
+    box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => choose(b.dataset.ok === '1')));
+    document.body.append(box);
+    if (focus) box.querySelector('button').focus();
+  }
+
+  const foot = document.querySelector('.foot .muted');
+  if (foot) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cookies-link';
+    b.textContent = t.link;
+    b.addEventListener('click', () => ask(true));
+    foot.append(' · ', b);
+  }
+
+  const choice = readChoice();
+  if (choice === true) start();
+  else if (choice === null) ask(false);
+})();
