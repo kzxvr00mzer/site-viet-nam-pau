@@ -265,6 +265,7 @@ p { margin: 0; }
 .foot-inner { display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: baseline; }
 .foot-brand { font-family: var(--f-display); font-size: var(--step-1); font-weight: 600; color: var(--white); margin-right: auto; }
 .foot a { text-decoration: none; }
+.foot a.foot-legal { text-decoration: underline; }
 .foot .muted { color: rgba(251, 252, 248, .55); }
 
 /* Responsive */

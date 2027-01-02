@@ -270,11 +270,11 @@
   const SIX_MONTHS = 182 * 864e5;
   const T = {
     fr: { ask: 'Un cookie pour compter nos visites ?', yes: 'Accepter', no: 'Refuser', more: 'En savoir plus', link: 'Cookies',
-      info: 'Avec votre accord, Google Analytics dépose des cookies (13 mois maximum) pour compter les visites et voir ce qui est consulté. Aucune publicité. Responsable : Restaurant Vietnam Pau. Les données sont traitées par Google, y compris aux États-Unis. Votre choix est gardé 6 mois ; changez d\'avis quand vous voulez avec « Cookies » en bas de page.' },
+      info: 'Avec votre accord, Google Analytics dépose des cookies (13 mois maximum) pour compter les visites et voir ce qui est consulté. Aucune publicité. Responsable : L ET V (Le Vietnam Pau). Les données sont traitées par Google, y compris aux États-Unis. Votre choix est gardé 6 mois ; changez d\'avis quand vous voulez avec « Cookies » en bas de page.' },
     en: { ask: 'A cookie to count our visits?', yes: 'Accept', no: 'Decline', more: 'Learn more', link: 'Cookies',
-      info: 'With your consent, Google Analytics stores cookies (13 months at most) to count visits and see what is viewed. No advertising. Controller: Restaurant Vietnam Pau. Data is processed by Google, including in the United States. Your choice is kept for 6 months; change your mind any time with “Cookies” at the bottom of the page.' },
+      info: 'With your consent, Google Analytics stores cookies (13 months at most) to count visits and see what is viewed. No advertising. Controller: L ET V (Le Vietnam Pau). Data is processed by Google, including in the United States. Your choice is kept for 6 months; change your mind any time with “Cookies” at the bottom of the page.' },
     es: { ask: '¿Una cookie para contar las visitas?', yes: 'Aceptar', no: 'Rechazar', more: 'Más información', link: 'Cookies',
-      info: 'Con su consentimiento, Google Analytics guarda cookies (13 meses como máximo) para contar las visitas y ver qué se consulta. Sin publicidad. Responsable: Restaurant Vietnam Pau. Google trata los datos, también en Estados Unidos. Su elección se conserva 6 meses; puede cambiarla cuando quiera con «Cookies» al final de la página.' }
+      info: 'Con su consentimiento, Google Analytics guarda cookies (13 meses como máximo) para contar las visitas y ver qué se consulta. Sin publicidad. Responsable: L ET V (Le Vietnam Pau). Google trata los datos, también en Estados Unidos. Su elección se conserva 6 meses; puede cambiarla cuando quiera con «Cookies» al final de la página.' }
   };
   const t = T[(document.documentElement.lang || 'fr').slice(0, 2)] || T.fr;
 
